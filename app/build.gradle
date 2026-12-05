@@ -11,22 +11,49 @@ if (localPropertiesFile.exists()) {
     localProperties.load(new FileInputStream(localPropertiesFile))
 }
 
-def getGitTag() {
-    def tag = "unknown"
+// Runs a git command without failing the build when git or tags are unavailable.
+def gitOutput(String... gitArgs) {
     try {
-        def stdout = new ByteArrayOutputStream()
-        exec {
-            commandLine 'git', 'describe', '--tags', '--abbrev=0'
-            standardOutput = stdout
+        def result = providers.exec {
+            commandLine(['git'] + gitArgs.toList())
+            ignoreExitValue = true
         }
-        tag = stdout.toString().trim()
-        if (tag.startsWith("v")) {
-            tag = tag.substring(1)
-        }
+        return result.standardOutput.asText.get().trim()
     } catch (ignored) {
+        return ""
     }
-    return tag
 }
+
+def getGitTag() {
+    def tag = gitOutput('describe', '--tags', '--abbrev=0')
+    if (!tag) {
+        // No tag (shallow clone or no tags yet): fall back to the short commit hash.
+        def sha = gitOutput('rev-parse', '--short', 'HEAD')
+        return sha ? ('dev-' + sha) : 'unknown'
+    }
+    return tag.startsWith("v") ? tag.substring(1) : tag
+}
+
+// Crashlytics symbol/mapping upload needs a real Firebase project.
+// With the CI placeholder google-services.json (or none) it is turned off so the build cannot fail on upload.
+// Override with -PcrashlyticsUpload=true|false.
+def googleServicesFile = file('google-services.json')
+def hasRealGoogleServices = googleServicesFile.exists() && !googleServicesFile.text.contains('"ci-placeholder"')
+def crashlyticsUpload = (findProperty('crashlyticsUpload') ?: hasRealGoogleServices.toString()).toString().toBoolean()
+
+// Release signing. Provide via environment (CI secrets) or local.properties:
+//   RELEASE_KEYSTORE_FILE / release.keystore, RELEASE_KEYSTORE_PASSWORD / release.keystore.password,
+//   RELEASE_KEY_ALIAS / release.key.alias, RELEASE_KEY_PASSWORD / release.key.password
+// If any value is missing, release falls back to the debug key (same as before).
+def signingValue = { String envName, String propName ->
+    System.getenv(envName) ?: localProperties.getProperty(propName)
+}
+def releaseKeystorePath = signingValue('RELEASE_KEYSTORE_FILE', 'release.keystore')
+def releaseKeystorePassword = signingValue('RELEASE_KEYSTORE_PASSWORD', 'release.keystore.password')
+def releaseKeyAlias = signingValue('RELEASE_KEY_ALIAS', 'release.key.alias')
+def releaseKeyPassword = signingValue('RELEASE_KEY_PASSWORD', 'release.key.password')
+def hasReleaseSigning = releaseKeystorePath && releaseKeystorePassword && releaseKeyAlias && releaseKeyPassword &&
+        file(releaseKeystorePath).exists()
 
 static def getVersionCodeByTimestamp() {
     def baseDate = Date.parse("yyyy-MM-dd HH:mm:ss", "2025-01-01 00:00:00")
@@ -57,15 +84,30 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseKeystorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildFeatures {
         viewBinding true
-    }
-    buildFeatures {
         prefab true
-    }
-    buildFeatures {
         buildConfig true
     }
+
+    lint {
+        // lintVitalRelease runs on every assembleRelease and can fail the build on lint/Kotlin-metadata
+        // incompatibilities unrelated to compilation (decompiled game code, newer Kotlin than AGP's lint).
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     sourceSets {
         main {
             assets.srcDirs += rootProject.file('resources')
@@ -73,11 +115,12 @@ android {
     }
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig = hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseCrashlytics {
-                nativeSymbolUploadEnabled true
+                nativeSymbolUploadEnabled crashlyticsUpload
+                mappingFileUploadEnabled crashlyticsUpload
             }
             ndk {
                 debugSymbolLevel 'FULL'
@@ -88,7 +131,8 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseCrashlytics {
-                nativeSymbolUploadEnabled true
+                nativeSymbolUploadEnabled crashlyticsUpload
+                mappingFileUploadEnabled crashlyticsUpload
             }
             ndk {
                 debugSymbolLevel 'FULL'
@@ -101,7 +145,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             firebaseCrashlytics {
                 mappingFileUploadEnabled false
-                nativeSymbolUploadEnabled true
+                nativeSymbolUploadEnabled crashlyticsUpload
             }
             resValue "string", "app_name", "LeviLauncher Beta"
             buildConfigField "boolean", "IS_BETA", "true"
@@ -122,7 +166,14 @@ android {
         resources.pickFirsts += [
                 "META-INF/INDEX.LIST",
                 "META-INF/DEPENDENCIES",
-                "META-INF/io.netty.versions.properties"
+                "META-INF/io.netty.versions.properties",
+                "META-INF/LICENSE",
+                "META-INF/LICENSE.txt",
+                "META-INF/NOTICE",
+                "META-INF/NOTICE.txt",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
         ]
     }
     compileOptions {
@@ -133,6 +184,7 @@ android {
     externalNativeBuild {
         cmake {
             path "src/main/cpp/CMakeLists.txt"
+            version "3.22.1"
         }
     }
 
