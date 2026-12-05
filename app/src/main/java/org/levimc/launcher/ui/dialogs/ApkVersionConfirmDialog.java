@@ -134,10 +134,10 @@ public class ApkVersionConfirmDialog extends DialogFragment {
             PersonalizationManager pm = new PersonalizationManager(context);
             int accent = pm.getAccentColor();
             if (accent != 0) {
-                title.setTextColor(accent);
+                title.setTextColor(pm.getAccentTextColor());
                 editVersionName.setBackground(createAccentEditTextBackground(context, accent));
                 btnInstall.setBackgroundTintList(ColorStateList.valueOf(accent));
-                btnInstall.setTextColor(Color.WHITE);
+                btnInstall.setTextColor(pm.getOnAccentColor(accent));
             }
         } catch (Exception ignored) {}
 

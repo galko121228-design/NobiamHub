@@ -9,6 +9,8 @@ import android.widget.FrameLayout;
 
 import org.levimc.launcher.core.mods.inbuilt.ExternalModBridge;
 import org.levimc.launcher.core.mods.inbuilt.ExternalModBridge.DrawCommand;
+import androidx.core.content.ContextCompat;
+import org.levimc.launcher.R;
 
 public class HudOverlay extends View {
     private boolean isShowing = false;
@@ -485,7 +487,7 @@ public class HudOverlay extends View {
                     }
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(2f);
-                    paint.setColor(0xFF4AE0A0);
+                    paint.setColor(ContextCompat.getColor(getContext(), R.color.overlay_accent));
                     canvas.drawRect(bounds.left - 2, bounds.top - 2, bounds.right + 2, bounds.bottom + 2, paint);
                 }
             }

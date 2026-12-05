@@ -145,6 +145,7 @@ public class CurseForgeActivity extends BaseActivity {
         PersonalizationManager pm = new PersonalizationManager(this);
         int accentColor = pm.hasCustomAccent() ? pm.getAccentColor() : ContextCompat.getColor(this, R.color.primary);
         int onSurface = ContextCompat.getColor(this, R.color.on_surface);
+        int onAccent = pm.getOnAccentColor(accentColor);
 
         ColorStateList textColors = new ColorStateList(
             new int[][]{
@@ -153,8 +154,8 @@ public class CurseForgeActivity extends BaseActivity {
                 new int[]{}
             },
             new int[]{
-                Color.WHITE,
-                Color.WHITE,
+                onAccent,
+                onAccent,
                 onSurface
             }
         );

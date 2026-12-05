@@ -14,6 +14,8 @@ import android.widget.TextView;
 
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.mods.inbuilt.ExternalModBridge;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 public class ExternalButtonOverlay extends BaseOverlayButton {
     private static final int KEYCAP_NORMAL_BG = 0xFF8B8B8B;
@@ -22,8 +24,6 @@ public class ExternalButtonOverlay extends BaseOverlayButton {
     private static final int KEYCAP_TEXT = 0xFF373737;
     private static final int KEYCAP_ACTIVE_TEXT = 0xFF1F1F1F;
     private static final int ACCENT_NORMAL_BG = 0xCC24282C;
-    private static final int ACCENT_ACTIVE_BG = 0xFF4AE0A0;
-    private static final int ACCENT_BORDER = 0x994AE0A0;
     private static final int ACCENT_TEXT = Color.WHITE;
     private static final int ACCENT_ACTIVE_TEXT = Color.BLACK;
     private static final float MIN_WIDTH_SCALE = 0.6f;
@@ -328,11 +328,15 @@ public class ExternalButtonOverlay extends BaseOverlayButton {
         return drawable;
     }
 
+    private int accentColor() {
+        return ContextCompat.getColor(activity, R.color.overlay_accent);
+    }
+
     private int resolveBackgroundColor(boolean activeState) {
         int override = activeState ? button.activeBgColor : button.normalBgColor;
         if (override != 0) return override;
         if (button.stylePreset == ExternalModBridge.ExternalButton.STYLE_ACCENT) {
-            return activeState ? ACCENT_ACTIVE_BG : ACCENT_NORMAL_BG;
+            return activeState ? accentColor() : ACCENT_NORMAL_BG;
         }
         return activeState ? KEYCAP_ACTIVE_BG : KEYCAP_NORMAL_BG;
     }
@@ -340,7 +344,7 @@ public class ExternalButtonOverlay extends BaseOverlayButton {
     private int resolveBorderColor() {
         if (button.borderColor != 0) return button.borderColor;
         if (button.stylePreset == ExternalModBridge.ExternalButton.STYLE_ACCENT) {
-            return ACCENT_BORDER;
+            return ColorUtils.setAlphaComponent(accentColor(), 0x99);
         }
         return KEYCAP_BORDER;
     }

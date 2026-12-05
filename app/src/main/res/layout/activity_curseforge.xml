@@ -38,7 +38,7 @@
                     android:text="@string/curseforge_title"
                     android:textSize="26sp"
                     android:textStyle="bold"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/on_surface"
                     android:fontFamily="@font/misans"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"/>

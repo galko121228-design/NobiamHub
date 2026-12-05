@@ -19,7 +19,7 @@
             android:fontFamily="@font/misans"
             android:maxLines="1"
             android:text="@string/edit_world"
-            android:textColor="@color/primary"
+            android:textColor="@color/on_surface"
             android:textSize="22sp"
             android:textStyle="bold" />
 

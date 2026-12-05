@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 public class ModMenuOverlay {
     private enum ModuleFilter {
@@ -136,7 +138,7 @@ public class ModMenuOverlay {
     }
 
     private int getAccentColor() {
-        return 0xFF4AE0A0;
+        return ContextCompat.getColor(activity, R.color.overlay_accent);
     }
     
     public interface ModMenuCallback {
@@ -720,7 +722,7 @@ public class ModMenuOverlay {
         view.setAlpha(1f);
         Drawable background = view.getBackground();
         if (background != null) {
-            background.mutate().setTint(selected ? 0x334AE0A0 : 0xFF24282C);
+            background.mutate().setTint(selected ? ColorUtils.setAlphaComponent(getAccentColor(), 0x33) : 0xFF24282C);
         }
     }
 

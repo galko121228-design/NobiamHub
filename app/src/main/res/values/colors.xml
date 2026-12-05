@@ -1,43 +1,50 @@
 <resources>
-    <color name="primary">#00D4FF</color>
-    <color name="on_primary">#FFFFFF</color>
+    <!-- Nobiam v3 "Deepslate & Moss". Light = limestone with a sage undertone.
+         Surfaces are separated by tone, not by outlines; one accent (moss), one warm support (copper). -->
+    <color name="primary">#7DB85A</color>
+    <color name="on_primary">#0F2008</color>
 
-    <color name="secondary">#2E7D32</color>
+    <color name="secondary">#6B7F3F</color>
     <color name="on_secondary">#FFFFFF</color>
 
-    <color name="primary_container">#E8F5E9</color>
-    <color name="on_primary_container">#1B5E20</color>
+    <color name="primary_container">#D9EACB</color>
+    <color name="on_primary_container">#1D3F10</color>
 
-    <color name="tertiary">#01579B</color>
+    <color name="tertiary">#8F5B2A</color>
     <color name="on_tertiary">#FFFFFF</color>
 
-    <color name="error">#F44336</color>
+    <color name="error">#B3374B</color>
     <color name="on_error">#FFFFFF</color>
 
-    <color name="background">#F6F7F9</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#E8F5E9</color>
-    <color name="on_background">#212121</color>
-    <color name="on_surface">#212121</color>
-    <color name="on_surface_variant">#1B5E20</color>
+    <color name="background">#EDF0EA</color>
+    <color name="surface">#F8FAF5</color>
+    <color name="surface_variant">#E1E7DC</color>
+    <color name="surface_raised">#FFFFFF</color>
+    <color name="on_background">#18201B</color>
+    <color name="on_surface">#18201B</color>
+    <color name="on_surface_variant">#46534B</color>
 
-    <color name="outline">#BDBDBD</color>
+    <color name="outline">#CBD3C6</color>
     <color name="white">#FFFFFF</color>
-    <color name="divider">#E0E0E0</color>
+    <color name="divider">#DCE2D7</color>
+    <color name="scrim">#66101A12</color>
+    <!-- Pressed / hovered feedback laid over any surface. -->
+    <color name="ripple">#2635691F</color>
+    <color name="ripple_on_accent">#330F2008</color>
 
-    <color name="scrim">#66000000</color>
+    <color name="glow_green">#7DB85A</color>
+    <color name="glow_cyan">#6B7F3F</color>
+    <color name="abi_label_text">#18201B</color>
+    <color name="accent_text">#35691F</color>
+    <color name="text_primary">#18201B</color>
+    <color name="text_secondary">#55625A</color>
+    <color name="qa_icon_color">#18201B</color>
+    <color name="ic_launcher_adaptive_back">#F2F6FC</color>
+    <color name="nav_pill_bg">#E1E7DC</color>
+    <color name="nav_indicator">#D9EACB</color>
+    <color name="levi_bg">#EDF0EA</color>
 
-    <color name="glow_green">#4AE0A0</color>
-    <color name="glow_cyan">#00FFFF</color>
-
-    <color name="abi_label_text">#000000</color>
-    <color name="accent_text">#1B5E20</color>
-
-    <color name="text_primary">#212121</color>
-    <color name="text_secondary">#757575</color>
-    <color name="qa_icon_color">#000000</color>
-    <color name="ic_launcher_adaptive_back">#F6F3EA</color>
-    <color name="nav_pill_bg">#F0F0F0</color>
-    <color name="nav_indicator">#FFFFFF</color>
-    <color name="levi_bg">#FFFFFF</color>
+    <!-- In-game overlay (mod menu, notifications) is dark in every app theme, so its accent is
+         the on-dark moss and is deliberately NOT overridden in values-night. -->
+    <color name="overlay_accent">#98C97A</color>
 </resources>

@@ -20,13 +20,14 @@ import org.levimc.launcher.R;
 import org.levimc.launcher.core.mods.inbuilt.UnifiedMod;
 
 import java.util.List;
+import androidx.core.content.ContextCompat;
 
 public class ModConfigView {
 
     public static void render(Context context, ViewGroup container, UnifiedMod mod, Runnable onConfigChanged) {
         container.removeAllViews();
         float density = context.getResources().getDisplayMetrics().density;
-        int accent = 0xFF4AE0A0;
+        int accent = ContextCompat.getColor(context, R.color.overlay_accent);
 
         renderConfigEntries(context, container, mod, accent, density, onConfigChanged);
     }

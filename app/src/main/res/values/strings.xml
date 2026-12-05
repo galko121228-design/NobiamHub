@@ -24,7 +24,7 @@
     <string name="about_title">☕ About</string>
     <string name="copyright">©2024–2026 LeviMC. All rights reserved.</string>
     <string name="font_license">This app uses the Misans font.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+    <string name="about_footer_github">GitHub: https://github.com/galko121228-design/NobiamHub</string>
     <string name="quick_actions_title">Quick Actions</string>
     <string name="content_mgmt_section_title">Content Management</string>
     <string name="misc_section_title">Miscellaneous</string>
@@ -95,7 +95,7 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_desc">Your launcher settings</string>
-    <string name="settings_subtitle">Configure common launcher options</string>
+    <string name="settings_subtitle">Make Nobiam feel right for your setup.</string>
     <string name="settings_tab_basic">Basic Settings</string>
     <string name="settings_tab_personalize">Personalization</string>
     <string name="settings_tab_updates">Updates</string>
@@ -822,4 +822,36 @@ Migration must complete before Nobiam can continue.</string>
 
     <string name="unsupported_version_title">Unsupported Version</string>
     <string name="unsupported_version_msg">This launcher does not support Minecraft versions older than 1.21.80.</string>
+    <string name="instances_subtitle">Choose a game build, manage custom versions and backups.</string>
+    
+    <string name="accounts_subtitle">Manage the Microsoft accounts connected to Minecraft.</string>
+    <string name="mods_subtitle">Control your in-game tools and launcher extensions.</string>
+    <string name="content_subtitle">Keep worlds, packs, screenshots and servers organized.</string>
+    <string name="about_maintainer_title">Fork &amp; interface maintainer</string>
+    <string name="about_maintainer_name">galko121228-design</string>
+    <string name="about_maintainer_desc">Interface redesign and maintenance of this Nobiam fork.</string>
+    <string name="about_original_credit_note">Original project authors and upstream credits are preserved.</string>
+    <string name="about_upstream_button">Original source project</string>
+    <string name="about_github_button">View GitHub project</string>
+    <string name="about_telegram_button">Nobiam community</string>
+    <string name="about_open_source_note">Open source · built around Minecraft Bedrock</string>
+
+    <!-- Redesign: settings / content / accounts -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_desc">Interface language</string>
+    <string name="settings_crash_reports">Crash Reports</string>
+    <string name="settings_crash_reports_desc">Send crash reports</string>
+    <string name="settings_managed_login">Sign in with launcher</string>
+    <string name="settings_managed_login_desc">Sign in through the launcher</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_accent">Accent Color</string>
+    <string name="settings_more_colors">More colors</string>
+    <string name="settings_apply">Apply</string>
+    <string name="content_storage">Storage</string>
+    <string name="content_import">Import</string>
+    <string name="accounts_refresh">Refresh</string>
+    <string name="accounts_sign_out">Sign out</string>
+    <string name="accounts_connect_another">+ Connect another</string>
+    <string name="accounts_active_account">Active account</string>
+    <string name="accounts_status">Status</string>
 </resources>

@@ -4,9 +4,9 @@
     <gradient
         android:type="radial"
         android:gradientRadius="8dp"
-        android:startColor="#FF3ED2A0"
-        android:centerColor="#AA2ECC88"
-        android:endColor="#0000CC66" />
+        android:startColor="#FF98C97A"
+        android:centerColor="#AA7DB85A"
+        android:endColor="#007DB85A" />
     <size
         android:width="16dp"
         android:height="16dp" />

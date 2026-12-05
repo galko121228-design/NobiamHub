@@ -35,7 +35,7 @@
                     android:layout_weight="1"
                     android:fontFamily="@font/misans"
                     android:text="@string/worlds_title"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/on_surface"
                     android:textSize="26sp"
                     android:textStyle="bold" />
 
@@ -63,6 +63,7 @@
                 android:maxLines="1"
                 android:paddingHorizontal="16dp"
                 android:drawableStart="@drawable/ic_search"
+                android:drawableTint="@color/text_secondary"
                 android:drawablePadding="12dp"
                 android:textColor="@color/on_surface"
                 android:textColorHint="@color/text_secondary"

@@ -25,7 +25,7 @@
             android:id="@+id/structure_size"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#AAAAAA"
+            android:textColor="@color/text_secondary"
             android:textSize="12sp"
             android:layout_marginTop="2dp" />
 
@@ -37,7 +37,7 @@
         android:layout_height="36dp"
         android:text="@string/extract"
         android:textSize="12sp"
-        android:backgroundTint="#4CAF50"
+        android:backgroundTint="@color/primary"
         android:textColor="@android:color/white" />
 
 </LinearLayout>

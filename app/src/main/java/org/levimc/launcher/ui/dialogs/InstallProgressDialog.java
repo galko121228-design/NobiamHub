@@ -132,10 +132,10 @@ public class InstallProgressDialog extends Dialog {
             if (accent == 0) return;
 
             if (titleText != null) {
-                titleText.setTextColor(accent);
+                titleText.setTextColor(pm.getAccentTextColor());
             }
             if (progressText != null) {
-                progressText.setTextColor(accent);
+                progressText.setTextColor(pm.getAccentTextColor());
             }
             if (progressBar != null) {
                 progressBar.setProgressTintList(ColorStateList.valueOf(accent));

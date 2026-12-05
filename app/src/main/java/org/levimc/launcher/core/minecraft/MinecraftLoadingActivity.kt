@@ -234,7 +234,10 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
 
         logScroll.background = GradientDrawable().apply {
             cornerRadius = dp(8).toFloat()
-            setColor(if (isDarkMode()) Color.argb(238, 16, 20, 18) else ContextCompat.getColor(this@MinecraftLoadingActivity, R.color.surface))
+            setColor(
+                if (isDarkMode()) withAlpha(ContextCompat.getColor(this@MinecraftLoadingActivity, R.color.background), 238)
+                else ContextCompat.getColor(this@MinecraftLoadingActivity, R.color.surface)
+            )
             setStroke(dp(1), withAlpha(accent, if (isDarkMode()) 88 else 120))
         }
         logView.setTextColor(blendColors(ContextCompat.getColor(this, R.color.on_background), accent, if (isDarkMode()) 0.10f else 0.18f))

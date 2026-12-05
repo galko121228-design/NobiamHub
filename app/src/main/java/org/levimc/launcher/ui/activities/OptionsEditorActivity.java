@@ -211,14 +211,10 @@ public class OptionsEditorActivity extends BaseActivity {
                     .setPositiveButton(R.string.discard, (d, which) -> { d.dismiss(); finish(); })
                     .setNegativeButton(R.string.cancel, (d, which) -> d.dismiss())
                     .show();
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.WHITE);
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.WHITE);
             org.levimc.launcher.util.PersonalizationManager pm = new org.levimc.launcher.util.PersonalizationManager(this);
-            int accent = pm.getAccentColor();
-            if (accent != 0) {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accent);
-                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accent);
-            }
+            int accentText = pm.getAccentTextColor();
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accentText);
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(accentText);
         } else {
             super.onBackPressed();
         }

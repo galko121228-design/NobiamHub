@@ -151,7 +151,7 @@ public class SplashActivity extends BaseActivity {
 
     private void applySplashTheme() {
         int accent = resolveAccentColor();
-        binding.tvAppName.setTextColor(accent);
+        binding.tvAppName.setTextColor(new PersonalizationManager(this).getAccentTextColor());
         binding.logoGlow.setBackground(createRadialGlow(accent));
         binding.orbitRing.setBackground(createOrbitRing(accent));
         binding.orbitDot.setBackground(createOrbitDot(accent));

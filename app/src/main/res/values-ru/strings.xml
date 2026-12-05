@@ -604,7 +604,7 @@
     <string name="plugin_type_label">Тип</string>
     <string name="plugin_version_label">Версия</string>
     <string name="import_button">Импорт</string>
-    <string name="settings_subtitle">Настройка основных параметров лаунчера</string>
+    <string name="settings_subtitle">Настрой лаунчер под себя.</string>
     <string name="settings_tab_basic">Основные настройки</string>
     <string name="settings_tab_personalize">Персонализация</string>
     <string name="settings_tab_updates">Обновления</string>
@@ -791,4 +791,36 @@
         <item>Автор и Кодер: Define</item>
         <item>67</item>
     </string-array>
+    <string name="instances_subtitle">Выбирай версию игры, управляй сборками и резервными копиями.</string>
+    
+    <string name="accounts_subtitle">Управляй аккаунтами Microsoft, подключёнными к Minecraft.</string>
+    <string name="mods_subtitle">Управляй игровыми инструментами и расширениями лаунчера.</string>
+    <string name="content_subtitle">Миры, наборы, скриншоты и серверы — в одном месте.</string>
+    <string name="about_maintainer_title">Автор интерфейса и сопровождающий форка</string>
+    <string name="about_maintainer_name">galko121228-design</string>
+    <string name="about_maintainer_desc">Обновление интерфейса и сопровождение этой версии Nobiam.</string>
+    <string name="about_original_credit_note">Авторы исходного проекта и ссылки на оригинальную версию сохранены.</string>
+    <string name="about_upstream_button">Исходный проект</string>
+    <string name="about_github_button">Открыть проект на GitHub</string>
+    <string name="about_telegram_button">Сообщество Nobiam</string>
+    <string name="about_open_source_note">Открытый исходный код · лаунчер Minecraft Bedrock</string>
+
+    <!-- Redesign: settings / content / accounts -->
+    <string name="settings_language">Language</string>
+    <string name="settings_language_desc">Язык интерфейса</string>
+    <string name="settings_crash_reports">Crash Reports</string>
+    <string name="settings_crash_reports_desc">Отправлять отчёты о сбоях</string>
+    <string name="settings_managed_login">Sign in with launcher</string>
+    <string name="settings_managed_login_desc">Вход через лаунчер</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_accent">Accent Color</string>
+    <string name="settings_more_colors">Больше цветов</string>
+    <string name="settings_apply">Apply</string>
+    <string name="content_storage">Storage</string>
+    <string name="content_import">Import</string>
+    <string name="accounts_refresh">Обновить</string>
+    <string name="accounts_sign_out">Выйти</string>
+    <string name="accounts_connect_another">+ Подключить ещё один</string>
+    <string name="accounts_active_account">Активный аккаунт</string>
+    <string name="accounts_status">Статус</string>
 </resources>

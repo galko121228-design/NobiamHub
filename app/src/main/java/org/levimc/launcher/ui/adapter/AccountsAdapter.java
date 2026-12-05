@@ -1,16 +1,11 @@
 package org.levimc.launcher.ui.adapter;
 
-import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.levimc.launcher.R;
@@ -58,30 +53,25 @@ public class AccountsAdapter extends RecyclerView.Adapter<AccountsAdapter.Accoun
         holder.subtitle.setText(sub);
 
         holder.activeBadge.setVisibility(a.active ? View.VISIBLE : View.GONE);
+        holder.btnDelete.setVisibility(a.active ? View.GONE : View.VISIBLE);
+        holder.itemView.setBackgroundResource(a.active ? R.drawable.bg_account_item_active : R.drawable.bg_account_item);
+        holder.itemView.setSelected(a.active);
 
-        holder.btnUse.setOnClickListener(v -> {
-            if (listener != null) listener.onSetActive(a);
-        });
+        // The whole row selects the account; the active one is already selected.
+        if (a.active) {
+            holder.itemView.setOnClickListener(null);
+            holder.itemView.setClickable(false);
+        } else {
+            holder.itemView.setOnClickListener(v -> {
+                if (listener != null) listener.onSetActive(a);
+            });
+        }
         holder.btnDelete.setOnClickListener(v -> {
             if (listener != null) listener.onDelete(a);
         });
 
         new PersonalizationManager(holder.itemView.getContext())
                 .applyAccentToView(holder.itemView, holder.itemView.getContext());
-        applyButtonAccent(holder);
-    }
-
-    private void applyButtonAccent(@NonNull AccountViewHolder holder) {
-        Context context = holder.itemView.getContext();
-        int accent = new PersonalizationManager(context).getAccentColor();
-        if (accent == 0) {
-            accent = ContextCompat.getColor(context, R.color.primary);
-        }
-        ColorStateList tint = ColorStateList.valueOf(accent);
-        holder.btnUse.setBackgroundTintList(tint);
-        holder.btnDelete.setBackgroundTintList(tint);
-        holder.btnUse.setTextColor(Color.WHITE);
-        holder.btnDelete.setTextColor(Color.WHITE);
     }
 
     @Override
@@ -92,16 +82,14 @@ public class AccountsAdapter extends RecyclerView.Adapter<AccountsAdapter.Accoun
     static class AccountViewHolder extends RecyclerView.ViewHolder {
         TextView title;
         TextView subtitle;
-        TextView activeBadge;
-        Button btnUse;
-        Button btnDelete;
+        View activeBadge;
+        View btnDelete;
 
         public AccountViewHolder(@NonNull View itemView) {
             super(itemView);
             title = itemView.findViewById(R.id.account_title);
             subtitle = itemView.findViewById(R.id.account_subtitle);
             activeBadge = itemView.findViewById(R.id.active_badge);
-            btnUse = itemView.findViewById(R.id.btn_use);
             btnDelete = itemView.findViewById(R.id.btn_delete);
         }
     }

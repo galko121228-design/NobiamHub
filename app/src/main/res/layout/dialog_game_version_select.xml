@@ -42,7 +42,7 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#1A888888"
+            android:background="@color/divider"
             android:layout_marginHorizontal="16dp"/>
             
         <androidx.recyclerview.widget.RecyclerView

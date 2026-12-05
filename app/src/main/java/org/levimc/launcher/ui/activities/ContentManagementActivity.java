@@ -114,6 +114,22 @@ public class ContentManagementActivity extends BaseActivity {
         
         setupStorageSpinner();
         setupCategoryButtons();
+        observeCounts();
+    }
+
+    /** Live item counters on the category tiles. */
+    private void observeCounts() {
+        contentManager.getWorldsLiveData().observe(this, list -> setCount(binding.countWorlds, list == null ? 0 : list.size()));
+        contentManager.getResourcePacksLiveData().observe(this, list -> setCount(binding.countResourcePacks, list == null ? 0 : list.size()));
+        contentManager.getBehaviorPacksLiveData().observe(this, list -> setCount(binding.countBehaviorPacks, list == null ? 0 : list.size()));
+        contentManager.getSkinPacksLiveData().observe(this, list -> setCount(binding.countSkinPacks, list == null ? 0 : list.size()));
+        contentManager.getScreenshotsLiveData().observe(this, list -> setCount(binding.countScreenshots, list == null ? 0 : list.size()));
+        contentManager.getServersLiveData().observe(this, list -> setCount(binding.countServers, list == null ? 0 : list.size()));
+    }
+
+    private void setCount(android.widget.TextView view, int count) {
+        String text = String.valueOf(count);
+        if (!text.contentEquals(view.getText())) view.setText(text);
     }
 
     private void startImport() {

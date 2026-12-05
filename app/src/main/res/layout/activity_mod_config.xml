@@ -29,7 +29,7 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/misans"
                 android:maxLines="1"
-                android:textColor="@color/primary"
+                android:textColor="@color/on_surface"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 

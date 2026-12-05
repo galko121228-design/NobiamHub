@@ -36,14 +36,9 @@ public class AboutActivity extends BaseActivity {
 
 
 private void setupLinks() {
-        TextView btn = findViewById(R.id.btn_telegram);
-        if (btn != null) {
-            btn.setOnClickListener(v -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/NobiamOS")));
-                } catch (Exception ignored) {}
-            });
-        }
+        setupLinkButton(R.id.btn_telegram, "https://t.me/NobiamOS");
+        setupLinkButton(R.id.btn_github, "https://github.com/galko121228-design/NobiamHub");
+        setupLinkButton(R.id.btn_upstream, "https://github.com/LiteLDev/LeviLaunchroid");
     }
     @Override
     protected void onResume() {

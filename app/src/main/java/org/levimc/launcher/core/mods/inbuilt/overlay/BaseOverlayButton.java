@@ -24,6 +24,8 @@ import android.widget.TextView;
 
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 public abstract class BaseOverlayButton {
     protected final Activity activity;
@@ -244,7 +246,9 @@ public abstract class BaseOverlayButton {
     private void refreshHudEditorBackground() {
         if (overlayView != null) {
             if (isHudEditorMode) {
-                overlayView.setBackgroundColor(isHudEditorSelected ? 0x664AE0A0 : 0x44FFFFFF);
+                overlayView.setBackgroundColor(isHudEditorSelected
+                        ? ColorUtils.setAlphaComponent(ContextCompat.getColor(activity, R.color.overlay_accent), 0x66)
+                        : 0x44FFFFFF);
             } else {
                 overlayView.setBackgroundColor(Color.TRANSPARENT);
             }

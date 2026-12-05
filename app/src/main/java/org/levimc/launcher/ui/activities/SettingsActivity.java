@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -39,18 +40,10 @@ public class SettingsActivity extends BaseActivity {
     private PermissionsHandler permissionsHandler;
     private ActivityResultLauncher<Intent> permissionResultLauncher;
 
-    private TextView tabBasic;
-    private TextView tabPersonalize;
-
-    private View sectionBasic;
-    private View sectionPersonalize;
-
-    private static final String KEY_SELECTED_TAB = "selected_tab_index";
-    private int selectedTabIndex = 0;
-
     private PersonalizationManager personalizationManager;
     private LinearLayout colorGridContainer;
     private LinearLayout moreColorsContainer;
+    private boolean moreExpanded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,10 +56,6 @@ public class SettingsActivity extends BaseActivity {
 
         personalizationManager = new PersonalizationManager(this);
 
-        if (savedInstanceState != null) {
-            selectedTabIndex = savedInstanceState.getInt(KEY_SELECTED_TAB, 0);
-        }
-
         permissionsHandler = PermissionsHandler.getInstance();
         permissionResultLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -78,72 +67,8 @@ public class SettingsActivity extends BaseActivity {
         );
         permissionsHandler.setActivity(this, permissionResultLauncher);
 
-        initTabs();
         setupBasicSection();
         setupPersonalizeSection();
-
-        TextView[] tabs = getSettingsTabs();
-        if (selectedTabIndex >= tabs.length) {
-            selectedTabIndex = 0;
-        }
-        selectTab(tabs[selectedTabIndex]);
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putInt(KEY_SELECTED_TAB, selectedTabIndex);
-    }
-
-    private void initTabs() {
-        tabBasic = findViewById(R.id.tab_basic);
-        tabPersonalize = findViewById(R.id.tab_personalize);
-
-        sectionBasic = findViewById(R.id.section_basic);
-        sectionPersonalize = findViewById(R.id.section_personalize);
-
-        tabBasic.setOnClickListener(v -> { selectedTabIndex = 0; selectTab(tabBasic); });
-        tabPersonalize.setOnClickListener(v -> { selectedTabIndex = 1; selectTab(tabPersonalize); });
-    }
-
-    private void selectTab(TextView selectedTab) {
-        TextView[] tabs = getSettingsTabs();
-        View[] sections = {sectionBasic, sectionPersonalize};
-
-        int accent = personalizationManager.getAccentColor();
-
-        for (int i = 0; i < tabs.length; i++) {
-            boolean isSelected = tabs[i] == selectedTab;
-
-            if (isSelected) {
-                if (accent != 0) {
-                    android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-                    gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                    gd.setColor(accent);
-                    gd.setCornerRadius(16 * getResources().getDisplayMetrics().density);
-                    tabs[i].setBackground(gd);
-                } else {
-                    tabs[i].setBackgroundResource(R.drawable.bg_tab_selected);
-                }
-                tabs[i].setTextColor(Color.WHITE);
-                tabs[i].setTextSize(13);
-            } else {
-                tabs[i].setBackgroundResource(R.drawable.bg_tab_unselected);
-                tabs[i].setTextColor(getColor(R.color.text_secondary));
-            }
-
-            if (isSelected) {
-                sections[i].setVisibility(View.VISIBLE);
-                sections[i].setAlpha(0f);
-                sections[i].animate().alpha(1f).setDuration(200).start();
-            } else {
-                sections[i].setVisibility(View.GONE);
-            }
-        }
-    }
-
-    private TextView[] getSettingsTabs() {
-        return new TextView[]{tabBasic, tabPersonalize};
     }
 
     private void setupBasicSection() {
@@ -179,9 +104,6 @@ public class SettingsActivity extends BaseActivity {
             default -> 0;
         };
 
-        TextView languageCurrent = findViewById(R.id.language_current);
-        languageCurrent.setText(languageOptions[defaultIdx]);
-
         Spinner languageSpinner = findViewById(R.id.language_spinner);
         ArrayAdapter<String> langAdapter = new ArrayAdapter<>(this, R.layout.spinner_item, languageOptions);
         langAdapter.setDropDownViewResource(R.layout.spinner_dropdown_item);
@@ -207,7 +129,6 @@ public class SettingsActivity extends BaseActivity {
                 if (!code.equals(languageManager.getCurrentLanguage())) {
                     languageManager.setAppLanguage(code);
                 }
-                languageCurrent.setText(languageOptions[position]);
             }
 
             @Override
@@ -258,25 +179,36 @@ public class SettingsActivity extends BaseActivity {
         ImageView iconDark = findViewById(R.id.theme_icon_dark);
 
         int accent = personalizationManager.getAccentColor();
-        int selectedColor = accent != 0 ? accent : getColor(R.color.on_surface);
-        int unselectedColor = getColor(R.color.text_secondary);
+        int onAccent = personalizationManager.getOnAccentColor(accent);
+        int idleText = getColor(R.color.on_surface);
+        int idleIcon = getColor(R.color.text_secondary);
 
-        if (textSystem != null) {
-            textSystem.setTypeface(null, currentMode == 0 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            textSystem.setTextColor(currentMode == 0 ? selectedColor : getColor(R.color.on_surface));
-        }
-        if (textLight != null) {
-            textLight.setTypeface(null, currentMode == 1 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            textLight.setTextColor(currentMode == 1 ? selectedColor : getColor(R.color.on_surface));
-        }
-        if (textDark != null) {
-            textDark.setTypeface(null, currentMode == 2 ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-            textDark.setTextColor(currentMode == 2 ? selectedColor : getColor(R.color.on_surface));
-        }
+        View[] items = {findViewById(R.id.theme_item_system), findViewById(R.id.theme_item_light), findViewById(R.id.theme_item_dark)};
+        TextView[] texts = {textSystem, textLight, textDark};
+        ImageView[] icons = {iconSystem, iconLight, iconDark};
+        float density = getResources().getDisplayMetrics().density;
 
-        if (iconSystem != null) iconSystem.setImageTintList(ColorStateList.valueOf(currentMode == 0 ? selectedColor : unselectedColor));
-        if (iconLight != null) iconLight.setImageTintList(ColorStateList.valueOf(currentMode == 1 ? selectedColor : unselectedColor));
-        if (iconDark != null) iconDark.setImageTintList(ColorStateList.valueOf(currentMode == 2 ? selectedColor : unselectedColor));
+        for (int i = 0; i < 3; i++) {
+            boolean sel = i == currentMode;
+            if (items[i] != null) {
+                if (sel) {
+                    GradientDrawable pill = new GradientDrawable();
+                    pill.setShape(GradientDrawable.RECTANGLE);
+                    pill.setColor(accent);
+                    pill.setCornerRadius(16 * density);
+                    items[i].setBackground(pill);
+                } else {
+                    items[i].setBackgroundResource(R.drawable.bg_segment_idle);
+                }
+            }
+            if (texts[i] != null) {
+                texts[i].setTypeface(null, sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                texts[i].setTextColor(sel ? onAccent : idleText);
+            }
+            if (icons[i] != null) {
+                icons[i].setImageTintList(ColorStateList.valueOf(sel ? onAccent : idleIcon));
+            }
+        }
     }
 
     private void setupColorPicker() {
@@ -284,9 +216,12 @@ public class SettingsActivity extends BaseActivity {
         moreColorsContainer = findViewById(R.id.color_more_grid);
 
         if (colorGridContainer != null && moreColorsContainer != null) {
-            int currentAccent = personalizationManager.getAccentColor();
+            int currentAccent = personalizationManager.hasCustomAccent()
+                    ? personalizationManager.getAccentColor()
+                    : PersonalizationManager.PRESET_COLORS[0];
             buildColorGrid(colorGridContainer, PersonalizationManager.PRESET_COLORS, currentAccent);
             buildColorGrid(moreColorsContainer, PersonalizationManager.MORE_COLORS, currentAccent);
+            setupMoreColorsToggle(currentAccent);
         }
 
         android.widget.EditText inputCustomColor = findViewById(R.id.input_custom_color);
@@ -319,66 +254,104 @@ public class SettingsActivity extends BaseActivity {
         }
     }
 
+    /** Square cell whose height follows its (weighted) width, so swatches stay round at any screen size. */
+    private static final class SquareCell extends FrameLayout {
+        SquareCell(android.content.Context c) { super(c); }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int w = MeasureSpec.getSize(widthSpec);
+            int exact = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
+            super.onMeasure(exact, exact);
+        }
+    }
+
+    private void setupMoreColorsToggle(int currentAccent) {
+        View toggle = findViewById(R.id.more_colors_toggle);
+        ImageView chevron = findViewById(R.id.more_colors_chevron);
+        if (toggle == null || moreColorsContainer == null) return;
+
+        boolean inMore = false;
+        for (int c : PersonalizationManager.MORE_COLORS) if (c == currentAccent) { inMore = true; break; }
+        if (inMore && !moreExpanded) moreExpanded = true;
+
+        moreColorsContainer.setVisibility(moreExpanded ? View.VISIBLE : View.GONE);
+        if (chevron != null) chevron.setRotation(moreExpanded ? 180f : 0f);
+
+        toggle.setOnClickListener(v -> {
+            moreExpanded = !moreExpanded;
+            moreColorsContainer.setVisibility(moreExpanded ? View.VISIBLE : View.GONE);
+            if (chevron != null) chevron.animate().rotation(moreExpanded ? 180f : 0f).setDuration(180).start();
+        });
+    }
+
     private void buildColorGrid(LinearLayout container, int[] colors, int selectedColor) {
         container.removeAllViews();
 
         float density = getResources().getDisplayMetrics().density;
-        int circleSize = (int) (32 * density);
-        int margin = (int) (4 * density);
-        int checkSize = (int) (14 * density);
+        int pad = (int) (4 * density);
+        int checkSize = (int) (16 * density);
+        int columns = 8;
 
-        int columns = 15;
-        int index = 0;
-        while (index < colors.length) {
+        for (int index = 0; index < colors.length; ) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setWeightSum(columns);
             row.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
             for (int col = 0; col < columns && index < colors.length; col++, index++) {
-                int color = colors[index];
+                final int color = colors[index];
+                boolean selected = color == selectedColor;
 
-                FrameLayout wrapper = new FrameLayout(this);
-                LinearLayout.LayoutParams wrapParams = new LinearLayout.LayoutParams(circleSize, circleSize);
-                wrapParams.setMargins(margin, margin, margin, margin);
-                wrapper.setLayoutParams(wrapParams);
+                SquareCell cell = new SquareCell(this);
+                cell.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                cell.setPadding(pad, pad, pad, pad);
 
-                View circle = new View(this);
-                circle.setLayoutParams(new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
-                GradientDrawable circleDrawable = new GradientDrawable();
-                circleDrawable.setShape(GradientDrawable.OVAL);
-                circleDrawable.setColor(color);
-                if (color == selectedColor) {
-                    circleDrawable.setStroke((int) (2 * density), Color.WHITE);
+                View swatch = new View(this);
+                swatch.setLayoutParams(new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                GradientDrawable fill = new GradientDrawable();
+                fill.setShape(GradientDrawable.OVAL);
+                fill.setColor(color);
+                if (selected) {
+                    // Ring + gap + fill: reads as "selected" without a heavy outline.
+                    GradientDrawable ring = new GradientDrawable();
+                    ring.setShape(GradientDrawable.OVAL);
+                    ring.setColor(Color.TRANSPARENT);
+                    ring.setStroke((int) (2 * density), color);
+                    LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{ring, fill});
+                    int gap = (int) (4 * density);
+                    layers.setLayerInset(1, gap, gap, gap, gap);
+                    swatch.setBackground(layers);
+                } else {
+                    swatch.setBackground(fill);
                 }
-                circle.setBackground(circleDrawable);
-                wrapper.addView(circle);
+                cell.addView(swatch);
 
-                if (color == selectedColor) {
+                if (selected) {
                     ImageView check = new ImageView(this);
                     FrameLayout.LayoutParams checkParams = new FrameLayout.LayoutParams(checkSize, checkSize);
                     checkParams.gravity = Gravity.CENTER;
                     check.setLayoutParams(checkParams);
                     check.setImageResource(R.drawable.ic_check);
-                    check.setColorFilter(Color.WHITE);
-                    wrapper.addView(check);
+                    check.setColorFilter(personalizationManager.getOnAccentColor(color));
+                    cell.addView(check);
                 }
 
-                wrapper.setClickable(true);
-                wrapper.setFocusable(true);
-                final int finalColor = color;
-                wrapper.setOnClickListener(v -> {
-                    personalizationManager.setAccentColor(finalColor);
+                cell.setClickable(true);
+                cell.setFocusable(true);
+                cell.setContentDescription(String.format("#%06X", color & 0xFFFFFF));
+                cell.setOnClickListener(v -> {
+                    personalizationManager.setAccentColor(color);
                     refreshColorPickerInPlace();
                 });
-                DynamicAnim.applyPressScale(wrapper);
+                DynamicAnim.applyPressScale(cell);
 
-                row.addView(wrapper);
+                row.addView(cell);
             }
-
+            // Keep the last, partial row aligned with the grid above it.
             container.addView(row);
         }
     }
@@ -392,12 +365,10 @@ public class SettingsActivity extends BaseActivity {
 
         refreshThemeSelectionUI();
 
-        TextView[] tabs = getSettingsTabs();
-        selectTab(tabs[selectedTabIndex]);
 
         View settingsTitle = findViewById(R.id.settings_title);
         if (settingsTitle instanceof TextView && accent != 0) {
-            ((TextView) settingsTitle).setTextColor(accent);
+            ((TextView) settingsTitle).setTextColor(pm.getAccentTextColor());
         }
 
         SwitchMaterial switchManagedLogin = findViewById(R.id.switch_managed_login);
@@ -424,7 +395,7 @@ public class SettingsActivity extends BaseActivity {
         Button navSignInBtn = findViewById(R.id.nav_sign_in_button);
         if (navSignInBtn != null && accent != 0) {
             navSignInBtn.setBackgroundTintList(ColorStateList.valueOf(accent));
-            navSignInBtn.setTextColor(Color.WHITE);
+            navSignInBtn.setTextColor(pm.getOnAccentColor(accent));
         }
 
         int[] navTabIds = {R.id.nav_tab_launch, R.id.nav_tab_about, R.id.nav_tab_settings};
@@ -433,7 +404,7 @@ public class SettingsActivity extends BaseActivity {
             if (navTab != null && id == R.id.nav_tab_settings && accent != 0) {
                 if (navTab instanceof TextView) {
                     TextView tv = (TextView) navTab;
-                    tv.setTextColor(accent);
+                    tv.setTextColor(pm.getAccentTextColor());
                     tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
                 }
             }

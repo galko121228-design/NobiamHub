@@ -59,27 +59,67 @@ public final class DynamicAnim {
         return anim;
     }
 
+    private static SpringAnimation pressSpring(View view, androidx.dynamicanimation.animation.DynamicAnimation.ViewProperty prop, float target) {
+        SpringAnimation anim = new SpringAnimation(view, prop, target);
+        anim.setSpring(new SpringForce(target)
+                .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                .setStiffness(SpringForce.STIFFNESS_MEDIUM));
+        return anim;
+    }
+
     /**
      * Apply press-scale feedback to a view. Does not consume touch, keeping click works.
      */
     public static void applyPressScale(View view) {
+        applyPressScale(view, 0.97f);
+    }
+
+    /**
+     * Press feedback with a chosen depth: big surfaces (launch) 0.97, dense rows 0.98.
+     * Uses a medium-stiffness spring so the response lands within a couple of frames of the touch.
+     */
+    public static void applyPressScale(View view, float pressedScale) {
         if (view == null) return;
         view.setOnTouchListener((v, event) -> {
             switch (event.getAction()) {
                 case MotionEvent.ACTION_DOWN: {
-                    springScaleXTo(v, 0.96f).start();
-                    springScaleYTo(v, 0.96f).start();
+                    pressSpring(v, DynamicAnimation.SCALE_X, pressedScale).start();
+                    pressSpring(v, DynamicAnimation.SCALE_Y, pressedScale).start();
                     break;
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
-                    springScaleXTo(v, 1f).start();
-                    springScaleYTo(v, 1f).start();
+                    pressSpring(v, DynamicAnimation.SCALE_X, 1f).start();
+                    pressSpring(v, DynamicAnimation.SCALE_Y, 1f).start();
                     break;
                 }
             }
             return false;
         });
+    }
+
+    /**
+     * One orchestrated entrance for a two-pane screen: the left pane settles in from the left, the
+     * right panes follow from the right a beat later. Plays once; honours the system animation scale.
+     */
+    public static void enterFromSides(@Nullable View left, View... right) {
+        float dx = left != null ? dp(left.getContext(), 28f) : 28f;
+        android.view.animation.Interpolator settle =
+                new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
+        if (left != null) {
+            left.setAlpha(0f);
+            left.setTranslationX(-dx);
+            left.animate().alpha(1f).translationX(0f).setDuration(380).setInterpolator(settle).start();
+        }
+        int i = 0;
+        for (View v : right) {
+            if (v == null) continue;
+            v.setAlpha(0f);
+            v.setTranslationX(dx);
+            v.animate().alpha(1f).translationX(0f)
+                    .setStartDelay(70L + 50L * i++)
+                    .setDuration(380).setInterpolator(settle).start();
+        }
     }
 
     /**

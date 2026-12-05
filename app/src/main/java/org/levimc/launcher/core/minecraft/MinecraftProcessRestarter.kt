@@ -162,6 +162,7 @@ class LauncherRestartActivity : BaseActivity() {
 
     private fun setupRestartUi() {
         val accent = PersonalizationManager(this).getAccentColor()
+        val accentText = PersonalizationManager(this).getAccentTextColor()
         val baseBackground = ContextCompat.getColor(this, R.color.background)
         val onBackground = ContextCompat.getColor(this, R.color.on_background)
         val secondaryText = ContextCompat.getColor(this, R.color.text_secondary)
@@ -226,7 +227,7 @@ class LauncherRestartActivity : BaseActivity() {
 
         val appName = TextView(this).apply {
             text = getString(R.string.app_name)
-            setTextColor(accent)
+            setTextColor(accentText)
             textSize = 13f
             gravity = Gravity.CENTER
             includeFontPadding = false

@@ -28,12 +28,14 @@ import android.widget.TextView;
 
 import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import org.levimc.launcher.R;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 
 public class PersonalizationManager {
     private static final String PREFS_NAME = "personalization_prefs";
@@ -50,8 +52,17 @@ public class PersonalizationManager {
 
     private static int sChangeGeneration = 0;
 
+    /** WCAG AA for normal-size text. */
+    private static final double MIN_TEXT_CONTRAST = 4.5;
+
     private final SharedPreferences prefs;
     private final Context context;
+    /**
+     * The context the caller handed us. An Activity context carries the in-app night-mode override
+     * (see {@link ThemeManager}); the application context does not, so theme-dependent colours are
+     * resolved through this one. Weak, so a long-lived manager never pins an Activity.
+     */
+    private final WeakReference<Context> uiContextRef;
 
     private static final int GLASS_ALPHA_DARK = 50;
     private static final int GLASS_R_DARK = 25;
@@ -65,11 +76,120 @@ public class PersonalizationManager {
 
     public PersonalizationManager(Context context) {
         this.context = context.getApplicationContext();
+        this.uiContextRef = new WeakReference<>(context);
         this.prefs = this.context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    private Context uiContext() {
+        Context ui = uiContextRef.get();
+        return ui != null ? ui : context;
+    }
+
+    /**
+     * Accent used for <b>fills</b>: buttons, tabs, switches, progress bars.
+     * Without a user choice this is the theme's own {@code primary} (light and dark differ),
+     * so the default look always matches the palette in {@code colors.xml}.
+     * Never use it directly as text colour on a surface: see {@link #getAccentTextColor()}.
+     */
     public int getAccentColor() {
-        return prefs.getInt(KEY_ACCENT_COLOR, PRESET_COLORS[0]);
+        return getAccentColor(uiContext());
+    }
+
+    public int getAccentColor(Context ctx) {
+        if (hasCustomAccent()) {
+            return prefs.getInt(KEY_ACCENT_COLOR, 0);
+        }
+        return ContextCompat.getColor(ctx, R.color.primary);
+    }
+
+    /**
+     * Accent used for <b>text and glyphs on a surface</b>. Guaranteed to reach WCAG AA (4.5:1)
+     * against the theme's surface and background: the palette's {@code accent_text} for the default
+     * accent, a lightness-adjusted version of the user's colour otherwise.
+     */
+    public int getAccentTextColor() {
+        return getAccentTextColor(uiContext());
+    }
+
+    public int getAccentTextColor(Context ctx) {
+        return resolveAccentText(getAccentColor(ctx), ctx);
+    }
+
+    /** Text/icon colour for content drawn <b>on</b> {@link #getAccentColor()} (dark ink or white, whichever reads better). */
+    public int getOnAccentColor() {
+        return getOnAccentColor(getAccentColor(uiContext()), uiContext());
+    }
+
+    /** Text/icon colour for content drawn on an arbitrary opaque {@code fill}. */
+    public int getOnAccentColor(int fill) {
+        return getOnAccentColor(fill, uiContext());
+    }
+
+    public int getOnAccentColor(int fill, Context ctx) {
+        return pickOnColor(fill, ContextCompat.getColor(ctx, R.color.on_primary));
+    }
+
+    /** WCAG contrast ratio (1..21) of {@code foreground} over an opaque {@code background}. */
+    public static double contrastRatio(int foreground, int background) {
+        return ColorUtils.calculateContrast(foreground, opaque(background));
+    }
+
+    static int pickOnColor(int fill, int ink) {
+        fill = opaque(fill);
+        return contrastRatio(ink, fill) >= contrastRatio(Color.WHITE, fill) ? ink : Color.WHITE;
+    }
+
+    /**
+     * Returns {@code color}, or the closest colour of the same hue that still has at least
+     * {@code minRatio} contrast against every given background. Light backgrounds darken the colour,
+     * dark backgrounds lighten it.
+     */
+    static int ensureContrast(int color, double minRatio, int... backgrounds) {
+        color = opaque(color);
+        if (meetsContrast(color, minRatio, backgrounds)) return color;
+
+        double meanLuminance = 0;
+        for (int bg : backgrounds) meanLuminance += ColorUtils.calculateLuminance(opaque(bg));
+        boolean darken = meanLuminance / backgrounds.length > 0.5;
+
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(color, hsl);
+        float lo = darken ? 0f : hsl[2];
+        float hi = darken ? hsl[2] : 1f;
+        int best = darken ? Color.BLACK : Color.WHITE;
+        for (int i = 0; i < 12; i++) {
+            float mid = (lo + hi) / 2f;
+            hsl[2] = mid;
+            int candidate = ColorUtils.HSLToColor(hsl);
+            if (meetsContrast(candidate, minRatio, backgrounds)) {
+                best = candidate;
+                if (darken) lo = mid; else hi = mid;
+            } else {
+                if (darken) hi = mid; else lo = mid;
+            }
+        }
+        return best;
+    }
+
+    private static boolean meetsContrast(int color, double minRatio, int... backgrounds) {
+        for (int bg : backgrounds) {
+            if (contrastRatio(color, bg) < minRatio) return false;
+        }
+        return true;
+    }
+
+    private static int opaque(int color) {
+        return color | 0xFF000000;
+    }
+
+    private int resolveAccentText(int accentFill, Context ctx) {
+        if (opaque(accentFill) == opaque(ContextCompat.getColor(ctx, R.color.primary))) {
+            return ContextCompat.getColor(ctx, R.color.accent_text);
+        }
+        return ensureContrast(accentFill, MIN_TEXT_CONTRAST,
+                ContextCompat.getColor(ctx, R.color.surface),
+                ContextCompat.getColor(ctx, R.color.background),
+                ContextCompat.getColor(ctx, R.color.surface_variant));
     }
 
     public void setAccentColor(int color) {
@@ -77,8 +197,18 @@ public class PersonalizationManager {
         sChangeGeneration++;
     }
 
+    /** Default swatch of the previous (cyan) palette; installs that stored it must follow the new theme. */
+    private static final int LEGACY_DEFAULT_ACCENT = 0xFF28C8F4;
+
+    /**
+     * True when the user picked an accent of their own. The first preset is the Nobiam default and
+     * counts as "no choice": it follows the theme (light and dark use different moss tones), which
+     * also migrates installs that stored it explicitly, including the old cyan default.
+     */
     public boolean hasCustomAccent() {
-        return prefs.contains(KEY_ACCENT_COLOR) && prefs.getInt(KEY_ACCENT_COLOR, 0) != 0;
+        if (!prefs.contains(KEY_ACCENT_COLOR)) return false;
+        int stored = prefs.getInt(KEY_ACCENT_COLOR, 0);
+        return stored != 0 && stored != PRESET_COLORS[0] && stored != LEGACY_DEFAULT_ACCENT;
     }
 
     public void clearAccentColor() {
@@ -188,7 +318,7 @@ public class PersonalizationManager {
         ViewGroup rootView = activity.findViewById(android.R.id.content);
         if (rootView == null) return;
 
-        int accent = getAccentColor();
+        int accent = getAccentColor(activity);
         boolean hasBg = hasBackgroundImage();
 
         if (hasBg) {
@@ -211,13 +341,14 @@ public class PersonalizationManager {
         if (signInBtn instanceof Button) {
             Button btn = (Button) signInBtn;
             btn.setBackgroundTintList(ColorStateList.valueOf(accent));
-            btn.setTextColor(Color.WHITE);
+            btn.setTextColor(getOnAccentColor(accent, activity));
         }
     }
 
+    /** Paints {@code textView} in the accent, adjusted so it stays readable on the current surface. */
     public void applySolidAccentText(TextView textView, int accentColor) {
         textView.getPaint().setShader(null);
-        textView.setTextColor(accentColor);
+        textView.setTextColor(resolveAccentText(accentColor, textView.getContext()));
         textView.invalidate();
     }
 
@@ -504,11 +635,46 @@ public class PersonalizationManager {
         applyAccentColorRecursive(view, accentColor, (Context) activity);
     }
 
+    /**
+     * Re-tints every view under {@code view} that still carries one of the palette's default accent
+     * colours. Fills get {@code accentColor}; text and glyphs on surfaces get a contrast-safe
+     * variant; text on accent-filled buttons gets dark ink or white, whichever reads better.
+     */
     public void applyAccentColorRecursive(View view, int accentColor, Context ctx) {
-        int defaultPrimary = ContextCompat.getColor(ctx, R.color.primary);
-        int defaultSecondary = ContextCompat.getColor(ctx, R.color.secondary);
-        int defaultTertiary = ContextCompat.getColor(ctx, R.color.tertiary);
-        int defaultAccentText = ContextCompat.getColor(ctx, R.color.accent_text);
+        applyAccentRecursive(view, new AccentPalette(this, accentColor, ctx));
+    }
+
+    /** Colours resolved once per pass instead of once per view. */
+    private static final class AccentPalette {
+        final int fill;
+        final int text;
+        final int onFill;
+        final int defaultPrimary;
+        final int defaultSecondary;
+        final int defaultTertiary;
+        final int defaultAccentText;
+
+        AccentPalette(PersonalizationManager pm, int fill, Context ctx) {
+            this.fill = fill;
+            this.text = pm.resolveAccentText(fill, ctx);
+            this.onFill = pm.getOnAccentColor(fill, ctx);
+            this.defaultPrimary = ContextCompat.getColor(ctx, R.color.primary);
+            this.defaultSecondary = ContextCompat.getColor(ctx, R.color.secondary);
+            this.defaultTertiary = ContextCompat.getColor(ctx, R.color.tertiary);
+            this.defaultAccentText = ContextCompat.getColor(ctx, R.color.accent_text);
+        }
+
+        boolean isDefaultFill(int color) {
+            return color == defaultPrimary || color == defaultSecondary || color == defaultTertiary;
+        }
+
+        boolean isDefaultAccentText(int color) {
+            return color == defaultPrimary || color == defaultAccentText;
+        }
+    }
+
+    private void applyAccentRecursive(View view, AccentPalette c) {
+        int accentColor = c.fill;
 
         if (view instanceof com.google.android.material.switchmaterial.SwitchMaterial) {
             com.google.android.material.switchmaterial.SwitchMaterial sw =
@@ -560,48 +726,46 @@ public class PersonalizationManager {
 
         if (view instanceof Button) {
             Button btn = (Button) view;
+            boolean filled = false;
             try {
-                if (btn.getBackgroundTintList() != null) {
-                    int currentTint = btn.getBackgroundTintList().getDefaultColor();
-                    if (currentTint == defaultPrimary || currentTint == defaultSecondary || currentTint == defaultTertiary) {
-                        btn.setBackgroundTintList(ColorStateList.valueOf(accentColor));
-                        btn.setTextColor(Color.WHITE);
-                    }
+                if (btn.getBackgroundTintList() != null
+                        && c.isDefaultFill(btn.getBackgroundTintList().getDefaultColor())) {
+                    btn.setBackgroundTintList(ColorStateList.valueOf(accentColor));
+                    btn.setTextColor(c.onFill);
+                    filled = true;
                 }
             } catch (Exception ignored) {}
-
-            if (btn.getCurrentTextColor() == defaultPrimary || btn.getCurrentTextColor() == defaultAccentText) {
-                btn.setTextColor(accentColor);
-            }
 
             Drawable bg = btn.getBackground();
             if (bg instanceof GradientDrawable) {
                 GradientDrawable gd = (GradientDrawable) bg;
                 try {
-                    if (gd.getColor() != null) {
-                        int gdColor = gd.getColor().getDefaultColor();
-                        if (gdColor == defaultPrimary || gdColor == defaultSecondary || gdColor == defaultTertiary) {
-                            gd.setColor(accentColor);
-                            btn.setTextColor(Color.WHITE);
-                        }
+                    if (gd.getColor() != null && c.isDefaultFill(gd.getColor().getDefaultColor())) {
+                        gd.setColor(accentColor);
+                        btn.setTextColor(c.onFill);
+                        filled = true;
                     }
                 } catch (Exception ignored) {}
+            }
+
+            // Text-only button: the accent is the text, so it must read on the surface behind it.
+            if (!filled && c.isDefaultAccentText(btn.getCurrentTextColor())) {
+                btn.setTextColor(c.text);
             }
         }
 
         if (view instanceof TextView && !(view instanceof Button)) {
             TextView tv = (TextView) view;
-            int textColor = tv.getCurrentTextColor();
 
-            if (textColor == defaultPrimary || textColor == defaultAccentText) {
-                tv.setTextColor(accentColor);
+            if (c.isDefaultAccentText(tv.getCurrentTextColor())) {
+                tv.setTextColor(c.text);
             }
 
             try {
                 if (tv.getCompoundDrawableTintList() != null) {
                     int tintColor = tv.getCompoundDrawableTintList().getDefaultColor();
-                    if (tintColor == defaultPrimary) {
-                        tv.setCompoundDrawableTintList(ColorStateList.valueOf(accentColor));
+                    if (tintColor == c.defaultPrimary || tintColor == c.defaultAccentText) {
+                        tv.setCompoundDrawableTintList(ColorStateList.valueOf(c.text));
                     }
                 }
             } catch (Exception ignored) {}
@@ -611,8 +775,8 @@ public class PersonalizationManager {
             ImageView iv = (ImageView) view;
             if (iv.getImageTintList() != null) {
                 int tint = iv.getImageTintList().getDefaultColor();
-                if (tint == defaultPrimary) {
-                    iv.setImageTintList(ColorStateList.valueOf(accentColor));
+                if (tint == c.defaultPrimary || tint == c.defaultAccentText) {
+                    iv.setImageTintList(ColorStateList.valueOf(c.text));
                 }
             }
         }
@@ -620,13 +784,13 @@ public class PersonalizationManager {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                applyAccentColorRecursive(group.getChildAt(i), accentColor, ctx);
+                applyAccentRecursive(group.getChildAt(i), c);
             }
         }
     }
 
     public void applyAccentToView(View view, Context context) {
-        int accent = getAccentColor();
+        int accent = getAccentColor(context);
         if (accent == 0) return;
         applyAccentColorRecursive(view, accent, context);
     }
@@ -642,19 +806,21 @@ public class PersonalizationManager {
     }
 
     public int getEffectiveSurfaceColor() {
+        Context ui = uiContext();
         if (hasBackgroundImage()) {
-            return getGlassColor(isDarkMode(context));
+            return getGlassColor(isDarkMode(ui));
         }
-        return ContextCompat.getColor(context, R.color.surface);
+        return ContextCompat.getColor(ui, R.color.surface);
     }
 
     public void applyGlassToView(View view) {
         if (!hasBackgroundImage()) return;
-        boolean isDark = isDarkMode(context);
+        Context ui = uiContext();
+        boolean isDark = isDarkMode(ui);
         int glassColor = getGlassColor(isDark);
-        int surfColor = ContextCompat.getColor(context, R.color.surface);
-        int bgColor = ContextCompat.getColor(context, R.color.background);
-        int surfVariantColor = ContextCompat.getColor(context, R.color.surface_variant);
+        int surfColor = ContextCompat.getColor(ui, R.color.surface);
+        int bgColor = ContextCompat.getColor(ui, R.color.background);
+        int surfVariantColor = ContextCompat.getColor(ui, R.color.surface_variant);
 
         Drawable bg = view.getBackground();
         if (bg instanceof GradientDrawable) {
@@ -701,7 +867,7 @@ public class PersonalizationManager {
     }
 
     public static final int[] PRESET_COLORS = {
-            0xFF26A69A, 0xFF42A5F5, 0xFF5C6BC0,
+            0xFF7DB85A, 0xFF42A5F5, 0xFF5C6BC0,
             0xFFAB47BC, 0xFFEC407A, 0xFFEF5350,
             0xFFFF7043, 0xFFFFA726, 0xFFFFCA28,
             0xFF66BB6A, 0xFF26C6DA, 0xFF29B6F6,

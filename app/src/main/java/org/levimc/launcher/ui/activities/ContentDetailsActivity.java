@@ -276,7 +276,7 @@ public class ContentDetailsActivity extends BaseActivity {
         dialog.setContentView(R.layout.dialog_file_list);
 
         org.levimc.launcher.util.PersonalizationManager pm = new org.levimc.launcher.util.PersonalizationManager(this);
-        int accent = pm.hasCustomAccent() ? pm.getAccentColor() : androidx.core.content.ContextCompat.getColor(this, R.color.primary);
+        int accent = pm.getAccentTextColor(); // used as text/icon colour on the dialog surface
 
         RecyclerView recycler = dialog.findViewById(R.id.recycler_files);
 

@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import androidx.core.content.ContextCompat;
 
 public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -76,7 +77,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             title.setLayoutParams(params);
             title.setGravity(Gravity.CENTER_VERTICAL);
             title.setPadding((int) (6 * density), 0, (int) (6 * density), 0);
-            title.setTextColor(0xFF4AE0A0);
+            title.setTextColor(ContextCompat.getColor(parent.getContext(), R.color.overlay_accent));
             title.setTextSize(11);
             title.setTypeface(null, Typeface.BOLD);
             title.setSingleLine(true);
@@ -166,7 +167,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void updateStatusView(ModViewHolder holder, boolean enabled) {
-        int accent = 0xFF4AE0A0;
+        int accent = ContextCompat.getColor(holder.statusText.getContext(), R.color.overlay_accent);
 
         if (enabled) {
             holder.statusText.setText(R.string.mod_status_enabled);

@@ -871,7 +871,7 @@ public class ContentListActivity extends BaseActivity {
         dialog.show();
 
         org.levimc.launcher.util.PersonalizationManager structPm = new org.levimc.launcher.util.PersonalizationManager(this);
-        int structAccent = structPm.getAccentColor();
+        int structAccent = structPm.getAccentTextColor();
         if (structAccent != 0) {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(structAccent);
         }
@@ -955,7 +955,7 @@ public class ContentListActivity extends BaseActivity {
             .show();
         
         org.levimc.launcher.util.PersonalizationManager twPm = new org.levimc.launcher.util.PersonalizationManager(this);
-        int twAccent = twPm.getAccentColor();
+        int twAccent = twPm.getAccentTextColor();
         if (twAccent != 0) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(twAccent);
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(twAccent);
@@ -1007,7 +1007,7 @@ public class ContentListActivity extends BaseActivity {
             .show();
         
         org.levimc.launcher.util.PersonalizationManager tpPm = new org.levimc.launcher.util.PersonalizationManager(this);
-        int tpAccent = tpPm.getAccentColor();
+        int tpAccent = tpPm.getAccentTextColor();
         if (tpAccent != 0) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(tpAccent);
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(tpAccent);

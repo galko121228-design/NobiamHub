@@ -161,6 +161,9 @@ import okhttp3.OkHttpClient;
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        if (savedInstanceState == null) {
+            DynamicAnim.enterFromSides(binding.mainCard, binding.contentMgmtCard, binding.miscCard);
+        }
         closeLauncherRestartAfterFirstDraw();
         setupNavBar();
         setupManagersAndHandlers();
@@ -1007,7 +1010,9 @@ import okhttp3.OkHttpClient;
         binding.launchButton.setOnClickListener(v -> launchGame());
         DynamicAnim.applyPressScale(binding.launchButton);
         binding.selectVersionButton.setOnClickListener(v -> showVersionSelectDialog());
-        DynamicAnim.applyPressScale(binding.selectVersionButton);
+        DynamicAnim.applyPressScale(binding.selectVersionButton, 0.98f);
+        DynamicAnim.applyPressScale(binding.miscAccountsRow, 0.97f);
+        DynamicAnim.applyPressScale(binding.miscQuickLaunchRow, 0.97f);
 
         FeatureSettings.init(getApplicationContext());
         showRandomTip();
@@ -1058,6 +1063,9 @@ import okhttp3.OkHttpClient;
         binding.contentWorldsRow.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_WORLDS));
         binding.contentResourcePacksRow.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_RESOURCE_PACKS));
         binding.contentBehaviorPacksRow.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_BEHAVIOR_PACKS));
+        DynamicAnim.applyPressScale(binding.contentWorldsRow, 0.98f);
+        DynamicAnim.applyPressScale(binding.contentResourcePacksRow, 0.98f);
+        DynamicAnim.applyPressScale(binding.contentBehaviorPacksRow, 0.98f);
 
         refreshContentCounts();
     }
@@ -1337,7 +1345,7 @@ import okhttp3.OkHttpClient;
                 background.setStroke(0, Color.TRANSPARENT);
             }
             holder.itemView.setBackground(background);
-            holder.check.setImageTintList(ColorStateList.valueOf(accent));
+            holder.check.setImageTintList(ColorStateList.valueOf(pm.getAccentTextColor()));
         }
 
         @Override public int getItemCount() { return filteredVersions.size(); }

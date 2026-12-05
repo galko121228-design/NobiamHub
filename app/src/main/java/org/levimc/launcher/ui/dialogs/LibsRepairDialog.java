@@ -130,14 +130,14 @@ public class LibsRepairDialog extends Dialog {
                 progressBar.setIndeterminateTintList(ColorStateList.valueOf(accent));
             }
             if (accent != 0 && progressText != null) {
-                progressText.setTextColor(accent);
+                progressText.setTextColor(pm.getAccentTextColor());
             }
             if (accent != 0 && titleText != null) {
-                titleText.setTextColor(accent);
+                titleText.setTextColor(pm.getAccentTextColor());
             }
             if (accent != 0 && pauseButton != null) {
                 pauseButton.setBackgroundTintList(ColorStateList.valueOf(accent));
-                pauseButton.setTextColor(Color.WHITE);
+                pauseButton.setTextColor(pm.getOnAccentColor(accent));
             }
             if (accent != 0 && iconContainer != null) {
                 iconContainer.setBackgroundTintList(ColorStateList.valueOf(withAlpha(accent, 34)));

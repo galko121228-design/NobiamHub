@@ -142,7 +142,7 @@ public class InstanceSettingsActivity extends BaseActivity {
                 } else {
                     tabs[i].setBackgroundResource(R.drawable.bg_tab_selected);
                 }
-                tabs[i].setTextColor(android.graphics.Color.WHITE);
+                tabs[i].setTextColor(pm.getOnAccentColor(accent));
             } else {
                 tabs[i].setBackgroundResource(R.drawable.bg_tab_unselected);
                 tabs[i].setTextColor(getColor(R.color.text_secondary));

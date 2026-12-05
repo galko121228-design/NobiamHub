@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/misans"
         android:text="@string/custom_flat_world"
-        android:textColor="@color/primary"
+        android:textColor="@color/on_surface"
         android:textSize="22sp"
         android:textStyle="bold" />
 

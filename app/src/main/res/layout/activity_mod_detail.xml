@@ -27,7 +27,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/misans"
                 android:text="@string/mod_detail_title"
-                android:textColor="@color/primary"
+                android:textColor="@color/on_surface"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 

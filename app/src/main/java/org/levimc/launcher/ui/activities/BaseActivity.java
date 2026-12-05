@@ -107,8 +107,9 @@ public class BaseActivity extends AppCompatActivity {
             return;
         }
 
+        // Landscape layout: rail on the left, screen content filling the rest.
         LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
+        wrapper.setOrientation(LinearLayout.HORIZONTAL);
         wrapper.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -118,23 +119,27 @@ public class BaseActivity extends AppCompatActivity {
         wrapper.addView(navBar);
 
         LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         contentView.setLayoutParams(contentParams);
         wrapper.addView(contentView);
 
-        contentView.setAlpha(0f);
-        contentView.setTranslationY(8f * getResources().getDisplayMetrics().density);
+        // Windows are laid out under display cutouts (shortEdges); in landscape the cutout sits
+        // on the left or right edge, so keep the rail and content clear of it.
+        wrapper.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.view.DisplayCutout cutout = insets.getDisplayCutout();
+            int left = cutout != null ? cutout.getSafeInsetLeft() : 0;
+            int right = cutout != null ? cutout.getSafeInsetRight() : 0;
+            v.setPadding(left, 0, right, 0);
+            return insets;
+        });
 
+        // Activity window transitions handle screen changes; avoid a second view animation.
         super.setContentView(wrapper);
         navBarInjected = true;
         setupBaseNavBar();
 
         applyPersonalization();
 
-        contentView.post(() -> {
-            DynamicAnim.springAlphaTo(contentView, 1f).start();
-            DynamicAnim.springTranslationYTo(contentView, 0f).start();
-        });
     }
 
     private void applyPersonalization() {
@@ -204,24 +209,23 @@ public class BaseActivity extends AppCompatActivity {
         }
 
         findViewById(R.id.nav_tab_launch).setOnClickListener(v -> {
-            if (!(this instanceof MainActivity)) {
-                Intent intent = new Intent(this, MainActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-            }
+            if (!(this instanceof MainActivity)) openTopLevelScreen(MainActivity.class);
         });
         findViewById(R.id.nav_tab_about).setOnClickListener(v -> {
-            if (!(this instanceof AboutActivity)) {
-                startActivity(new Intent(this, AboutActivity.class));
-            }
+            if (!(this instanceof AboutActivity)) openTopLevelScreen(AboutActivity.class);
         });
         findViewById(R.id.nav_tab_settings).setOnClickListener(v -> {
-            if (!(this instanceof SettingsActivity)) {
-                startActivity(new Intent(this, SettingsActivity.class));
-            }
+            if (!(this instanceof SettingsActivity)) openTopLevelScreen(SettingsActivity.class);
         });
 
         refreshNavAccountUI();
+    }
+
+    /** Reuse an existing top-level screen instead of stacking duplicate launcher pages. */
+    private void openTopLevelScreen(Class<? extends android.app.Activity> target) {
+        Intent intent = new Intent(this, target);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
     }
 
     private void refreshNavAccountUI() {
@@ -362,13 +366,15 @@ public class BaseActivity extends AppCompatActivity {
         };
 
         PersonalizationManager pm = new PersonalizationManager(this);
-        int accent = pm.getAccentColor();
+        int accent = pm.getAccentTextColor(); // active tab: text + glyph on the nav surface
         int inactiveColor = getResources().getColor(R.color.text_secondary, getTheme());
 
         for (int id : tabIds) {
             View tab = findViewById(id);
             if (tab == null) continue;
             boolean isActive = (id == activeTabId);
+            tab.setSelected(isActive);
+            tab.setBackgroundResource(isActive ? R.drawable.nav_tab_active : R.drawable.nav_tab_idle);
             if (tab instanceof android.widget.ImageView) {
                 android.widget.ImageView iv = (android.widget.ImageView) tab;
                 iv.setImageTintList(android.content.res.ColorStateList.valueOf(isActive ? accent : inactiveColor));

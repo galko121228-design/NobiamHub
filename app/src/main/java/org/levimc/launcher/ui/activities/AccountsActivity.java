@@ -134,7 +134,7 @@ public class AccountsActivity extends BaseActivity {
         if (bottomAddButton != null) bottomAddButton.setOnClickListener(addAction);
         if (bottomAddButton != null) DynamicAnim.applyPressScale(bottomAddButton);
 
-        adapter.setOnAccountActionListener(new AccountsAdapter.OnAccountActionListener() {
+        final AccountsAdapter.OnAccountActionListener accountActions = new AccountsAdapter.OnAccountActionListener() {
             @Override
             public void onSetActive(MsftAccountStore.MsftAccount account) {
                 MsftAccountStore.setActive(AccountsActivity.this, account.id);
@@ -187,7 +187,30 @@ public class AccountsActivity extends BaseActivity {
                 Toast.makeText(AccountsActivity.this, R.string.ms_delete, Toast.LENGTH_SHORT).show();
                 refreshUI();
             }
-        });
+        };
+        adapter.setOnAccountActionListener(accountActions);
+
+        View addAnother = findViewById(R.id.add_another_button);
+        if (addAnother != null) {
+            addAnother.setOnClickListener(addAction);
+            DynamicAnim.applyPressScale(addAnother);
+        }
+        View refreshBtn = findViewById(R.id.btn_refresh_account);
+        if (refreshBtn != null) {
+            refreshBtn.setOnClickListener(v -> {
+                MsftAccountStore.MsftAccount active = getActiveAccount();
+                if (active != null) accountActions.onSetActive(active);
+            });
+            DynamicAnim.applyPressScale(refreshBtn);
+        }
+        View signOutBtn = findViewById(R.id.btn_sign_out);
+        if (signOutBtn != null) {
+            signOutBtn.setOnClickListener(v -> {
+                MsftAccountStore.MsftAccount active = getActiveAccount();
+                if (active != null) accountActions.onDelete(active);
+            });
+            DynamicAnim.applyPressScale(signOutBtn);
+        }
 
         accountsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         accountsRecyclerView.setAdapter(adapter);
@@ -207,7 +230,7 @@ public class AccountsActivity extends BaseActivity {
         }
         if (bottomAddButton != null) {
             bottomAddButton.setBackgroundTintList(ColorStateList.valueOf(accent));
-            bottomAddButton.setTextColor(Color.WHITE);
+            bottomAddButton.setTextColor(pm.getOnAccentColor(accent));
         }
     }
 
