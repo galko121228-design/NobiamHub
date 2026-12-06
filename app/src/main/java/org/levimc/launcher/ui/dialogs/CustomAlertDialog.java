@@ -262,6 +262,8 @@ public class CustomAlertDialog extends Dialog {
                 btnPositive.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
                 btnPositive.setTextColor(pm.getOnAccentColor(accent));
             }
+            // Everything else the dialog shows (progress, chips, icons) follows the accent as well.
+            if (getWindow() != null) pm.applyAccentToView(getWindow().getDecorView(), getContext());
         } catch (Exception ignored) {}
     }
 

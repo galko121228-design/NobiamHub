@@ -62,6 +62,18 @@ public final class PillIndicatorView extends View {
         invalidate();
     }
 
+    /**
+     * The pill is a pure backdrop: it must never decide how big its parent is. A plain View answers
+     * "as big as you'll let me" to an AT_MOST spec, so inside a wrap_content FrameLayout (the rail
+     * capsule) a match_parent pill used to swell to the whole screen height/width and drag the
+     * capsule with it. Reporting 0 for AT_MOST/UNSPECIFIED lets the tabs size the capsule, while an
+     * EXACTLY spec (FrameLayout's second pass for match_parent children) still fills it.
+     */
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        setMeasuredDimension(resolveSize(0, widthMeasureSpec), resolveSize(0, heightMeasureSpec));
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         if (end <= start) return;

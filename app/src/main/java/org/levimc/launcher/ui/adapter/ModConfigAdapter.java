@@ -487,9 +487,11 @@ public class ModConfigAdapter extends RecyclerView.Adapter<ModConfigAdapter.Conf
             button.setTextSize(11);
             button.setMinHeight((int) (32 * itemView.getResources().getDisplayMetrics().density));
             button.setMinWidth(0);
-            button.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.on_primary));
+            PersonalizationManager buttonPm = new PersonalizationManager(itemView.getContext());
+            int buttonAccent = buttonPm.getAccentColor();
+            button.setTextColor(buttonPm.getOnAccentColor(buttonAccent));
             button.setBackgroundResource(R.drawable.bg_launch_button);
-            button.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(itemView.getContext(), R.color.primary)));
+            button.setBackgroundTintList(ColorStateList.valueOf(buttonAccent));
             int horizontalPadding = (int) (12 * itemView.getResources().getDisplayMetrics().density);
             int verticalPadding = 0;
             button.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);

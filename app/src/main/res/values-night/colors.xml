@@ -29,8 +29,8 @@
     <color name="divider">#29312C</color>
     <color name="white">#F1F6F2</color>
     <color name="scrim">#B20A0F0C</color>
-    <color name="ripple">#2998C97A</color>
-    <color name="ripple_on_accent">#3311200A</color>
+    <color name="ripple">#29FFFFFF</color>
+    <color name="ripple_on_accent">#33000000</color>
 
     <color name="glow_green">#98C97A</color>
     <color name="glow_cyan">#B7C98A</color>

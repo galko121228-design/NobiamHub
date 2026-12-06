@@ -653,9 +653,14 @@ public class PersonalizationManager {
         sLastOnContainer = palette.onContainer;
         sLastOnFill = palette.onFill;
         sLastText = palette.text;
+        sLastHeroStart = palette.heroStart;
+        sLastHeroStroke = palette.heroStroke;
+        sLastLaunchStart = palette.launchStart;
+        sLastLaunchEnd = palette.launchEnd;
     }
 
     private static int sLastFill, sLastContainer, sLastOnContainer, sLastOnFill, sLastText;
+    private static int sLastHeroStart, sLastHeroStroke, sLastLaunchStart, sLastLaunchEnd;
 
     /** Soft tonal fill derived from the accent (the "primary container" role). */
     public int getAccentContainerColor(Context ctx) {
@@ -681,6 +686,17 @@ public class PersonalizationManager {
         final int defaultContainer;
         final int defaultOnContainer;
         final int defaultOnPrimary;
+        /** The home hero card and the Launch button have their own hand-tuned tones; they follow the accent too. */
+        final int defaultHeroStart;
+        final int defaultHeroStroke;
+        final int defaultLaunchStart;
+        final int defaultLaunchEnd;
+        final int heroStart;
+        final int heroStroke;
+        final int launchStart;
+        final int launchEnd;
+        final int idle;
+        final float density;
 
         AccentPalette(PersonalizationManager pm, int fill, Context ctx) {
             this.fill = fill;
@@ -691,6 +707,12 @@ public class PersonalizationManager {
             this.defaultContainer = ContextCompat.getColor(ctx, R.color.primary_container);
             this.defaultOnContainer = ContextCompat.getColor(ctx, R.color.on_primary_container);
             this.defaultOnPrimary = ContextCompat.getColor(ctx, R.color.on_primary);
+            this.defaultHeroStart = ContextCompat.getColor(ctx, R.color.hero_start);
+            this.defaultHeroStroke = ContextCompat.getColor(ctx, R.color.hero_stroke);
+            this.defaultLaunchStart = ContextCompat.getColor(ctx, R.color.launch_start);
+            this.defaultLaunchEnd = ContextCompat.getColor(ctx, R.color.launch_end);
+            this.idle = ContextCompat.getColor(ctx, R.color.on_surface_variant);
+            this.density = ctx.getResources().getDisplayMetrics().density;
             this.text = pm.resolveAccentText(fill, ctx);
             this.onFill = pm.getOnAccentColor(fill, ctx);
             if (opaque(fill) == opaque(defaultPrimary)) {
@@ -702,6 +724,19 @@ public class PersonalizationManager {
                 int base = dark ? ContextCompat.getColor(ctx, R.color.surface) : Color.WHITE;
                 this.container = ColorUtils.blendARGB(fill, base, dark ? 0.76f : 0.80f);
                 this.onContainer = ensureContrast(fill, MIN_TEXT_CONTRAST, container);
+            }
+            if (opaque(fill) == opaque(defaultPrimary)) {
+                this.heroStart = defaultHeroStart;
+                this.heroStroke = defaultHeroStroke;
+                this.launchStart = defaultLaunchStart;
+                this.launchEnd = defaultLaunchEnd;
+            } else {
+                boolean dark = pm.isDarkMode(ctx);
+                int surface = ContextCompat.getColor(ctx, R.color.surface);
+                this.heroStart = ColorUtils.blendARGB(surface, opaque(fill), dark ? 0.17f : 0.16f);
+                this.heroStroke = ColorUtils.setAlphaComponent(fill, Color.alpha(defaultHeroStroke));
+                this.launchStart = shiftLightness(fill, 0.06f);
+                this.launchEnd = shiftLightness(fill, -0.09f);
             }
         }
 
@@ -731,8 +766,21 @@ public class PersonalizationManager {
         int mapFillColor(int color) {
             if (isDefaultFill(color)) return fill;
             if (isDefaultContainer(color)) return container;
+            if (color == defaultHeroStart || (sLastHeroStart != 0 && color == sLastHeroStart)) return heroStart;
+            if (color == defaultLaunchStart || (sLastLaunchStart != 0 && color == sLastLaunchStart)) return launchStart;
+            if (color == defaultLaunchEnd || (sLastLaunchEnd != 0 && color == sLastLaunchEnd)) return launchEnd;
+            // Translucent / hard-coded variants of the moss accent (glows, rings): keep the alpha, swap the hue.
+            int rgb = color & 0xFFFFFF;
+            if (rgb == 0x7DB85A || rgb == 0x98C97A) return (color & 0xFF000000) | (fill & 0xFFFFFF);
             return color;
         }
+    }
+
+    private static int shiftLightness(int color, float delta) {
+        float[] hsl = new float[3];
+        ColorUtils.colorToHSL(opaque(color), hsl);
+        hsl[2] = Math.max(0f, Math.min(1f, hsl[2] + delta));
+        return ColorUtils.HSLToColor(hsl);
     }
 
     /** Repaints shape colours inside {@code d} (layers, ripples, insets). Caller passes a mutated drawable. */
@@ -740,7 +788,23 @@ public class PersonalizationManager {
         if (d == null) return;
         if (d instanceof LayerDrawable) {
             LayerDrawable ld = (LayerDrawable) d;
-            for (int i = 0; i < ld.getNumberOfLayers(); i++) recolorDrawable(ld.getDrawable(i), c);
+            for (int i = 0; i < ld.getNumberOfLayers(); i++) {
+                Drawable layer = ld.getDrawable(i);
+                // A GradientDrawable can't report its stroke colour, so accent strokes are tagged with
+                // an id in their drawable XML and repainted explicitly.
+                if (layer instanceof GradientDrawable) {
+                    int id = ld.getId(i);
+                    if (id == R.id.accent_stroke_hero) {
+                        ((GradientDrawable) layer).setStroke(Math.round(1f * c.density), c.heroStroke);
+                        continue;
+                    }
+                    if (id == R.id.accent_stroke_focus) {
+                        ((GradientDrawable) layer).setStroke(Math.round(1.5f * c.density), c.fill);
+                        continue;
+                    }
+                }
+                recolorDrawable(layer, c);
+            }
         } else if (d instanceof InsetDrawable) {
             recolorDrawable(((InsetDrawable) d).getDrawable(), c);
         } else if (d instanceof DrawableContainer) {
@@ -751,6 +815,9 @@ public class PersonalizationManager {
             if (cs instanceof DrawableContainer.DrawableContainerState) {
                 DrawableContainer.DrawableContainerState st = (DrawableContainer.DrawableContainerState) cs;
                 for (int i = 0; i < st.getChildCount(); i++) recolorDrawable(st.getChild(i), c);
+            } else if (Build.VERSION.SDK_INT < 29) {
+                // API 28 can't list a state list's children; at least repaint the state on screen.
+                recolorDrawable(((DrawableContainer) d).getCurrent(), c);
             }
         } else if (d instanceof GradientDrawable) {
             GradientDrawable gd = (GradientDrawable) d;
@@ -774,12 +841,61 @@ public class PersonalizationManager {
         }
     }
 
+    /** Re-tints the glyphs a TextView/Button draws beside its text when they carry a palette accent. */
+    private static void recolorCompoundTint(TextView tv, AccentPalette c) {
+        try {
+            ColorStateList tintList = tv.getCompoundDrawableTintList();
+            if (tintList == null) return;
+            int tint = tintList.getDefaultColor();
+            if (tint == c.defaultPrimary || c.isDefaultAccentText(tint)) {
+                tv.setCompoundDrawableTintList(ColorStateList.valueOf(c.text));
+            } else if (c.isDefaultOnContainer(tint)) {
+                tv.setCompoundDrawableTintList(ColorStateList.valueOf(c.onContainer));
+            } else if (c.isDefaultOnFill(tint)) {
+                tv.setCompoundDrawableTintList(ColorStateList.valueOf(c.onFill));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /** Caret, selection highlight and drag handles follow the accent instead of the theme's colorPrimary. */
+    private static void recolorEditText(android.widget.EditText et, AccentPalette c) {
+        try {
+            et.setHighlightColor(ColorUtils.setAlphaComponent(c.fill, 0x55));
+            if (Build.VERSION.SDK_INT >= 29) {
+                Drawable cursor = et.getTextCursorDrawable();
+                if (cursor != null) {
+                    cursor = cursor.mutate();
+                    cursor.setTint(c.fill);
+                    et.setTextCursorDrawable(cursor);
+                }
+                Drawable left = et.getTextSelectHandleLeft();
+                if (left != null) {
+                    left = left.mutate();
+                    left.setTint(c.fill);
+                    et.setTextSelectHandleLeft(left);
+                }
+                Drawable right = et.getTextSelectHandleRight();
+                if (right != null) {
+                    right = right.mutate();
+                    right.setTint(c.fill);
+                    et.setTextSelectHandleRight(right);
+                }
+                Drawable mid = et.getTextSelectHandle();
+                if (mid != null) {
+                    mid = mid.mutate();
+                    mid.setTint(c.fill);
+                    et.setTextSelectHandle(mid);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void applyAccentRecursive(View view, AccentPalette c) {
         int accentColor = c.fill;
 
         try {
             Drawable bg = view.getBackground();
-            if (bg != null && !(view instanceof com.google.android.material.button.MaterialButton)) {
+            if (bg != null) {
                 recolorDrawable(bg.mutate(), c);
             }
         } catch (Exception ignored) {}
@@ -828,7 +944,9 @@ public class PersonalizationManager {
             try {
                 pb.setProgressTintList(ColorStateList.valueOf(accentColor));
                 pb.setProgressBackgroundTintList(ColorStateList.valueOf(Color.argb(42, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))));
-                pb.setIndeterminateTintList(ColorStateList.valueOf(accentColor));
+                ColorStateList indeterminate = pb.getIndeterminateTintList();
+                boolean onAccent = indeterminate != null && c.isDefaultOnFill(indeterminate.getDefaultColor());
+                pb.setIndeterminateTintList(ColorStateList.valueOf(onAccent ? c.onFill : accentColor));
             } catch (Exception ignored) {}
         }
 
@@ -867,10 +985,17 @@ public class PersonalizationManager {
                 if (it != null && c.isDefaultOnFill(it.getDefaultColor())) mb.setIconTint(ColorStateList.valueOf(c.onFill));
             }
 
+            // Ink-on-accent text whose fill is a drawable (the Launch gradient): follow the new fill.
+            if (!filled && c.isDefaultOnFill(btn.getCurrentTextColor())) {
+                btn.setTextColor(c.onFill);
+                filled = true;
+            }
+
             // Text-only button: the accent is the text, so it must read on the surface behind it.
             if (!filled && c.isDefaultAccentText(btn.getCurrentTextColor())) {
                 btn.setTextColor(c.text);
             }
+            recolorCompoundTint(btn, c);
         }
 
         if (view instanceof TextView && !(view instanceof Button)) {
@@ -885,13 +1010,28 @@ public class PersonalizationManager {
                 tv.setTextColor(c.onFill);
             }
 
+            recolorCompoundTint(tv, c);
+        }
+
+        // Widgets that take their accent from the theme (colorPrimary) rather than from a colour we
+        // can match: cursor and selection, outlined text fields, radio buttons and check boxes.
+        if (view instanceof android.widget.EditText) {
+            recolorEditText((android.widget.EditText) view, c);
+        }
+        if (view instanceof com.google.android.material.textfield.TextInputLayout) {
             try {
-                if (tv.getCompoundDrawableTintList() != null) {
-                    int tintColor = tv.getCompoundDrawableTintList().getDefaultColor();
-                    if (tintColor == c.defaultPrimary || tintColor == c.defaultAccentText) {
-                        tv.setCompoundDrawableTintList(ColorStateList.valueOf(c.text));
-                    }
-                }
+                com.google.android.material.textfield.TextInputLayout til =
+                        (com.google.android.material.textfield.TextInputLayout) view;
+                til.setBoxStrokeColor(accentColor);
+                til.setHintTextColor(ColorStateList.valueOf(c.text));
+                til.setCursorColor(ColorStateList.valueOf(accentColor));
+            } catch (Exception ignored) {}
+        }
+        if (view instanceof android.widget.RadioButton || view instanceof android.widget.CheckBox) {
+            try {
+                int[][] states = {{android.R.attr.state_checked}, {}};
+                ((android.widget.CompoundButton) view).setButtonTintList(
+                        new ColorStateList(states, new int[]{accentColor, c.idle}));
             } catch (Exception ignored) {}
         }
 

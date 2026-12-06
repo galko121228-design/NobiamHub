@@ -29,8 +29,8 @@
     <color name="divider">#DCE2D7</color>
     <color name="scrim">#66101A12</color>
     <!-- Pressed / hovered feedback laid over any surface. -->
-    <color name="ripple">#2635691F</color>
-    <color name="ripple_on_accent">#330F2008</color>
+    <color name="ripple">#1F000000</color>
+    <color name="ripple_on_accent">#33000000</color>
 
     <color name="glow_green">#7DB85A</color>
     <color name="glow_cyan">#6B7F3F</color>
