@@ -24,7 +24,7 @@
             android:clipToOutline="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="0.82"
+            android:layout_weight="0.88"
             android:background="@drawable/bg_hero_card">
 
             <View
@@ -46,9 +46,12 @@
                 android:src="@drawable/ic_hero_cube"
                 app:tint="@color/accent_text" />
 
+            <!-- clipToPadding=false: the control row below intentionally extends 8dp into this padding
+                 (like the reference); with the default (true) it was cut off on both sides. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:padding="20dp">
 
@@ -201,6 +204,11 @@
                             android:gravity="center"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
+                            android:autoSizeMaxTextSize="14sp"
+                            android:autoSizeMinTextSize="11sp"
+                            android:autoSizeStepGranularity="0.5sp"
+                            android:autoSizeTextType="uniform"
+                            android:ellipsize="end"
                             android:letterSpacing="0"
                             android:maxLines="1"
                             android:minWidth="0dp"
@@ -248,9 +256,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
+                        android:autoSizeMaxTextSize="12sp"
+                        android:autoSizeMinTextSize="9sp"
+                        android:autoSizeStepGranularity="0.5sp"
+                        android:autoSizeTextType="uniform"
+                        android:ellipsize="end"
                         android:fontFamily="@font/misans"
                         android:maxLines="1"
-                        android:ellipsize="end"
                         android:text="@string/hero_instance_ready"
                         android:textColor="@color/on_surface_variant"
                         android:textSize="12sp" />
@@ -300,7 +312,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="12dp"
-            android:layout_weight="1.18"
+            android:layout_weight="1.12"
             android:orientation="vertical">
 
             <LinearLayout
