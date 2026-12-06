@@ -633,8 +633,8 @@ Migration must complete before Nobiam can continue.</string>
 
     <!-- Mod Menu -->
     <string name="mod_menu">Mod Menu</string>
-    <string name="mod_menu_console_title">FIELD DECK</string>
-    <string name="mod_menu_console_subtitle">LIVE SESSION  /  BEDROCK</string>
+    <string name="mod_menu_console_title">NOBIAM HUD</string>
+    <string name="mod_menu_console_subtitle">IN-GAME  /  BEDROCK</string>
     <string name="mod_menu_modules">Modules</string>
     <string name="mod_menu_favorites">Favorites</string>
     <string name="mod_menu_favorite">Add to favorites</string>
@@ -877,4 +877,13 @@ Migration must complete before Nobiam can continue.</string>
     <string name="mod_menu_bulk_no_changes">Everything is already in that state</string>
     <string name="mod_menu_bulk_favorites_enabled">Enabled %1$d favorite module(s)</string>
     <string name="mod_menu_bulk_all_disabled">Disabled %1$d module(s)</string>
+    <string name="mod_menu_session">SESSION</string>
+    <string name="mod_menu_compact_panel">Compact panel</string>
+    <string name="mod_menu_compact_panel_desc">Narrow side panel, the game stays visible</string>
+    <string name="mod_menu_haptics">Haptic feedback</string>
+    <string name="mod_menu_haptics_desc">Short vibration when toggling modules</string>
+    <string name="ql_cat_explore">Explore</string>
+    <string name="ql_cat_store">Marketplace</string>
+    <string name="ql_cat_multiplayer">Multiplayer</string>
+    <string name="ql_cat_advanced">Advanced</string>
 </resources>

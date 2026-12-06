@@ -9,6 +9,7 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -44,6 +45,12 @@ public class QuickLaunchActivity extends BaseActivity {
 
         // Two columns on a phone in landscape; more when there is room (tablets, foldables).
         GridLayoutManager grid = new GridLayoutManager(this, 2);
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                return adapter != null && adapter.isHeader(position) ? grid.getSpanCount() : 1;
+            }
+        });
         quickActionsRecycler.setLayoutManager(grid);
         quickActionsRecycler.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             float density = getResources().getDisplayMetrics().density;
@@ -58,6 +65,9 @@ public class QuickLaunchActivity extends BaseActivity {
 
     private void loadQuickActions() {
         List<QuickLaunchAdapter.QuickLaunchItem> items = new ArrayList<>();
+
+        items.add(new QuickLaunchAdapter.QuickLaunchItem(
+                getString(QuickLaunchAdapter.categoryLabel(QuickLaunchAdapter.Category.EXPLORE)), QuickLaunchAdapter.Category.EXPLORE));
 
         items.add(new QuickLaunchAdapter.QuickLaunchItem(
                 getString(R.string.quick_launch_how_to_play),
@@ -78,6 +88,9 @@ public class QuickLaunchActivity extends BaseActivity {
         ));
 
         items.add(new QuickLaunchAdapter.QuickLaunchItem(
+                getString(QuickLaunchAdapter.categoryLabel(QuickLaunchAdapter.Category.STORE)), QuickLaunchAdapter.Category.STORE));
+
+        items.add(new QuickLaunchAdapter.QuickLaunchItem(
                 getString(R.string.quick_launch_store_home),
                 getString(R.string.quick_launch_store_home_desc),
                 QuickLaunchAdapter.ActionType.STORE_HOME
@@ -96,6 +109,9 @@ public class QuickLaunchActivity extends BaseActivity {
         ));
 
         items.add(new QuickLaunchAdapter.QuickLaunchItem(
+                getString(QuickLaunchAdapter.categoryLabel(QuickLaunchAdapter.Category.MULTIPLAYER)), QuickLaunchAdapter.Category.MULTIPLAYER));
+
+        items.add(new QuickLaunchAdapter.QuickLaunchItem(
                 getString(R.string.quick_launch_connect_server),
                 getString(R.string.quick_launch_connect_server_desc),
                 QuickLaunchAdapter.ActionType.CONNECT_SERVER
@@ -112,6 +128,9 @@ public class QuickLaunchActivity extends BaseActivity {
                 getString(R.string.quick_launch_realm_invite_desc),
                 QuickLaunchAdapter.ActionType.REALM_INVITE
         ));
+
+        items.add(new QuickLaunchAdapter.QuickLaunchItem(
+                getString(QuickLaunchAdapter.categoryLabel(QuickLaunchAdapter.Category.ADVANCED)), QuickLaunchAdapter.Category.ADVANCED));
 
         items.add(new QuickLaunchAdapter.QuickLaunchItem(
                 getString(R.string.quick_launch_load_world),
@@ -137,19 +156,19 @@ public class QuickLaunchActivity extends BaseActivity {
     private void handleQuickAction(QuickLaunchAdapter.ActionType actionType) {
         switch (actionType) {
             case HOW_TO_PLAY:
-                launchWithUri(MinecraftUriHandler.buildShowHowToPlay());
+                confirmAndLaunch(R.string.quick_launch_how_to_play, R.string.quick_launch_how_to_play_desc, MinecraftUriHandler.buildShowHowToPlay());
                 break;
             case SERVERS_TAB:
-                launchWithUri(MinecraftUriHandler.buildOpenServersTab());
+                confirmAndLaunch(R.string.quick_launch_servers_tab, R.string.quick_launch_servers_tab_desc, MinecraftUriHandler.buildOpenServersTab());
                 break;
             case PROFILE_SCREEN:
-                launchWithUri(MinecraftUriHandler.buildShowProfileScreen());
+                confirmAndLaunch(R.string.quick_launch_profile, R.string.quick_launch_profile_desc, MinecraftUriHandler.buildShowProfileScreen());
                 break;
             case STORE_HOME:
-                launchWithUri(MinecraftUriHandler.buildOpenStore());
+                confirmAndLaunch(R.string.quick_launch_store_home, R.string.quick_launch_store_home_desc, MinecraftUriHandler.buildOpenStore());
                 break;
             case MINECOIN_OFFERS:
-                launchWithUri(MinecraftUriHandler.buildShowMinecoinOffers());
+                confirmAndLaunch(R.string.quick_launch_minecoins, R.string.quick_launch_minecoins_desc, MinecraftUriHandler.buildShowMinecoinOffers());
                 break;
             case MARKETPLACE_PASS:
                 showMarketplacePassDialog();
@@ -206,6 +225,32 @@ public class QuickLaunchActivity extends BaseActivity {
         return input;
     }
 
+    /** Direct tiles used to jump into the game on a single tap; ask first so a stray tap does nothing. */
+    private void confirmAndLaunch(int titleRes, int descRes, Uri uri) {
+        new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
+                .setTitleText(getString(titleRes))
+                .setMessage(getString(descRes))
+                .setPositiveButton(getString(R.string.launch), v -> launchWithUri(uri))
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show();
+    }
+
+    /** Puts a category-coloured icon + one-line explanation above a dialog form. */
+    private View withHeader(QuickLaunchAdapter.ActionType type, int descRes, View body) {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        View header = getLayoutInflater().inflate(R.layout.view_ql_dialog_header, box, false);
+        android.widget.ImageView icon = header.findViewById(R.id.ql_dh_icon);
+        TextView tag = header.findViewById(R.id.ql_dh_tag);
+        TextView desc = header.findViewById(R.id.ql_dh_desc);
+        icon.setImageResource(QuickLaunchAdapter.iconFor(type));
+        QuickLaunchAdapter.styleTile(header.findViewById(R.id.ql_dh_tile), icon, tag, type);
+        desc.setText(descRes);
+        box.addView(header);
+        box.addView(body);
+        return box;
+    }
+
     private void launchWithUri(Uri uri) {
         Intent intent = new Intent(this, IntentHandler.class);
         intent.setAction(Intent.ACTION_VIEW);
@@ -225,7 +270,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_marketplace_pass))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.MARKETPLACE_PASS, R.string.quick_launch_marketplace_pass_desc, dialogView))
                 .setPositiveButton(getString(R.string.launch), v -> {
                     String selectedTab = tabs[tabSpinner.getSelectedItemPosition()];
                     launchWithUri(MinecraftUriHandler.buildOpenCsbPdpScreen(selectedTab));
@@ -242,7 +287,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_connect_server))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.CONNECT_SERVER, R.string.quick_launch_connect_server_desc, dialogView))
                 .setPositiveButton(getString(R.string.connect), v -> {
                     String ip = serverIpEdit.getText().toString().trim();
                     String portStr = serverPortEdit.getText().toString().trim();
@@ -277,7 +322,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_add_server))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.ADD_SERVER, R.string.quick_launch_add_server_desc, dialogView))
                 .setPositiveButton(getString(R.string.add), v -> {
                     String name = serverNameEdit.getText().toString().trim();
                     String ip = serverIpEdit.getText().toString().trim();
@@ -310,7 +355,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_realm_invite))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.REALM_INVITE, R.string.quick_launch_realm_invite_desc, dialogView))
                 .setPositiveButton(getString(R.string.join), v -> {
                     String inviteCode = inviteCodeEdit.getText().toString().trim();
                     
@@ -331,7 +376,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_load_world))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.LOAD_WORLD, R.string.quick_launch_load_world_desc, dialogView))
                 .setPositiveButton(getString(R.string.load), v -> {
                     String worldName = worldNameEdit.getText().toString().trim();
                     
@@ -352,7 +397,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_command))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.SLASH_COMMAND, R.string.quick_launch_command_desc, dialogView))
                 .setPositiveButton(getString(R.string.execute), v -> {
                     String command = commandEdit.getText().toString().trim();
                     
@@ -378,7 +423,7 @@ public class QuickLaunchActivity extends BaseActivity {
 
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_custom_uri))
-                .setCustomView(dialogView)
+                .setCustomView(withHeader(QuickLaunchAdapter.ActionType.CUSTOM_URI, R.string.quick_launch_custom_uri_desc, dialogView))
                 .setPositiveButton(getString(R.string.launch), v -> {
                     String uriStr = uriEdit.getText().toString().trim();
                     

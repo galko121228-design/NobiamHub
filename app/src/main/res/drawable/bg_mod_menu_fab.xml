@@ -2,8 +2,8 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#66FFFFFF">
     <item>
         <shape android:shape="oval">
-            <gradient android:angle="135" android:startColor="#F01A2A43" android:endColor="#F0151D35" />
-            <stroke android:width="2dp" android:color="#DD63DDF4" />
+    <gradient android:angle="135" android:startColor="#F0182B1B" android:endColor="#F00F1A11" />
+    <stroke android:width="2dp" android:color="#DD8CC866" />
         </shape>
     </item>
 </ripple>

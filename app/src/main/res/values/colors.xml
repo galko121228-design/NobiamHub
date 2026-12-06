@@ -45,19 +45,19 @@
     <color name="levi_bg">#EDF0EA</color>
 
     <!-- In-game overlay uses a separate midnight / electric-cyan palette in every app theme. -->
-    <color name="overlay_scrim">#42050B18</color>
-    <color name="overlay_accent">#63DDF4</color>
-    <color name="overlay_surface">#E80D1523</color>
-    <color name="overlay_rail">#EE0A1120</color>
-    <color name="overlay_topbar">#D9192536</color>
-    <color name="overlay_action_bar">#C9172539</color>
-    <color name="overlay_card">#CB19283C</color>
-    <color name="overlay_panel">#C51D2E45</color>
-    <color name="overlay_input">#C51A2A40</color>
-    <color name="overlay_text">#F0F6FF</color>
-    <color name="overlay_text_secondary">#B4C4D8</color>
-    <color name="overlay_text_muted">#8496AE</color>
-    <color name="overlay_divider">#554B6C8C</color>
+    <color name="overlay_scrim">#38060D08</color>
+    <color name="overlay_accent">#8CC866</color>
+    <color name="overlay_surface">#E40B130D</color>
+    <color name="overlay_rail">#E8080F09</color>
+    <color name="overlay_topbar">#CC15241B</color>
+    <color name="overlay_action_bar">#B8142318</color>
+    <color name="overlay_card">#BF16251B</color>
+    <color name="overlay_panel">#C41B2B20</color>
+    <color name="overlay_input">#B8101C14</color>
+    <color name="overlay_text">#F1F7EC</color>
+    <color name="overlay_text_secondary">#BCCDB6</color>
+    <color name="overlay_text_muted">#859A82</color>
+    <color name="overlay_divider">#4D6B8A5E</color>
 
     <!-- Home hero card + launch button -->
     <color name="hero_start">#E4F1D8</color>
@@ -69,5 +69,13 @@
     <color name="launch_end">#5FA03E</color>
     <color name="launch_edge">#55FFFFFF</color>
     <color name="hero_glow_end">#007DB85A</color>
-    <color name="overlay_violet">#A98BFF</color>
+    <color name="overlay_violet">#E3B15C</color>
+    <color name="overlay_card_on">#D02B4A2C</color>
+    <color name="overlay_on_accent">#0E2008</color>
+    <color name="ql_store_bg">#F7E8C4</color>
+    <color name="ql_store_fg">#6A4708</color>
+    <color name="ql_net_bg">#D2ECE7</color>
+    <color name="ql_net_fg">#1B5853</color>
+    <color name="ql_adv_bg">#F5DDD4</color>
+    <color name="ql_adv_fg">#7A3321</color>
 </resources>

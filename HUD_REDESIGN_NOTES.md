@@ -4,7 +4,7 @@
 
 The in-game interface has been redesigned as a compact **Field Deck** control surface. It is a new visual direction, not a restyle of the previous screenshot layout: a narrow vertical dock, a session header, fast filters, a dedicated quick-action strip, and a responsive module library (one to four columns depending on the available landscape width).
 
-Palette: midnight graphite / blue slate, electric cyan as the primary action color, and violet as a secondary highlight. The panel is translucent so the Minecraft world remains faintly visible behind it. The default menu opacity is 88%; existing user-selected opacity values remain respected.
+Palette: deep forest graphite, Nobiam moss green as the primary action color, and amber as a secondary highlight. The panel is translucent so the Minecraft world remains faintly visible behind it. The default menu opacity is 88%; existing user-selected opacity values remain respected.
 
 ## In-game usability
 
@@ -33,3 +33,10 @@ Build from the project root with:
 ```bash
 ./gradlew :app:assembleDebug
 ```
+
+## Nobiam Moss update
+
+- Overlay palette moved from cyan/midnight to the launcher's green identity (#8CC866 accent, amber for favorites); surfaces are ~80-85% opaque so the world shows through.
+- Menu opacity slider now goes 45-100% (default 90%).
+- Enabled modules: solid green status pill + green accent bar on the card.
+- New: session timer in the dock, compact side panel mode (game stays visible), haptic feedback toggle.

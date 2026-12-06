@@ -117,4 +117,12 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+
+    <View
+        android:id="@+id/mod_card_accent"
+        android:layout_width="3dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="@color/overlay_accent"
+        android:visibility="gone" />
 </androidx.cardview.widget.CardView>

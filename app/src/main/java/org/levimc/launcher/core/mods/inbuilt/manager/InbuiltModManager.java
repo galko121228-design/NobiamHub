@@ -17,6 +17,8 @@ public class InbuiltModManager {
     private static final String KEY_MOD_MENU_OPACITY = "mod_menu_opacity";
     private static final String KEY_MOD_MENU_BUTTON_OPACITY = "mod_menu_button_opacity";
     private static final String KEY_PAUSE_MENU_ONLY = "pause_menu_only";
+    private static final String KEY_COMPACT_PANEL = "mod_menu_compact_panel";
+    private static final String KEY_HAPTICS = "mod_menu_haptics";
     private static final String KEY_FAVORITE_MOD_KEYS = "favorite_mod_keys";
     private static final String KEY_INBUILT_MOD_ENABLED_PREFIX = "inbuilt_mod_enabled_";
     private static final String KEY_EXTERNAL_MODULE_ENABLED_PREFIX = "external_module_enabled_";
@@ -30,8 +32,8 @@ public class InbuiltModManager {
     private static final String KEY_OVERLAY_SHOW_EVERYWHERE_PREFIX = "overlay_show_everywhere_";
     private static final int DEFAULT_OVERLAY_BUTTON_SIZE = 56;
     private static final int DEFAULT_OVERLAY_OPACITY = 100;
-    private static final int MIN_MOD_MENU_OPACITY = 70;
-    private static final int DEFAULT_MOD_MENU_OPACITY = 88;
+    private static final int MIN_MOD_MENU_OPACITY = 45;
+    private static final int DEFAULT_MOD_MENU_OPACITY = 90;
     private static final int DEFAULT_ZOOM_LEVEL = 10;
     private static final int DEFAULT_ZOOM_TRANSITION_DURATION = 150;
     private static final int DEFAULT_CURSOR_SENSITIVITY = 120;
@@ -108,6 +110,22 @@ public class InbuiltModManager {
 
     public void setModMenuButtonOpacity(int opacity) {
         prefs.edit().putInt(KEY_MOD_MENU_BUTTON_OPACITY, Math.max(0, Math.min(100, opacity))).apply();
+    }
+
+    public boolean isCompactPanel() {
+        return prefs.getBoolean(KEY_COMPACT_PANEL, false);
+    }
+
+    public void setCompactPanel(boolean enabled) {
+        prefs.edit().putBoolean(KEY_COMPACT_PANEL, enabled).apply();
+    }
+
+    public boolean isHapticsEnabled() {
+        return prefs.getBoolean(KEY_HAPTICS, true);
+    }
+
+    public void setHapticsEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_HAPTICS, enabled).apply();
     }
 
     public boolean isPauseMenuOnly() {

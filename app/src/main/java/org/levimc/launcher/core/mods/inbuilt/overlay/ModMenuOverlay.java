@@ -66,6 +66,11 @@ public class ModMenuOverlay {
     private View emptyState;
     private Switch notificationsSwitch;
     private Switch pauseMenuOnlySwitch;
+    private Switch compactPanelSwitch;
+    private Switch hapticsSwitch;
+    private GridLayoutManager gridLayoutManager;
+    private int moduleColumns = 1;
+    private static final long SESSION_START = android.os.SystemClock.elapsedRealtime();
     private SeekBar modMenuOpacitySeekBar;
     private TextView modMenuOpacityText;
     private SeekBar modMenuButtonOpacitySeekBar;
@@ -282,6 +287,13 @@ public class ModMenuOverlay {
         emptyStateText = overlayView.findViewById(R.id.empty_state_text);
         notificationsSwitch = overlayView.findViewById(R.id.switch_notifications);
         pauseMenuOnlySwitch = overlayView.findViewById(R.id.switch_pause_menu_only);
+        compactPanelSwitch = overlayView.findViewById(R.id.switch_compact_panel);
+        hapticsSwitch = overlayView.findViewById(R.id.switch_haptics);
+        android.widget.Chronometer sessionTimer = overlayView.findViewById(R.id.session_timer);
+        if (sessionTimer != null) {
+            sessionTimer.setBase(SESSION_START);
+            sessionTimer.start();
+        }
 
         View hudEditorTools = overlayView.findViewById(R.id.hud_editor_tools);
         View btnHudSave = overlayView.findViewById(R.id.btn_hud_save);
@@ -388,6 +400,21 @@ public class ModMenuOverlay {
             modManager.setNotificationsEnabled(checked);
         });
 
+        if (compactPanelSwitch != null) {
+            compactPanelSwitch.setChecked(modManager.isCompactPanel());
+            compactPanelSwitch.setOnCheckedChangeListener((btn, checked) -> {
+                modManager.setCompactPanel(checked);
+                applyPanelMode();
+            });
+        }
+        if (hapticsSwitch != null) {
+            hapticsSwitch.setChecked(modManager.isHapticsEnabled());
+            hapticsSwitch.setOnCheckedChangeListener((btn, checked) -> {
+                modManager.setHapticsEnabled(checked);
+                if (checked) buzz();
+            });
+        }
+
         if (pauseMenuOnlySwitch != null) {
             pauseMenuOnlySwitch.setChecked(modManager.isPauseMenuOnly());
             pauseMenuOnlySwitch.setOnCheckedChangeListener((btn, checked) -> {
@@ -441,22 +468,21 @@ public class ModMenuOverlay {
         
         adapter = new ModMenuAdapter();
         android.util.DisplayMetrics displayMetrics = activity.getResources().getDisplayMetrics();
-        int screenWidthDp = (int) (displayMetrics.widthPixels / displayMetrics.density);
-        int moduleAreaWidthDp = Math.max(190, screenWidthDp - 150);
-        int moduleColumns = Math.max(1, Math.min(4, moduleAreaWidthDp / 190));
-        GridLayoutManager layoutManager = new GridLayoutManager(activity, moduleColumns);
-        layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+        gridLayoutManager = new GridLayoutManager(activity, 1);
+        gridLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
                 return adapter != null && adapter.isGroupHeader(position) ? moduleColumns : 1;
             }
         });
-        modsRecycler.setLayoutManager(layoutManager);
+        modsRecycler.setLayoutManager(gridLayoutManager);
+        applyPanelMode();
         adapter.setOnModActionListener(new ModMenuAdapter.OnModActionListener() {
             @Override
             public void onToggle(UnifiedMod mod, boolean enabled) {
                 mod.applyEnabled(enabled);
                 InbuiltModManager modManager = InbuiltModManager.getInstance(activity);
+                buzz();
                 if (enabled && modManager.isNotificationsEnabled()) {
                     notificationManager.show(mod.getName(), mod.getStableKey());
                 }
@@ -784,7 +810,7 @@ public class ModMenuOverlay {
 
     private void updateFilterButton(TextView view, boolean selected) {
         if (view == null) return;
-        view.setTextColor(selected ? getAccentColor() : 0xFFB4C4D8);
+        view.setTextColor(selected ? getAccentColor() : 0xFFBCCDB6);
         view.setAlpha(1f);
         view.setBackgroundResource(selected
                 ? R.drawable.bg_overlay_filter_selected
@@ -793,7 +819,7 @@ public class ModMenuOverlay {
 
     private void updateNavItem(TextView view, boolean selected) {
         if (view == null) return;
-        int color = selected ? getAccentColor() : 0xFFB4C4D8;
+        int color = selected ? getAccentColor() : 0xFFBCCDB6;
         view.setTextColor(color);
         view.setAlpha(selected ? 1f : 0.78f);
         view.setCompoundDrawableTintList(ColorStateList.valueOf(color));
@@ -853,6 +879,37 @@ public class ModMenuOverlay {
     
     public void refreshMods() {
         loadMods();
+    }
+
+    private void buzz() {
+        if (overlayView != null && InbuiltModManager.getInstance(activity).isHapticsEnabled()) {
+            overlayView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP,
+                    android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+        }
+    }
+
+    /** Full-screen console or a compact side panel that keeps the game visible. */
+    private void applyPanelMode() {
+        if (overlayView == null) return;
+        View container = overlayView.findViewById(R.id.mod_menu_container);
+        if (container == null) return;
+        android.util.DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        boolean compact = InbuiltModManager.getInstance(activity).isCompactPanel();
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) container.getLayoutParams();
+        int panelWidthDp;
+        if (compact) {
+            lp.width = (int) (dm.widthPixels * 0.58f);
+            lp.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+            panelWidthDp = (int) (lp.width / dm.density);
+        } else {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.gravity = Gravity.CENTER;
+            panelWidthDp = (int) (dm.widthPixels / dm.density) - 48;
+        }
+        container.setLayoutParams(lp);
+        int areaDp = Math.max(170, panelWidthDp - 78 - 24);
+        moduleColumns = Math.max(1, Math.min(4, areaDp / (compact ? 170 : 190)));
+        if (gridLayoutManager != null) gridLayoutManager.setSpanCount(moduleColumns);
     }
 
     private void applyMenuOpacity() {

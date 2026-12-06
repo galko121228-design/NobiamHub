@@ -846,4 +846,13 @@
     <string name="mod_menu_bulk_no_changes">Ничего менять не нужно</string>
     <string name="mod_menu_bulk_favorites_enabled">Включено избранных модулей: %1$d</string>
     <string name="mod_menu_bulk_all_disabled">Отключено модулей: %1$d</string>
+    <string name="mod_menu_session">СЕССИЯ</string>
+    <string name="mod_menu_compact_panel">Компактная панель</string>
+    <string name="mod_menu_compact_panel_desc">Узкая боковая панель, игра остаётся видна</string>
+    <string name="mod_menu_haptics">Вибро-отклик</string>
+    <string name="mod_menu_haptics_desc">Короткая вибрация при включении модулей</string>
+    <string name="ql_cat_explore">Игра</string>
+    <string name="ql_cat_store">Маркетплейс</string>
+    <string name="ql_cat_multiplayer">Мультиплеер</string>
+    <string name="ql_cat_advanced">Продвинутое</string>
 </resources>

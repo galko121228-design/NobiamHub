@@ -18,14 +18,14 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 public class ExternalButtonOverlay extends BaseOverlayButton {
-    private static final int KEYCAP_NORMAL_BG = 0xD91A2A40;
-    private static final int KEYCAP_ACTIVE_BG = 0xE6286E86;
-    private static final int KEYCAP_BORDER = 0xCC63DDF4;
-    private static final int KEYCAP_TEXT = 0xFFF0F6FF;
-    private static final int KEYCAP_ACTIVE_TEXT = 0xFF081A23;
-    private static final int ACCENT_NORMAL_BG = 0xD91A2A40;
-    private static final int ACCENT_TEXT = 0xFFF0F6FF;
-    private static final int ACCENT_ACTIVE_TEXT = 0xFF081A23;
+    private static final int KEYCAP_NORMAL_BG = 0xD9172A1E;
+    private static final int KEYCAP_ACTIVE_BG = 0xE63F7F3C;
+    private static final int KEYCAP_BORDER = 0xCC8CC866;
+    private static final int KEYCAP_TEXT = 0xFFF1F7EC;
+    private static final int KEYCAP_ACTIVE_TEXT = 0xFF0E2008;
+    private static final int ACCENT_NORMAL_BG = 0xD9172A1E;
+    private static final int ACCENT_TEXT = 0xFFF1F7EC;
+    private static final int ACCENT_ACTIVE_TEXT = 0xFF0E2008;
     private static final float MIN_WIDTH_SCALE = 0.6f;
     private static final float MAX_WIDTH_SCALE = 4.0f;
     private static final float MIN_HEIGHT_SCALE = 0.6f;

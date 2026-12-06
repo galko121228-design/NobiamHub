@@ -254,9 +254,9 @@ public abstract class BaseOverlayButton {
             int accent = ContextCompat.getColor(activity, R.color.overlay_accent);
             GradientDrawable editorBackground = new GradientDrawable();
             editorBackground.setShape(GradientDrawable.OVAL);
-            editorBackground.setColor(isHudEditorSelected ? 0xD82B6074 : 0xB91A2B40);
+            editorBackground.setColor(isHudEditorSelected ? 0xD8386B3A : 0xB9172A1E);
             editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
-                    isHudEditorSelected ? accent : 0xAA63DDF4);
+                    isHudEditorSelected ? accent : 0xAA8CC866);
             overlayView.setBackground(editorBackground);
         } else if (normalBackground != null) {
             Drawable.ConstantState state = normalBackground.getConstantState();

@@ -166,7 +166,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void updateFavoriteView(ModViewHolder holder, boolean favorite) {
-        int color = favorite ? 0xFFFFC857 : 0xFF8496AE;
+        int color = favorite ? 0xFFE3B15C : 0xFF859A82;
         holder.favoriteBtn.setImageTintList(ColorStateList.valueOf(color));
         holder.favoriteBtn.setAlpha(favorite ? 1f : 0.9f);
         holder.favoriteBtn.setContentDescription(holder.favoriteBtn.getContext().getString(
@@ -178,15 +178,11 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         if (enabled) {
             holder.statusText.setText(R.string.mod_status_enabled);
-            holder.statusText.setTextColor(accent);
+            holder.statusText.setTextColor(ContextCompat.getColor(holder.statusText.getContext(), R.color.overlay_on_accent));
             holder.statusText.setBackgroundResource(R.drawable.bg_mod_status_enabled);
-            holder.statusText.getBackground().setTint(android.graphics.Color.argb(40, 
-                android.graphics.Color.red(accent), 
-                android.graphics.Color.green(accent), 
-                android.graphics.Color.blue(accent)));
         } else {
             holder.statusText.setText(R.string.mod_status_disabled);
-            holder.statusText.setTextColor(0xFF8496AE);
+            holder.statusText.setTextColor(0xFF9BB097);
             holder.statusText.setBackgroundResource(R.drawable.bg_mod_status_disabled);
             holder.statusText.getBackground().setTintList(null);
         }
@@ -195,14 +191,15 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     private void updateCardState(ModViewHolder holder, boolean enabled) {
         holder.itemView.setAlpha(1f);
+        if (holder.accentBar != null) holder.accentBar.setVisibility(enabled ? View.VISIBLE : View.GONE);
         holder.icon.setAlpha(enabled ? 1f : 0.8f);
-        holder.name.setTextColor(enabled ? 0xFFF0F6FF : 0xFFCAD6E4);
+        holder.name.setTextColor(enabled ? 0xFFF1F7EC : 0xFFD3E2CC);
         
         if (holder.itemView instanceof androidx.cardview.widget.CardView) {
             androidx.cardview.widget.CardView cv = (androidx.cardview.widget.CardView) holder.itemView;
             
             if (enabled) {
-                cv.setCardBackgroundColor(0xE6284558);
+                cv.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.overlay_card_on));
                 cv.setCardElevation(4f);
             } else {
                 cv.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.overlay_card));
@@ -255,6 +252,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         TextView name;
         TextView description;
         TextView statusText;
+        View accentBar;
         ImageButton favoriteBtn;
         ImageButton configBtn;
 
@@ -264,6 +262,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             name = itemView.findViewById(R.id.mod_card_name);
             description = itemView.findViewById(R.id.mod_card_description);
             statusText = itemView.findViewById(R.id.mod_card_status);
+            accentBar = itemView.findViewById(R.id.mod_card_accent);
             favoriteBtn = itemView.findViewById(R.id.mod_card_favorite);
             configBtn = itemView.findViewById(R.id.mod_card_config);
         }

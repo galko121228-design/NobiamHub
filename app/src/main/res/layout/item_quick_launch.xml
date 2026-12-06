@@ -14,6 +14,7 @@
     android:paddingHorizontal="12dp">
 
     <FrameLayout
+        android:id="@+id/qa_icon_tile"
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:background="@drawable/bg_icon_tile">
@@ -36,12 +37,24 @@
         android:orientation="vertical">
 
         <TextView
+            android:id="@+id/tag_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/misans"
+            android:letterSpacing="0.08"
+            android:textAllCaps="true"
+            android:textColor="@color/accent_text"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/title_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="@font/misans"
-            android:maxLines="2"
+            android:maxLines="1"
+            android:layout_marginTop="1dp"
             android:textColor="@color/on_surface"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -57,4 +70,14 @@
             android:textColor="@color/text_secondary"
             android:textSize="11.5sp" />
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/qa_go"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="6dp"
+        android:alpha="0.75"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_ql_arrow"
+        app:tint="@color/accent_text" />
 </LinearLayout>

@@ -200,7 +200,7 @@ public class FpsDisplayOverlay {
                 android.graphics.drawable.GradientDrawable editorBackground =
                         new android.graphics.drawable.GradientDrawable();
                 editorBackground.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                editorBackground.setColor(0xD82B6074);
+                editorBackground.setColor(0xD8386B3A);
                 editorBackground.setCornerRadius(9f * density);
                 editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
                         androidx.core.content.ContextCompat.getColor(activity, R.color.overlay_accent));
