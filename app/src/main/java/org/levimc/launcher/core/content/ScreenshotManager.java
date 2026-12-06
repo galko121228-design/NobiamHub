@@ -10,6 +10,11 @@ import java.util.List;
 public class ScreenshotManager {
     private File screenshotsDir;
 
+    private static boolean isImageName(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return n.endsWith(".jpg") || n.endsWith(".png") || n.endsWith(".jpeg");
+    }
+
     public void setScreenshotsDirectory(File directory) {
         this.screenshotsDir = directory;
     }
@@ -20,11 +25,11 @@ public class ScreenshotManager {
             return items;
         }
 
-        File[] directFiles = screenshotsDir.listFiles((dir, name) -> name.endsWith(".jpg") || name.endsWith(".png") || name.endsWith(".jpeg"));
+        File[] directFiles = screenshotsDir.listFiles((dir, name) -> isImageName(name));
         if (directFiles != null) {
             for (File file : directFiles) {
                 long captureTime = file.lastModified();
-                String jsonPath = file.getAbsolutePath().replaceAll("\\.(jpg|png|jpeg)$", ".json");
+                String jsonPath = file.getAbsolutePath().replaceAll("(?i)\\.(jpg|png|jpeg)$", ".json");
                 File jsonFile = new File(jsonPath);
                 if (jsonFile.exists()) {
                     try {
@@ -43,11 +48,11 @@ public class ScreenshotManager {
         File[] subdirs = screenshotsDir.listFiles(File::isDirectory);
         if (subdirs != null) {
             for (File subdir : subdirs) {
-                File[] files = subdir.listFiles((dir, name) -> name.endsWith(".jpg") || name.endsWith(".png") || name.endsWith(".jpeg"));
+                File[] files = subdir.listFiles((dir, name) -> isImageName(name));
                 if (files != null) {
                     for (File file : files) {
                         long captureTime = file.lastModified();
-                        String jsonPath = file.getAbsolutePath().replaceAll("\\.(jpg|png|jpeg)$", ".json");
+                        String jsonPath = file.getAbsolutePath().replaceAll("(?i)\\.(jpg|png|jpeg)$", ".json");
                         File jsonFile = new File(jsonPath);
                         if (jsonFile.exists()) {
                             try {
@@ -72,7 +77,7 @@ public class ScreenshotManager {
 
     public boolean deleteScreenshot(ScreenshotItem item) {
         if (item.file.exists() && item.file.delete()) {
-            String jsonPath = item.file.getAbsolutePath().replaceAll("\\.(jpg|png|jpeg)$", ".json");
+            String jsonPath = item.file.getAbsolutePath().replaceAll("(?i)\\.(jpg|png|jpeg)$", ".json");
             File jsonFile = new File(jsonPath);
             if (jsonFile.exists()) {
                 jsonFile.delete();

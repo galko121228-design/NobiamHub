@@ -329,8 +329,9 @@ public class MinecraftUriHandler {
     }
 
     @NonNull
-    public static Uri buildConnectLocalWorld(@NonNull String worldName) {
-        return Uri.parse(SCHEME + "://" + ACTION_CONNECT + "/?localWorld=" + Uri.encode(worldName));
+    public static Uri buildConnectLocalWorld(@NonNull String levelId) {
+        // Documented form: minecraft://?load=<internal level id> (the world's folder name).
+        return Uri.parse(SCHEME + "://?" + ACTION_LOAD_WORLD + "=" + Uri.encode(levelId));
     }
 
     @NonNull

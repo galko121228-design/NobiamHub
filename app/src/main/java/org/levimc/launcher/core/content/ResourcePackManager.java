@@ -314,13 +314,7 @@ public class ResourcePackManager {
 
     private PackInfo parseManifest(File manifestFile) {
         try {
-            byte[] data = new byte[(int) manifestFile.length()];
-            try (FileInputStream fis = new FileInputStream(manifestFile)) {
-                fis.read(data);
-            }
-            String jsonStr = new String(data, StandardCharsets.UTF_8);
-            jsonStr = removeJsonComments(jsonStr);
-            JSONObject manifest = new JSONObject(jsonStr);
+            JSONObject manifest = new JSONObject(ManifestReader.readClean(manifestFile));
 
             PackInfo info = new PackInfo();
 
@@ -571,7 +565,8 @@ public class ResourcePackManager {
                 String entryName = normalizeZipEntryName(entry.getName());
                 File entryFile = new File(targetDir, entryName);
 
-                if (!entryFile.getCanonicalPath().startsWith(targetDir.getCanonicalPath())) {
+                if (!(entryFile.getCanonicalPath().equals(targetDir.getCanonicalPath())
+                        || entryFile.getCanonicalPath().startsWith(targetDir.getCanonicalPath() + File.separator))) {
                     continue;
                 }
 

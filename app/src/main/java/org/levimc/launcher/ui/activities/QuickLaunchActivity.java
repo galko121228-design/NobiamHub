@@ -15,6 +15,10 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.levimc.launcher.R;
+import org.levimc.launcher.core.content.WorldItem;
+import org.levimc.launcher.core.content.WorldManager;
+import org.levimc.launcher.core.versions.GameVersion;
+import org.levimc.launcher.core.versions.VersionManager;
 import org.levimc.launcher.ui.adapter.QuickLaunchAdapter;
 import org.levimc.launcher.util.MinecraftUriHandler;
 
@@ -171,6 +175,37 @@ public class QuickLaunchActivity extends BaseActivity {
         }
     }
 
+    /** Accepts a bare invite code or a full https://open.minecraft.net/pocket/realms/invite/<code> link. */
+    private static String extractRealmInviteCode(String input) {
+        String s = input.trim();
+        int q = s.indexOf('?');
+        if (q >= 0) s = s.substring(0, q);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        int slash = s.lastIndexOf('/');
+        if (slash >= 0) s = s.substring(slash + 1);
+        return s;
+    }
+
+    /** Minecraft loads a local world by its folder name (level id); the user may type the display name. */
+    private String resolveLevelId(String input) {
+        WorldManager worldManager = null;
+        try {
+            GameVersion version = VersionManager.get(this).getSelectedVersion();
+            worldManager = new WorldManager(this);
+            worldManager.setCurrentVersion(version);
+            for (WorldItem world : worldManager.getWorlds()) {
+                String folder = world.getFile().getName();
+                if (folder.equalsIgnoreCase(input) || input.equalsIgnoreCase(world.getWorldName())) {
+                    return folder;
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (worldManager != null) worldManager.shutdown();
+        }
+        return input;
+    }
+
     private void launchWithUri(Uri uri) {
         Intent intent = new Intent(this, IntentHandler.class);
         intent.setAction(Intent.ACTION_VIEW);
@@ -284,7 +319,7 @@ public class QuickLaunchActivity extends BaseActivity {
                         return;
                     }
                     
-                    launchWithUri(MinecraftUriHandler.buildAcceptRealmInvite(inviteCode));
+                    launchWithUri(MinecraftUriHandler.buildAcceptRealmInvite(extractRealmInviteCode(inviteCode)));
                 })
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show();
@@ -305,7 +340,7 @@ public class QuickLaunchActivity extends BaseActivity {
                         return;
                     }
                     
-                    launchWithUri(MinecraftUriHandler.buildConnectLocalWorld(worldName));
+                    launchWithUri(MinecraftUriHandler.buildConnectLocalWorld(resolveLevelId(worldName)));
                 })
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show();
@@ -326,8 +361,8 @@ public class QuickLaunchActivity extends BaseActivity {
                         return;
                     }
                     
-                    if (command.startsWith("/")) {
-                        command = command.substring(1);
+                    if (!command.startsWith("/")) {
+                        command = "/" + command;
                     }
                     
                     launchWithUri(MinecraftUriHandler.buildSlashCommand(command));
@@ -347,7 +382,7 @@ public class QuickLaunchActivity extends BaseActivity {
                 .setPositiveButton(getString(R.string.launch), v -> {
                     String uriStr = uriEdit.getText().toString().trim();
                     
-                    if (TextUtils.isEmpty(uriStr) || !uriStr.startsWith("minecraft://")) {
+                    if (TextUtils.isEmpty(uriStr) || !uriStr.regionMatches(true, 0, "minecraft:", 0, 10)) {
                         Toast.makeText(this, R.string.invalid_minecraft_uri, Toast.LENGTH_SHORT).show();
                         return;
                     }

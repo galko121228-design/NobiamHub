@@ -1190,11 +1190,22 @@ import okhttp3.OkHttpClient;
         Intent sourceIntent = getIntent();
         if (sourceIntent == null) return launchIntent;
 
-        if (sourceIntent.hasExtra("MINECRAFT_URI")) {
-            launchIntent.putExtra("MINECRAFT_URI", sourceIntent.getStringExtra("MINECRAFT_URI"));
+        String uriStr = sourceIntent.getStringExtra("MINECRAFT_URI");
+        if (uriStr == null && org.levimc.launcher.util.MinecraftUriHandler.isMinecraftUri(sourceIntent.getData())) {
+            uriStr = sourceIntent.getData().toString();
         }
-        if (sourceIntent.hasExtra("MINECRAFT_URI_ACTION")) {
-            launchIntent.putExtra("MINECRAFT_URI_ACTION", sourceIntent.getStringExtra("MINECRAFT_URI_ACTION"));
+        if (uriStr != null) {
+            // Minecraft reads minecraft:// deep links from Intent.getData(), not from extras.
+            launchIntent.setAction(Intent.ACTION_VIEW);
+            launchIntent.setData(Uri.parse(uriStr));
+            launchIntent.putExtra("MINECRAFT_URI", uriStr);
+            if (sourceIntent.hasExtra("MINECRAFT_URI_ACTION")) {
+                launchIntent.putExtra("MINECRAFT_URI_ACTION", sourceIntent.getStringExtra("MINECRAFT_URI_ACTION"));
+            }
+            // Consume it so the next plain Launch press does not replay the same link.
+            sourceIntent.removeExtra("MINECRAFT_URI");
+            sourceIntent.removeExtra("MINECRAFT_URI_ACTION");
+            sourceIntent.setData(null);
         }
         return launchIntent;
     }

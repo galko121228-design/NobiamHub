@@ -110,11 +110,8 @@ public class ResourcePackItem extends ContentItem {
             return;
         }
 
-        try (FileInputStream fis = new FileInputStream(manifest)) {
-            byte[] data = new byte[(int) manifest.length()];
-            fis.read(data);
-            String jsonStr = new String(data, StandardCharsets.UTF_8);
-            parseManifest(jsonStr);
+        try {
+            parseManifest(ManifestReader.readClean(manifest));
         } catch (IOException e) {
             Log.e(TAG, "Failed to read manifest.json from directory", e);
             isValid = false;

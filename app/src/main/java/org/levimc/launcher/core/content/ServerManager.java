@@ -91,6 +91,8 @@ public class ServerManager {
     public boolean addServer(ServerItem serverItem) {
         File file = getServerListFile();
         if (file == null) return false;
+        File parentDir = file.getParentFile();
+        if (parentDir != null && !parentDir.exists()) parentDir.mkdirs();
 
         List<String> lines = new ArrayList<>();
         int maxIndex = 0;
@@ -123,7 +125,7 @@ public class ServerManager {
         if (exists) return false;
 
         long timestamp = System.currentTimeMillis() / 1000L;
-        String newLine = (maxIndex + 1) + ":" + serverItem.name + ":" + serverItem.ip + ":" + serverItem.port + ":" + timestamp;
+        String newLine = (maxIndex + 1) + ":" + serverItem.name.replace(':', ' ') + ":" + serverItem.ip + ":" + serverItem.port + ":" + timestamp;
         lines.add(newLine);
 
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(file))) {

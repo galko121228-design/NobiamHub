@@ -138,7 +138,6 @@ public class ContentManagementActivity extends BaseActivity {
     private void startImport() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/octet-stream"});
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         importLauncher.launch(Intent.createChooser(intent, getString(R.string.import_content_title)));
     }

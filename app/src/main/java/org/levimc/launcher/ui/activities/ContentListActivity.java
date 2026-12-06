@@ -444,7 +444,20 @@ public class ContentListActivity extends BaseActivity {
         }
     }
 
+    private void applyStorageDirectories() {
+        File base = getGameDataDirForType(currentStorageType);
+        if (base == null) return;
+        contentManager.setStorageDirectories(
+                new File(base, "minecraftWorlds"),
+                new File(base, "resource_packs"),
+                new File(base, "behavior_packs"),
+                new File(base, "skin_packs"),
+                new File(base, "Screenshots"),
+                new File(base, "minecraftpe"));
+    }
+
     private void loadContent() {
+        applyStorageDirectories();
         showLoading(true);
         switch (contentType) {
             case TYPE_WORLDS:

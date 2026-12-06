@@ -118,7 +118,8 @@ public class WorldManager {
                         return;
                     }
 
-                    String worldName = generateUniqueWorldName(worldDir.getName(), worldsDirectory);
+                    String baseName = worldDir.equals(tempDir) ? "world_" + System.currentTimeMillis() : worldDir.getName();
+                    String worldName = generateUniqueWorldName(baseName, worldsDirectory);
                     File targetDir = new File(worldsDirectory, worldName);
 
                     copyDirectory(worldDir, targetDir);
@@ -211,9 +212,10 @@ public class WorldManager {
             
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
-                File entryFile = new File(targetDir, entry.getName());
+                File entryFile = new File(targetDir, entry.getName().replace('\\', '/'));
 
-                if (!entryFile.getCanonicalPath().startsWith(targetDir.getCanonicalPath())) {
+                if (!(entryFile.getCanonicalPath().equals(targetDir.getCanonicalPath())
+                        || entryFile.getCanonicalPath().startsWith(targetDir.getCanonicalPath() + File.separator))) {
                     continue;
                 }
                 
@@ -344,7 +346,9 @@ public class WorldManager {
         backupDir.mkdirs();
         
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-        String backupName = world.getName() + "_" + timestamp + ".mcworld";
+        String safeName = world.getName().replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        if (safeName.isEmpty()) safeName = "world";
+        String backupName = safeName + "_" + timestamp + ".mcworld";
         File backupFile = new File(backupDir, backupName);
         
         try (FileOutputStream fos = new FileOutputStream(backupFile)) {
