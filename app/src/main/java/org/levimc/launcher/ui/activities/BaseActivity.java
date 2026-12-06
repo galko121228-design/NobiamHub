@@ -129,7 +129,11 @@ public class BaseActivity extends AppCompatActivity {
             android.view.DisplayCutout cutout = insets.getDisplayCutout();
             int left = cutout != null ? cutout.getSafeInsetLeft() : 0;
             int right = cutout != null ? cutout.getSafeInsetRight() : 0;
-            v.setPadding(left, 0, right, 0);
+            // The home dashboard is designed as a full-bleed landscape canvas. Applying the
+            // left cutout inset here shifts the whole dashboard right and compresses the hero.
+            // Keep the safe inset on every other screen; let only the home dashboard use full width.
+            boolean homeDashboard = contentView.findViewById(R.id.main_card) != null;
+            v.setPadding(homeDashboard ? 0 : left, 0, right, 0);
             return insets;
         });
 

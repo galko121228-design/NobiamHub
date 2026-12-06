@@ -14,9 +14,9 @@
         android:layout_height="match_parent"
         android:orientation="horizontal"
         android:paddingStart="4dp"
-        android:paddingEnd="20dp"
+        android:paddingEnd="16dp"
         android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="24dp">
 
         <!-- Hero: compact brand header, one connected instance/launch control, status and footer. -->
         <FrameLayout
@@ -24,24 +24,24 @@
             android:clipToOutline="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="0.9"
+            android:layout_weight="0.82"
             android:background="@drawable/bg_hero_card">
 
             <View
-                android:layout_width="190dp"
-                android:layout_height="190dp"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="-50dp"
-                android:layout_marginEnd="-50dp"
+                android:layout_marginTop="-42dp"
+                android:layout_marginEnd="-42dp"
                 android:background="@drawable/bg_hero_glow" />
 
             <ImageView
-                android:layout_width="104dp"
-                android:layout_height="104dp"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
                 android:layout_gravity="top|end"
                 android:layout_marginTop="18dp"
                 android:layout_marginEnd="18dp"
-                android:alpha="0.14"
+                android:alpha="0.12"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_hero_cube"
                 app:tint="@color/accent_text" />
@@ -109,8 +109,10 @@
                 <!-- The selector and Launch are one horizontal control group. -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="76dp"
-                    android:layout_marginTop="26dp"
+                    android:layout_height="60dp"
+                    android:layout_marginStart="-8dp"
+                    android:layout_marginEnd="-8dp"
+                    android:layout_marginTop="15dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -118,18 +120,18 @@
                         android:id="@+id/select_version_button"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="1.22"
+                        android:layout_weight="1.30"
                         android:background="@drawable/bg_selector_raised"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="8dp">
+                        android:paddingStart="8dp"
+                        android:paddingEnd="6dp">
 
                         <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
                             android:importantForAccessibility="no"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_minecraft_cube" />
@@ -137,7 +139,7 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="9dp"
+                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -174,9 +176,9 @@
 
                         <ImageView
                             android:id="@+id/instance_chevron"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_marginStart="5dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="3dp"
                             android:importantForAccessibility="no"
                             android:padding="1dp"
                             android:src="@drawable/ic_hero_chevron"
@@ -186,7 +188,7 @@
                     <FrameLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginStart="9dp"
+                        android:layout_marginStart="8dp"
                         android:layout_weight="0.9">
 
                         <Button
@@ -200,6 +202,7 @@
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
                             android:letterSpacing="0"
+                            android:maxLines="1"
                             android:minWidth="0dp"
                             android:minHeight="0dp"
                             android:paddingStart="5dp"
@@ -212,8 +215,8 @@
                             app:backgroundTint="@null"
                             app:icon="@drawable/ic_nav_launch"
                             app:iconGravity="textStart"
-                            app:iconPadding="7dp"
-                            app:iconSize="23dp"
+                            app:iconPadding="5dp"
+                            app:iconSize="20dp"
                             app:iconTint="@color/on_primary" />
 
                         <ProgressBar
@@ -240,11 +243,14 @@
                         android:background="@drawable/bg_dot_accent" />
 
                     <TextView
+                        android:id="@+id/hero_instance_ready_text"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:fontFamily="@font/misans"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:text="@string/hero_instance_ready"
                         android:textColor="@color/on_surface_variant"
                         android:textSize="12sp" />
@@ -293,8 +299,8 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="16dp"
-            android:layout_weight="1.1"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1.18"
             android:orientation="vertical">
 
             <LinearLayout
@@ -574,7 +580,7 @@
             <LinearLayout
                 android:id="@+id/misc_accounts_row"
                 android:layout_width="0dp"
-                android:layout_height="64dp"
+                android:layout_height="76dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_tile"
                 android:clickable="true"
@@ -614,7 +620,7 @@
             <LinearLayout
                 android:id="@+id/misc_quick_launch_row"
                 android:layout_width="0dp"
-                android:layout_height="64dp"
+                android:layout_height="76dp"
                 android:layout_weight="1"
                 android:layout_marginStart="12dp"
                 android:background="@drawable/bg_tile"

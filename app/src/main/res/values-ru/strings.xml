@@ -827,6 +827,6 @@
     <string name="hero_status">Готов к игре</string>
     <string name="hero_title">Nobiam Hub</string>
     <string name="hero_subtitle">Твой мир. Твои моды.</string>
-    <string name="hero_instance_ready">Выбранный экземпляр готов к запуску</string>
+    <string name="hero_instance_ready">%1$s • Выбранный экземпляр готов к запуску</string>
     <string name="home_footer">Подписывайся на тгк: NobiamOS</string>
 </resources>

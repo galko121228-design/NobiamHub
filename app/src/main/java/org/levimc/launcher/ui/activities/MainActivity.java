@@ -1445,12 +1445,17 @@ import okhttp3.OkHttpClient;
      public void setTextMinecraftVersion() {
         if (binding == null) return;
         if (versionManager == null) {
-            binding.textMinecraftVersion.setText(getString(R.string.not_found_version));
+            String missing = getString(R.string.not_found_version);
+            binding.textMinecraftVersion.setText(missing);
+            binding.heroInstanceReadyText.setText(getString(R.string.hero_instance_ready, missing));
             return;
         }
         GameVersion selectedVersion = versionManager.getSelectedVersion();
         String instanceName = selectedVersion != null ? getInstanceDisplayName(selectedVersion) : null;
-        binding.textMinecraftVersion.setText(TextUtils.isEmpty(instanceName) ? getString(R.string.not_found_version) : instanceName);
+        String displayName = TextUtils.isEmpty(instanceName)
+                ? getString(R.string.not_found_version) : instanceName;
+        binding.textMinecraftVersion.setText(displayName);
+        binding.heroInstanceReadyText.setText(getString(R.string.hero_instance_ready, displayName));
     }
 
     private boolean isVersionManagerReady() {

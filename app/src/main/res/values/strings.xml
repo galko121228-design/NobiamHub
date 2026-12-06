@@ -858,6 +858,6 @@ Migration must complete before Nobiam can continue.</string>
     <string name="hero_status">Ready to play</string>
     <string name="hero_title">Nobiam Hub</string>
     <string name="hero_subtitle">Your world. Your mods.</string>
-    <string name="hero_instance_ready">Selected instance is ready to launch</string>
+    <string name="hero_instance_ready">%1$s • Selected instance is ready to launch</string>
     <string name="home_footer">Follow NobiamOS on Telegram</string>
 </resources>
