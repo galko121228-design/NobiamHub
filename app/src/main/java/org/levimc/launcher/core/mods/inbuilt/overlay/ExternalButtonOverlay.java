@@ -18,14 +18,14 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 public class ExternalButtonOverlay extends BaseOverlayButton {
-    private static final int KEYCAP_NORMAL_BG = 0xFF8B8B8B;
-    private static final int KEYCAP_ACTIVE_BG = 0xFFC6C6C6;
-    private static final int KEYCAP_BORDER = 0xFF373737;
-    private static final int KEYCAP_TEXT = 0xFF373737;
-    private static final int KEYCAP_ACTIVE_TEXT = 0xFF1F1F1F;
-    private static final int ACCENT_NORMAL_BG = 0xCC24282C;
-    private static final int ACCENT_TEXT = Color.WHITE;
-    private static final int ACCENT_ACTIVE_TEXT = Color.BLACK;
+    private static final int KEYCAP_NORMAL_BG = 0xD91A2A40;
+    private static final int KEYCAP_ACTIVE_BG = 0xE6286E86;
+    private static final int KEYCAP_BORDER = 0xCC63DDF4;
+    private static final int KEYCAP_TEXT = 0xFFF0F6FF;
+    private static final int KEYCAP_ACTIVE_TEXT = 0xFF081A23;
+    private static final int ACCENT_NORMAL_BG = 0xD91A2A40;
+    private static final int ACCENT_TEXT = 0xFFF0F6FF;
+    private static final int ACCENT_ACTIVE_TEXT = 0xFF081A23;
     private static final float MIN_WIDTH_SCALE = 0.6f;
     private static final float MAX_WIDTH_SCALE = 4.0f;
     private static final float MIN_HEIGHT_SCALE = 0.6f;
@@ -323,8 +323,8 @@ public class ExternalButtonOverlay extends BaseOverlayButton {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setShape(GradientDrawable.RECTANGLE);
         drawable.setColor(resolveBackgroundColor(activeState));
-        drawable.setStroke(Math.max(1, Math.round(2f * density)), resolveBorderColor());
-        drawable.setCornerRadius((button.stylePreset == ExternalModBridge.ExternalButton.STYLE_ACCENT ? 8f : 2f) * density);
+        drawable.setStroke(Math.max(1, Math.round(1.5f * density)), resolveBorderColor());
+        drawable.setCornerRadius(10f * density);
         return drawable;
     }
 

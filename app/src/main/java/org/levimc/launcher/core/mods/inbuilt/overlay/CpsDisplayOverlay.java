@@ -253,7 +253,20 @@ public class CpsDisplayOverlay {
     public void setHudEditorMode(boolean active) {
         this.isHudEditorMode = active;
         if (overlayView != null) {
-            overlayView.setBackgroundColor(active ? 0x44FFFFFF : android.graphics.Color.TRANSPARENT);
+            if (active) {
+                float density = activity.getResources().getDisplayMetrics().density;
+                android.graphics.drawable.GradientDrawable editorBackground =
+                        new android.graphics.drawable.GradientDrawable();
+                editorBackground.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+                editorBackground.setColor(0xD82B6074);
+                editorBackground.setCornerRadius(9f * density);
+                editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
+                        androidx.core.content.ContextCompat.getColor(activity, R.color.overlay_accent));
+                overlayView.setBackground(editorBackground);
+            } else {
+                overlayView.setBackgroundResource(R.drawable.bg_overlay_stats);
+                applyOpacity();
+            }
         }
     }
 

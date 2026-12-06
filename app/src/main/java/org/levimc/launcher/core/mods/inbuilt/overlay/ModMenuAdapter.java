@@ -71,14 +71,14 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             TextView title = new TextView(parent.getContext());
             float density = parent.getResources().getDisplayMetrics().density;
             RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (34 * density));
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (28 * density));
             params.setMargins((int) (8 * density), (int) (6 * density),
                 (int) (8 * density), 0);
             title.setLayoutParams(params);
             title.setGravity(Gravity.CENTER_VERTICAL);
             title.setPadding((int) (6 * density), 0, (int) (6 * density), 0);
             title.setTextColor(ContextCompat.getColor(parent.getContext(), R.color.overlay_accent));
-            title.setTextSize(11);
+            title.setTextSize(10);
             title.setTypeface(null, Typeface.BOLD);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
@@ -102,6 +102,13 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         UnifiedMod mod = item.mod;
 
         modHolder.name.setText(mod.getName());
+        String description = mod.getDescription();
+        if (description == null || description.trim().isEmpty()) {
+            modHolder.description.setVisibility(View.GONE);
+        } else {
+            modHolder.description.setVisibility(View.VISIBLE);
+            modHolder.description.setText(description.trim());
+        }
 
         if (mod.getSource() == UnifiedMod.Source.INBUILT) {
             modHolder.icon.setImageResource(ModIconHelper.getModIcon(mod.getId()));
@@ -159,7 +166,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void updateFavoriteView(ModViewHolder holder, boolean favorite) {
-        int color = favorite ? 0xFFFFC107 : 0xFFA8B0B8;
+        int color = favorite ? 0xFFFFC857 : 0xFF8496AE;
         holder.favoriteBtn.setImageTintList(ColorStateList.valueOf(color));
         holder.favoriteBtn.setAlpha(favorite ? 1f : 0.9f);
         holder.favoriteBtn.setContentDescription(holder.favoriteBtn.getContext().getString(
@@ -179,7 +186,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 android.graphics.Color.blue(accent)));
         } else {
             holder.statusText.setText(R.string.mod_status_disabled);
-            holder.statusText.setTextColor(0xFFB4BBC3);
+            holder.statusText.setTextColor(0xFF8496AE);
             holder.statusText.setBackgroundResource(R.drawable.bg_mod_status_disabled);
             holder.statusText.getBackground().setTintList(null);
         }
@@ -189,16 +196,16 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void updateCardState(ModViewHolder holder, boolean enabled) {
         holder.itemView.setAlpha(1f);
         holder.icon.setAlpha(enabled ? 1f : 0.8f);
-        holder.name.setTextColor(enabled ? 0xFFF1F4F6 : 0xFFD6DCE2);
+        holder.name.setTextColor(enabled ? 0xFFF0F6FF : 0xFFCAD6E4);
         
         if (holder.itemView instanceof androidx.cardview.widget.CardView) {
             androidx.cardview.widget.CardView cv = (androidx.cardview.widget.CardView) holder.itemView;
             
             if (enabled) {
-                cv.setCardBackgroundColor(0xFF28302D);
-                cv.setCardElevation(6f);
+                cv.setCardBackgroundColor(0xE6284558);
+                cv.setCardElevation(4f);
             } else {
-                cv.setCardBackgroundColor(0xFF24282C);
+                cv.setCardBackgroundColor(ContextCompat.getColor(holder.itemView.getContext(), R.color.overlay_card));
                 cv.setCardElevation(2f);
             }
         }
@@ -246,6 +253,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     static class ModViewHolder extends RecyclerView.ViewHolder {
         ImageView icon;
         TextView name;
+        TextView description;
         TextView statusText;
         ImageButton favoriteBtn;
         ImageButton configBtn;
@@ -254,6 +262,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             super(itemView);
             icon = itemView.findViewById(R.id.mod_card_icon);
             name = itemView.findViewById(R.id.mod_card_name);
+            description = itemView.findViewById(R.id.mod_card_description);
             statusText = itemView.findViewById(R.id.mod_card_status);
             favoriteBtn = itemView.findViewById(R.id.mod_card_favorite);
             configBtn = itemView.findViewById(R.id.mod_card_config);

@@ -3,7 +3,6 @@ package org.levimc.launcher.core.mods.inbuilt.overlay;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -19,6 +18,7 @@ import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -36,7 +36,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
 public class ModMenuOverlay {
     private enum ModuleFilter {
@@ -60,9 +59,10 @@ public class ModMenuOverlay {
     private ImageButton clearSearchBtn;
     private TextView navModules, navSettings, navHudEditor;
     private TextView filterAll, filterFavorites, filterEnabled, filterInbuilt, filterExternal;
-    private TextView moduleCountText, emptyStateText;
+    private TextView moduleCountText, emptyStateText, activeModulesText;
     private View settingsContainer;
     private View modulesContainer;
+    private View quickActionsBar;
     private View emptyState;
     private Switch notificationsSwitch;
     private Switch pauseMenuOnlySwitch;
@@ -260,6 +260,22 @@ public class ModMenuOverlay {
         filterInbuilt = overlayView.findViewById(R.id.filter_inbuilt);
         filterExternal = overlayView.findViewById(R.id.filter_external);
         moduleCountText = overlayView.findViewById(R.id.module_count_text);
+        activeModulesText = overlayView.findViewById(R.id.active_modules_text);
+        quickActionsBar = overlayView.findViewById(R.id.quick_actions_bar);
+        TextView enableFavoritesButton = overlayView.findViewById(R.id.btn_enable_favorites);
+        TextView disableAllButton = overlayView.findViewById(R.id.btn_disable_all);
+        if (enableFavoritesButton != null) {
+            enableFavoritesButton.setOnClickListener(v -> setModulesEnabled(true, true));
+        }
+        if (disableAllButton != null) {
+            disableAllButton.setOnClickListener(v -> new android.app.AlertDialog.Builder(activity)
+                    .setTitle(R.string.mod_menu_disable_all_title)
+                    .setMessage(R.string.mod_menu_disable_all_message)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.mod_menu_disable_all_confirm,
+                            (dialog, which) -> setModulesEnabled(false, false))
+                    .show());
+        }
         settingsContainer = overlayView.findViewById(R.id.settings_container);
         modulesContainer = overlayView.findViewById(R.id.modules_container);
         emptyState = overlayView.findViewById(R.id.empty_state);
@@ -310,7 +326,10 @@ public class ModMenuOverlay {
         View btnHudReset = overlayView.findViewById(R.id.btn_hud_reset);
         if (btnHudReset != null) {
             btnHudReset.setOnClickListener(v -> {
-                InbuiltOverlayManager.getInstance().resetAllPositionsToCenter();
+                InbuiltOverlayManager overlayManager = InbuiltOverlayManager.getInstance();
+                if (overlayManager != null) {
+                    overlayManager.resetAllPositionsToCenter();
+                }
             });
         }
 
@@ -421,11 +440,15 @@ public class ModMenuOverlay {
         applyMenuOpacity();
         
         adapter = new ModMenuAdapter();
-        GridLayoutManager layoutManager = new GridLayoutManager(activity, 4);
+        android.util.DisplayMetrics displayMetrics = activity.getResources().getDisplayMetrics();
+        int screenWidthDp = (int) (displayMetrics.widthPixels / displayMetrics.density);
+        int moduleAreaWidthDp = Math.max(190, screenWidthDp - 150);
+        int moduleColumns = Math.max(1, Math.min(4, moduleAreaWidthDp / 190));
+        GridLayoutManager layoutManager = new GridLayoutManager(activity, moduleColumns);
         layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
-                return adapter != null && adapter.isGroupHeader(position) ? 4 : 1;
+                return adapter != null && adapter.isGroupHeader(position) ? moduleColumns : 1;
             }
         });
         modsRecycler.setLayoutManager(layoutManager);
@@ -482,6 +505,7 @@ public class ModMenuOverlay {
             if (searchContainer != null) searchContainer.setVisibility(View.VISIBLE);
             if (configHeader != null) configHeader.setVisibility(View.GONE);
             if (filterBar != null) filterBar.setVisibility(View.VISIBLE);
+            if (quickActionsBar != null) quickActionsBar.setVisibility(View.VISIBLE);
         }
     }
     
@@ -502,9 +526,12 @@ public class ModMenuOverlay {
             View configHeader = overlayView.findViewById(R.id.config_header);
             View filterBar = overlayView.findViewById(R.id.filter_bar);
             if (modConfigContainer != null) modConfigContainer.setVisibility(View.GONE);
-            if (searchContainer != null) searchContainer.setVisibility(View.VISIBLE);
-            if (configHeader != null) configHeader.setVisibility(View.GONE);
+            if (searchContainer != null) searchContainer.setVisibility(View.GONE);
+            if (configHeader != null) configHeader.setVisibility(View.VISIBLE);
+            TextView configTitle = overlayView.findViewById(R.id.config_title);
+            if (configTitle != null) configTitle.setText(R.string.settings);
             if (filterBar != null) filterBar.setVisibility(View.GONE);
+            if (quickActionsBar != null) quickActionsBar.setVisibility(View.GONE);
         }
     }
     
@@ -531,6 +558,7 @@ public class ModMenuOverlay {
             if (searchContainer != null) searchContainer.setVisibility(View.GONE);
             if (configHeader != null) configHeader.setVisibility(View.VISIBLE);
             if (filterBar != null) filterBar.setVisibility(View.GONE);
+            if (quickActionsBar != null) quickActionsBar.setVisibility(View.GONE);
             if (configTitle != null) configTitle.setText(mod.getName());
             
             if (modConfigContent != null) {
@@ -578,6 +606,7 @@ public class ModMenuOverlay {
             hudEditorTools.setVisibility(View.GONE);
         }
         if (overlayView != null) {
+            overlayView.setBackgroundColor(ContextCompat.getColor(activity, R.color.overlay_scrim));
             overlayView.setClickable(true);
         }
         if (wmParams != null && windowManager != null) {
@@ -619,6 +648,43 @@ public class ModMenuOverlay {
         } else {
             hudButtonSizeText.setText(activity.getString(R.string.overlay_button_size_value, size));
         }
+    }
+
+    /** Applies a bulk state change through each module's normal handler, so native and
+     * inbuilt modules keep using their existing enable/disable paths. */
+    private void setModulesEnabled(boolean enabled, boolean favoritesOnly) {
+        int matched = 0;
+        int changed = 0;
+
+        for (UnifiedMod mod : allMods) {
+            if (favoritesOnly && !isFavorite(mod)) {
+                continue;
+            }
+            matched++;
+            if (mod.isEnabled() == enabled) {
+                continue;
+            }
+
+            mod.applyEnabled(enabled);
+            changed++;
+            if (callback != null) {
+                callback.onModToggled(mod.getStableKey(), enabled);
+            }
+        }
+
+        if (favoritesOnly && matched == 0) {
+            Toast.makeText(activity, R.string.mod_menu_bulk_no_favorites, Toast.LENGTH_SHORT).show();
+        } else if (changed == 0) {
+            Toast.makeText(activity, R.string.mod_menu_bulk_no_changes, Toast.LENGTH_SHORT).show();
+        } else if (favoritesOnly) {
+            Toast.makeText(activity, activity.getString(R.string.mod_menu_bulk_favorites_enabled, changed),
+                    Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(activity, activity.getString(R.string.mod_menu_bulk_all_disabled, changed),
+                    Toast.LENGTH_SHORT).show();
+        }
+
+        applyFilters();
     }
 
     private void setupFilterButtons() {
@@ -718,20 +784,22 @@ public class ModMenuOverlay {
 
     private void updateFilterButton(TextView view, boolean selected) {
         if (view == null) return;
-        view.setTextColor(selected ? getAccentColor() : 0xFFA8B0B8);
+        view.setTextColor(selected ? getAccentColor() : 0xFFB4C4D8);
         view.setAlpha(1f);
-        Drawable background = view.getBackground();
-        if (background != null) {
-            background.mutate().setTint(selected ? ColorUtils.setAlphaComponent(getAccentColor(), 0x33) : 0xFF24282C);
-        }
+        view.setBackgroundResource(selected
+                ? R.drawable.bg_overlay_filter_selected
+                : R.drawable.bg_overlay_filter);
     }
 
     private void updateNavItem(TextView view, boolean selected) {
         if (view == null) return;
-        int color = selected ? getAccentColor() : 0xFFA8B0B8;
+        int color = selected ? getAccentColor() : 0xFFB4C4D8;
         view.setTextColor(color);
-        view.setAlpha(selected ? 1f : 0.82f);
+        view.setAlpha(selected ? 1f : 0.78f);
         view.setCompoundDrawableTintList(ColorStateList.valueOf(color));
+        view.setBackgroundResource(selected
+                ? R.drawable.bg_overlay_nav_selected
+                : R.drawable.bg_overlay_nav_idle);
     }
 
     private void updateModuleCount() {
@@ -740,6 +808,14 @@ public class ModMenuOverlay {
                 R.string.mod_menu_module_count,
                 filteredMods.size(),
                 allMods.size()));
+        }
+        if (activeModulesText != null) {
+            int enabledCount = 0;
+            for (UnifiedMod mod : allMods) {
+                if (mod.isEnabled()) enabledCount++;
+            }
+            activeModulesText.setText(activity.getString(
+                    R.string.mod_menu_active_count, enabledCount, allMods.size()));
         }
     }
 

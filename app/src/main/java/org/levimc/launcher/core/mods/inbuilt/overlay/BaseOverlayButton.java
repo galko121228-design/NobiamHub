@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -25,11 +26,11 @@ import android.widget.TextView;
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
 public abstract class BaseOverlayButton {
     protected final Activity activity;
     protected View overlayView;
+    private Drawable normalBackground;
     protected WindowManager windowManager;
     protected WindowManager.LayoutParams wmParams;
     private float initialX, initialY;
@@ -127,6 +128,7 @@ public abstract class BaseOverlayButton {
                 btn.setScaleType(ImageButton.ScaleType.FIT_CENTER);
             }
             configureOverlayView(overlayView);
+            normalBackground = overlayView.getBackground();
 
             int buttonWidth = getButtonWidthPx();
             int buttonHeight = getButtonHeightPx();
@@ -172,6 +174,7 @@ public abstract class BaseOverlayButton {
             btn.setScaleType(ImageButton.ScaleType.FIT_CENTER);
         }
         configureOverlayView(overlayView);
+        normalBackground = overlayView.getBackground();
 
         int buttonWidth = getButtonWidthPx();
         int buttonHeight = getButtonHeightPx();
@@ -244,14 +247,24 @@ public abstract class BaseOverlayButton {
     }
 
     private void refreshHudEditorBackground() {
-        if (overlayView != null) {
-            if (isHudEditorMode) {
-                overlayView.setBackgroundColor(isHudEditorSelected
-                        ? ColorUtils.setAlphaComponent(ContextCompat.getColor(activity, R.color.overlay_accent), 0x66)
-                        : 0x44FFFFFF);
-            } else {
-                overlayView.setBackgroundColor(Color.TRANSPARENT);
-            }
+        if (overlayView == null) return;
+
+        if (isHudEditorMode) {
+            float density = activity.getResources().getDisplayMetrics().density;
+            int accent = ContextCompat.getColor(activity, R.color.overlay_accent);
+            GradientDrawable editorBackground = new GradientDrawable();
+            editorBackground.setShape(GradientDrawable.OVAL);
+            editorBackground.setColor(isHudEditorSelected ? 0xD82B6074 : 0xB91A2B40);
+            editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
+                    isHudEditorSelected ? accent : 0xAA63DDF4);
+            overlayView.setBackground(editorBackground);
+        } else if (normalBackground != null) {
+            Drawable.ConstantState state = normalBackground.getConstantState();
+            overlayView.setBackground(state != null ? state.newDrawable().mutate() : normalBackground);
+        } else if (overlayView instanceof ImageButton) {
+            overlayView.setBackgroundResource(R.drawable.bg_overlay_button);
+        } else {
+            overlayView.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
@@ -479,7 +492,15 @@ public abstract class BaseOverlayButton {
     protected abstract int getIconResource();
     protected abstract void onButtonClick();
 
-    protected void configureOverlayView(View view) {}
+    protected void configureOverlayView(View view) {
+        if (view instanceof ImageButton) {
+            ImageButton button = (ImageButton) view;
+            button.setBackgroundResource(R.drawable.bg_overlay_button);
+            int inset = (int) (7f * activity.getResources().getDisplayMetrics().density);
+            button.setPadding(inset, inset, inset, inset);
+            button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
+        }
+    }
 
     protected void onButtonPressStart() {}
 
@@ -543,8 +564,9 @@ public abstract class BaseOverlayButton {
         container.setPadding((int)(12*density), (int)(12*density), (int)(12*density), (int)(12*density));
         
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#E0222222"));
-        bg.setCornerRadius(12 * density);
+        bg.setColor(Color.parseColor("#E629332D"));
+        bg.setCornerRadius(14 * density);
+        bg.setStroke(Math.max(1, (int) (density)), Color.parseColor("#66809870"));
         scrollView.setBackground(bg);
 
         InbuiltModManager manager = InbuiltModManager.getInstance(activity);

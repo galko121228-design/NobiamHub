@@ -51,6 +51,12 @@ public class SplashActivity extends BaseActivity {
         binding.imgLeaf.setAlpha(0f);
         binding.imgLeaf.setScaleX(0.8f);
         binding.imgLeaf.setScaleY(0.8f);
+        binding.logoTile.setAlpha(0f);
+        binding.logoTile.setScaleX(0.8f);
+        binding.logoTile.setScaleY(0.8f);
+        binding.splashAura.setAlpha(0f);
+        binding.tvTagline.setAlpha(0f);
+        binding.tvTagline.setTranslationY(20f);
         binding.logoGlow.setAlpha(0f);
         binding.logoGlow.setScaleX(0.5f);
         binding.logoGlow.setScaleY(0.5f);
@@ -93,6 +99,20 @@ public class SplashActivity extends BaseActivity {
             .scaleX(1f)
             .scaleY(1f)
             .setDuration(600)
+            .setInterpolator(new LinearOutSlowInInterpolator())
+            .start();
+
+        binding.splashAura.animate()
+            .alpha(1f)
+            .setDuration(900)
+            .start();
+
+        binding.logoTile.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(500)
+            .setStartDelay(150)
             .setInterpolator(new LinearOutSlowInInterpolator())
             .start();
 
@@ -140,6 +160,15 @@ public class SplashActivity extends BaseActivity {
                 .start();
         }, 500);
 
+        binding.tvTagline.postDelayed(() -> {
+            binding.tvTagline.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(400)
+                .setInterpolator(new LinearOutSlowInInterpolator())
+                .start();
+        }, 600);
+
         binding.loadingBar.postDelayed(() -> {
             binding.loadingBar.animate().alpha(1f).setDuration(300).start();
             binding.tvPreparing.animate().alpha(0.7f).setDuration(300).start();
@@ -152,6 +181,9 @@ public class SplashActivity extends BaseActivity {
     private void applySplashTheme() {
         int accent = resolveAccentColor();
         binding.tvAppName.setTextColor(new PersonalizationManager(this).getAccentTextColor());
+        binding.splashAura.setBackground(createAura(accent));
+        binding.logoTile.setBackground(createLogoTile(accent));
+        binding.tvTagline.setTextColor(getColor(R.color.text_secondary));
         binding.logoGlow.setBackground(createRadialGlow(accent));
         binding.orbitRing.setBackground(createOrbitRing(accent));
         binding.orbitDot.setBackground(createOrbitDot(accent));
@@ -173,11 +205,38 @@ public class SplashActivity extends BaseActivity {
         return accent != 0 ? accent : getColor(R.color.primary);
     }
 
+    /** Wide, faint accent aura behind the logo cluster. */
+    private GradientDrawable createAura(int accent) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setShape(GradientDrawable.RECTANGLE);
+        drawable.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        drawable.setGradientRadius(dp(260));
+        drawable.setColors(new int[]{
+            withAlpha(accent, isDarkMode() ? 40 : 46),
+            withAlpha(accent, 0)
+        });
+        return drawable;
+    }
+
+    /** Logo tile in the home hero card's recipe: accent-tinted surface into raised surface, accent hairline. */
+    private GradientDrawable createLogoTile(int accent) {
+        GradientDrawable drawable = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{
+                blendColors(getColor(R.color.surface), accent, isDarkMode() ? 0.17f : 0.16f),
+                getColor(R.color.surface_raised)
+            }
+        );
+        drawable.setCornerRadius(dp(28));
+        drawable.setStroke(dp(1), withAlpha(accent, 51));
+        return drawable;
+    }
+
     private GradientDrawable createRadialGlow(int accent) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setShape(GradientDrawable.OVAL);
         drawable.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        drawable.setGradientRadius(dp(90));
+        drawable.setGradientRadius(dp(100));
         drawable.setColors(new int[]{
             withAlpha(accent, isDarkMode() ? 42 : 30),
             withAlpha(accent, isDarkMode() ? 18 : 14),

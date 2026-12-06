@@ -487,6 +487,8 @@ Migration must complete before Nobiam can continue.</string>
 
     <!-- Splash -->
     <string name="splash_logo_desc">Leaf logo</string>
+    <string name="splash_preparing">Preparing to launch</string>
+    <string name="minecraft_loading_badge">Launching</string>
     <string name="minecraft_loading_title">Starting Minecraft</string>
     <string name="minecraft_loading_subtitle">Preparing game files and enabled mods</string>
     <string name="minecraft_loading_status_preparing">Preparing game</string>
@@ -631,6 +633,8 @@ Migration must complete before Nobiam can continue.</string>
 
     <!-- Mod Menu -->
     <string name="mod_menu">Mod Menu</string>
+    <string name="mod_menu_console_title">FIELD DECK</string>
+    <string name="mod_menu_console_subtitle">LIVE SESSION  /  BEDROCK</string>
     <string name="mod_menu_modules">Modules</string>
     <string name="mod_menu_favorites">Favorites</string>
     <string name="mod_menu_favorite">Add to favorites</string>
@@ -860,4 +864,17 @@ Migration must complete before Nobiam can continue.</string>
     <string name="hero_subtitle">Your world. Your mods.</string>
     <string name="hero_instance_ready">%1$s • Selected instance is ready to launch</string>
     <string name="home_footer">Follow NobiamOS on Telegram</string>
+    <string name="mod_menu_brand">NOBIAM HUB</string>
+    <string name="mod_menu_sidebar_footer">BEDROCK • IN-GAME</string>
+    <string name="mod_menu_active_count">%1$d ACTIVE  /  %2$d TOTAL</string>
+    <string name="mod_menu_active_count_default">0 ACTIVE  /  0 TOTAL</string>
+    <string name="mod_menu_enable_favorites">Enable favorites</string>
+    <string name="mod_menu_disable_all">Disable all</string>
+    <string name="mod_menu_disable_all_title">Disable all modules?</string>
+    <string name="mod_menu_disable_all_message">This will turn off every active module. You can enable them again at any time.</string>
+    <string name="mod_menu_disable_all_confirm">Disable all</string>
+    <string name="mod_menu_bulk_no_favorites">Add modules to Favorites first</string>
+    <string name="mod_menu_bulk_no_changes">Everything is already in that state</string>
+    <string name="mod_menu_bulk_favorites_enabled">Enabled %1$d favorite module(s)</string>
+    <string name="mod_menu_bulk_all_disabled">Disabled %1$d module(s)</string>
 </resources>

@@ -4,13 +4,14 @@ import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -38,6 +39,7 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
 
     private lateinit var progressBar: ProgressBar
     private lateinit var statusView: TextView
+    private lateinit var percentView: TextView
     private lateinit var detailView: TextView
     private lateinit var logView: TextView
     private lateinit var logScroll: ScrollView
@@ -57,16 +59,20 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         super.onCreate(savedInstanceState)
         trace = LaunchTrace.ensure(intent)
         trace.mark("MinecraftLoadingActivity onCreate")
-        applyLaunchOrientation()
+        val launchVertically = applyLaunchOrientation()
         hideSystemUi()
         window.decorView.setOnSystemUiVisibilityChangeListener {
             window.decorView.post { hideSystemUi() }
         }
-        setContentView(R.layout.activity_minecraft_loading)
+        setContentView(
+            if (launchVertically) R.layout.activity_minecraft_loading_portrait
+            else R.layout.activity_minecraft_loading
+        )
         hideSystemUi()
 
         progressBar = findViewById(R.id.minecraftLaunchProgress)
         statusView = findViewById(R.id.minecraftLaunchStatus)
+        percentView = findViewById(R.id.minecraftLaunchPercent)
         detailView = findViewById(R.id.minecraftLaunchDetail)
         logView = findViewById(R.id.minecraftLaunchLog)
         logScroll = findViewById(R.id.minecraftLaunchLogScroll)
@@ -128,13 +134,15 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         startPreparing()
     }
 
-    private fun applyLaunchOrientation() {
+    /** Locks portrait when the version launches vertically; returns whether it did. */
+    private fun applyLaunchOrientation(): Boolean {
         val version = MinecraftRuntimePreparer.resolveGameVersion(intent)
         val launchVertically = version?.launchVertically
             ?: intent.getBooleanExtra("LAUNCH_VERTICALLY", false)
         if (launchVertically) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
+        return launchVertically
     }
 
     private fun startPreparing() {
@@ -189,10 +197,23 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         while (visibleLogMessages.size > MAX_VISIBLE_LOG_LINES) {
             visibleLogMessages.removeFirst()
         }
-        logView.text = visibleLogMessages.joinToString(separator = "\n", postfix = "\n")
+        renderLog()
         logScroll.post {
             logScroll.fullScroll(ScrollView.FOCUS_DOWN)
         }
+    }
+
+    /** Draws the visible lines, dimming the leading "[HH:mm:ss]" so the messages stand out. */
+    private fun renderLog() {
+        val dim = ContextCompat.getColor(this, R.color.text_secondary)
+        val text = SpannableStringBuilder()
+        for (line in visibleLogMessages) {
+            val start = text.length
+            text.append(line).append('\n')
+            val stampEnd = (start + TIMESTAMP_LENGTH).coerceAtMost(text.length)
+            text.setSpan(ForegroundColorSpan(dim), start, stampEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        logView.text = text
     }
 
     private fun showFailure(throwable: Throwable) {
@@ -214,12 +235,16 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
             addUpdateListener { animator ->
                 currentProgress = animator.animatedValue as Int
                 progressBar.progress = currentProgress
+                percentView.text = "$currentProgress%"
             }
             start()
         }
     }
 
     private fun applyLaunchTheme() {
+        // The hero card, pill, glow, Launch button and accent texts use shared palette colours,
+        // which BaseActivity already re-tints for a custom accent. Only the progress bar and the
+        // detail line need tinting here.
         val configuredAccent = PersonalizationManager(this).getAccentColor()
         val accent = if (configuredAccent != 0) configuredAccent else ContextCompat.getColor(this, R.color.primary)
         val accentTint = ColorStateList.valueOf(accent)
@@ -232,22 +257,7 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
             progressBar.progressDrawable?.colorFilter = null
         }
 
-        logScroll.background = GradientDrawable().apply {
-            cornerRadius = dp(8).toFloat()
-            setColor(
-                if (isDarkMode()) withAlpha(ContextCompat.getColor(this@MinecraftLoadingActivity, R.color.background), 238)
-                else ContextCompat.getColor(this@MinecraftLoadingActivity, R.color.surface)
-            )
-            setStroke(dp(1), withAlpha(accent, if (isDarkMode()) 88 else 120))
-        }
-        logView.setTextColor(blendColors(ContextCompat.getColor(this, R.color.on_background), accent, if (isDarkMode()) 0.10f else 0.18f))
         detailView.setTextColor(blendColors(secondaryText, accent, 0.18f))
-        returnButton.backgroundTintList = accentTint
-    }
-
-    private fun isDarkMode(): Boolean {
-        val mode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return mode == Configuration.UI_MODE_NIGHT_YES
     }
 
     private fun withAlpha(color: Int, alpha: Int): Int {
@@ -267,10 +277,6 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
             (Color.green(from) * inverse + Color.green(to) * boundedRatio).toInt(),
             (Color.blue(from) * inverse + Color.blue(to) * boundedRatio).toInt()
         )
-    }
-
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density + 0.5f).toInt()
     }
 
     private fun transitionToGame(gameIntent: Intent) {
@@ -364,5 +370,6 @@ class MinecraftLoadingActivity : BaseActivity(), MinecraftRuntimePreparer.Progre
         private const val PROGRESS_ANIMATION_MS = 140L
         private const val TRACK_ALPHA = 42
         private const val MAX_VISIBLE_LOG_LINES = 48
+        private const val TIMESTAMP_LENGTH = 10 // "[HH:mm:ss]"
     }
 }

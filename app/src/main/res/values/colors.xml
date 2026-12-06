@@ -44,9 +44,20 @@
     <color name="nav_indicator">#D9EACB</color>
     <color name="levi_bg">#EDF0EA</color>
 
-    <!-- In-game overlay (mod menu, notifications) is dark in every app theme, so its accent is
-         the on-dark moss and is deliberately NOT overridden in values-night. -->
-    <color name="overlay_accent">#98C97A</color>
+    <!-- In-game overlay uses a separate midnight / electric-cyan palette in every app theme. -->
+    <color name="overlay_scrim">#42050B18</color>
+    <color name="overlay_accent">#63DDF4</color>
+    <color name="overlay_surface">#E80D1523</color>
+    <color name="overlay_rail">#EE0A1120</color>
+    <color name="overlay_topbar">#D9192536</color>
+    <color name="overlay_action_bar">#C9172539</color>
+    <color name="overlay_card">#CB19283C</color>
+    <color name="overlay_panel">#C51D2E45</color>
+    <color name="overlay_input">#C51A2A40</color>
+    <color name="overlay_text">#F0F6FF</color>
+    <color name="overlay_text_secondary">#B4C4D8</color>
+    <color name="overlay_text_muted">#8496AE</color>
+    <color name="overlay_divider">#554B6C8C</color>
 
     <!-- Home hero card + launch button -->
     <color name="hero_start">#E4F1D8</color>
@@ -58,4 +69,5 @@
     <color name="launch_end">#5FA03E</color>
     <color name="launch_edge">#55FFFFFF</color>
     <color name="hero_glow_end">#007DB85A</color>
+    <color name="overlay_violet">#A98BFF</color>
 </resources>

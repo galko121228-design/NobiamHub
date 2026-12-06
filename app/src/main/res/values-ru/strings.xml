@@ -360,6 +360,8 @@
     <!-- Заставка -->
     <string name="splash_logo_desc">Логотип листа</string>
     <string name="minecraft_loading_title">Запуск Minecraft</string>
+    <string name="minecraft_loading_badge">Запуск</string>
+    <string name="splash_preparing">Подготовка к запуску</string>
     <string name="minecraft_loading_subtitle">Подготовка native-библиотек и включенных модов</string>
     <string name="minecraft_loading_status_preparing">Подготовка runtime</string>
     <string name="minecraft_loading_log_title">Журнал запуска</string>
@@ -829,4 +831,19 @@
     <string name="hero_subtitle">Твой мир. Твои моды.</string>
     <string name="hero_instance_ready">%1$s • Выбранный экземпляр готов к запуску</string>
     <string name="home_footer">Подписывайся на тгк: NobiamOS</string>
+    <string name="mod_menu_console_title">ИГРОВОЙ ЦЕНТР</string>
+    <string name="mod_menu_console_subtitle">СЕССИЯ АКТИВНА  /  BEDROCK</string>
+    <string name="mod_menu_brand">NOBIAM HUB</string>
+    <string name="mod_menu_sidebar_footer">BEDROCK • В ИГРЕ</string>
+    <string name="mod_menu_active_count">АКТИВНО: %1$d / %2$d</string>
+    <string name="mod_menu_active_count_default">АКТИВНО: 0 / 0</string>
+    <string name="mod_menu_enable_favorites">Включить избранное</string>
+    <string name="mod_menu_disable_all">Отключить всё</string>
+    <string name="mod_menu_disable_all_title">Отключить все модули?</string>
+    <string name="mod_menu_disable_all_message">Все активные модули будут выключены. Их можно будет включить снова в любой момент.</string>
+    <string name="mod_menu_disable_all_confirm">Отключить всё</string>
+    <string name="mod_menu_bulk_no_favorites">Сначала добавьте модули в избранное</string>
+    <string name="mod_menu_bulk_no_changes">Ничего менять не нужно</string>
+    <string name="mod_menu_bulk_favorites_enabled">Включено избранных модулей: %1$d</string>
+    <string name="mod_menu_bulk_all_disabled">Отключено модулей: %1$d</string>
 </resources>
