@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One content grid for every screen that sits next to the navigation rail.
+         The rail itself is positioned by BaseActivity (display-cutout inset + rail_width), so the
+         only thing a screen decides is how far its own content sits from the rail and the edges.
+         Top/bottom are shared with the rail (logo / account button) so everything lines up. -->
+    <dimen name="rail_width">76dp</dimen>
+    <dimen name="screen_pad_start">12dp</dimen>
+    <dimen name="screen_pad_end">16dp</dimen>
+    <dimen name="screen_pad_top">16dp</dimen>
+    <dimen name="screen_pad_bottom">24dp</dimen>
+</resources>

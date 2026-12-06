@@ -9,6 +9,9 @@
         <item name="android:windowDisablePreview">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:fontFamily">@font/misans</item>
+        <item name="android:windowAnimationStyle">@style/Anim.None</item>
+        <item name="android:windowContentTransitions">false</item>
+        <item name="android:windowActivityTransitions">false</item>
     </style>
 
     <style name="AppPopupMenu" parent="Widget.AppCompat.PopupMenu">

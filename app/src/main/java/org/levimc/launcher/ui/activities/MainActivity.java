@@ -161,9 +161,6 @@ import okhttp3.OkHttpClient;
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        if (savedInstanceState == null) {
-            DynamicAnim.enterFromSides(binding.mainCard, binding.contentMgmtCard, binding.miscCard);
-        }
         closeLauncherRestartAfterFirstDraw();
         setupNavBar();
         setupManagersAndHandlers();
@@ -499,7 +496,7 @@ import okhttp3.OkHttpClient;
                          }
                      });
                  });
-
+             
         org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
         _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
 }
@@ -1372,7 +1369,7 @@ import okhttp3.OkHttpClient;
             holder.itemView.setOnClickListener(_v -> {
                 if (listener != null) listener.onClick(v);
             });
-
+        
         org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
         _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
 }

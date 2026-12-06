@@ -5,12 +5,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nav_bar_root"
-    android:layout_width="76dp"
+    android:layout_width="@dimen/rail_width"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center_horizontal"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
+    android:paddingTop="@dimen/screen_pad_top"
+    android:paddingBottom="@dimen/screen_pad_bottom">
 
     <!-- Hidden views kept for backward compatibility with older screens -->
     <View android:id="@+id/nav_back_button" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
@@ -43,50 +43,63 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <LinearLayout
+    <!-- The pill (nav_pill) sits behind the tabs and slides to whichever one is active. -->
+    <FrameLayout
         android:id="@+id/nav_capsule"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_rail_capsule"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
         android:padding="6dp">
 
-        <ImageView
-            android:id="@+id/nav_tab_launch"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/nav_tab_idle"
-            android:clickable="true"
-            android:contentDescription="@string/launch"
-            android:focusable="true"
-            android:padding="11dp"
-            android:src="@drawable/ic_home" />
+        <org.levimc.launcher.ui.views.PillIndicatorView
+            android:id="@+id/nav_pill"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="invisible" />
 
-        <ImageView
-            android:id="@+id/nav_tab_settings"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/nav_tab_idle"
-            android:clickable="true"
-            android:contentDescription="@string/settings"
-            android:focusable="true"
-            android:padding="11dp"
-            android:src="@drawable/ic_settings" />
+        <LinearLayout
+            android:id="@+id/nav_tabs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-        <ImageView
-            android:id="@+id/nav_tab_about"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/nav_tab_idle"
-            android:clickable="true"
-            android:contentDescription="@string/nav_about"
-            android:focusable="true"
-            android:padding="11dp"
-            android:src="@drawable/ic_about" />
-    </LinearLayout>
+            <ImageView
+                android:id="@+id/nav_tab_launch"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/nav_tab_idle"
+                android:clickable="true"
+                android:contentDescription="@string/launch"
+                android:focusable="true"
+                android:padding="11dp"
+                android:src="@drawable/ic_home" />
+
+            <ImageView
+                android:id="@+id/nav_tab_settings"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/nav_tab_idle"
+                android:clickable="true"
+                android:contentDescription="@string/settings"
+                android:focusable="true"
+                android:padding="11dp"
+                android:src="@drawable/ic_settings" />
+
+            <ImageView
+                android:id="@+id/nav_tab_about"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/nav_tab_idle"
+                android:clickable="true"
+                android:contentDescription="@string/nav_about"
+                android:focusable="true"
+                android:padding="11dp"
+                android:src="@drawable/ic_about" />
+        </LinearLayout>
+    </FrameLayout>
 
     <View
         android:layout_width="0dp"

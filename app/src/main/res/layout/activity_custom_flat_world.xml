@@ -9,7 +9,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingStart="@dimen/screen_pad_start"
+        android:paddingEnd="@dimen/screen_pad_end"
+        android:paddingTop="@dimen/screen_pad_top"
+        android:paddingBottom="@dimen/screen_pad_bottom">
 
     <TextView
         android:layout_width="wrap_content"

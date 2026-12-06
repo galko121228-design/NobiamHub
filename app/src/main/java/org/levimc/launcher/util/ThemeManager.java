@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import org.levimc.launcher.ui.animation.ThemeCrossfade;
+
 public class ThemeManager {
     public static final int MODE_FOLLOW_SYSTEM = 0;
     public static final int MODE_LIGHT = 1;
@@ -27,6 +29,8 @@ public class ThemeManager {
 
     public void setThemeMode(int mode) {
         int previous = prefs.getInt(THEME_MODE_KEY, MODE_FOLLOW_SYSTEM);
+        // Keep a picture of the current look before anything flips, so the new one can fade in over it.
+        if (activity != null && previous != mode) ThemeCrossfade.capture(activity);
         prefs.edit().putInt(THEME_MODE_KEY, mode).apply();
         updateNightMode();
         if (previous != mode) {

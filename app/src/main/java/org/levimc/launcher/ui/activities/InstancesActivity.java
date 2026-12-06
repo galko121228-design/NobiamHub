@@ -158,11 +158,7 @@ public class InstancesActivity extends BaseActivity {
         adapter.setOnSettingsClickListener(version -> {
             Intent intent = new Intent(this, InstanceSettingsActivity.class);
             intent.putExtra("version", version);
-            instanceSettingsLauncher.launch(intent, ActivityOptionsCompat.makeCustomAnimation(
-                    this,
-                    R.anim.fade_in,
-                    R.anim.hold
-            ));
+            instanceSettingsLauncher.launch(intent);
         });
 
         setupFilterTabs();

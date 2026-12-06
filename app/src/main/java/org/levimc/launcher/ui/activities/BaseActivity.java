@@ -1,5 +1,10 @@
 package org.levimc.launcher.ui.activities;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ArgbEvaluator;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -17,6 +22,8 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -32,6 +39,9 @@ import org.levimc.launcher.R;
 import org.levimc.launcher.core.auth.MsftAccountStore;
 import org.levimc.launcher.core.auth.MsftAuthManager;
 import org.levimc.launcher.ui.animation.DynamicAnim;
+import org.levimc.launcher.ui.animation.PillMotion;
+import org.levimc.launcher.ui.animation.ThemeCrossfade;
+import org.levimc.launcher.ui.views.PillIndicatorView;
 import org.levimc.launcher.ui.dialogs.LoadingDialog;
 import org.levimc.launcher.util.AccountTextUtils;
 import org.levimc.launcher.util.DialogUtils;
@@ -55,6 +65,20 @@ public class BaseActivity extends AppCompatActivity {
     private final ExecutorService navAccountExecutor = Executors.newSingleThreadExecutor();
     private ActivityResultLauncher<Intent> navAccountLoginLauncher;
     private LoadingDialog navAccountLoadingDialog;
+
+    private static final int[] NAV_TAB_IDS = {
+            R.id.nav_tab_launch, R.id.nav_tab_settings, R.id.nav_tab_about
+    };
+    /**
+     * The rail destination the pill was last parked on, shared by every screen. Each screen is its
+     * own activity, so the next one reads this to start the pill where the previous one left it
+     * and glide it to the new destination. 0 means "no pill" (screens outside the rail).
+     */
+    private static int sNavShownTabId = 0;
+    private int activeNavTabId = 0;
+    private int navSyncedTarget = -1;
+    private int navSyncToken = 0;
+    private ValueAnimator navAnim;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -125,19 +149,17 @@ public class BaseActivity extends AppCompatActivity {
 
         // Windows are laid out under display cutouts (shortEdges); in landscape the cutout sits
         // on the left or right edge, so keep the rail and content clear of it.
+        // This is the ONLY place that positions the rail: every screen (home, settings, about,
+        // quick launch, instances, ...) gets exactly the same inset, so the rail never jumps
+        // between screens. Do not special-case individual screens here.
         wrapper.setOnApplyWindowInsetsListener((v, insets) -> {
             android.view.DisplayCutout cutout = insets.getDisplayCutout();
             int left = cutout != null ? cutout.getSafeInsetLeft() : 0;
             int right = cutout != null ? cutout.getSafeInsetRight() : 0;
-            // The home dashboard is designed as a full-bleed landscape canvas. Applying the
-            // left cutout inset here shifts the whole dashboard right and compresses the hero.
-            // Keep the safe inset on every other screen; let only the home dashboard use full width.
-            boolean homeDashboard = contentView.findViewById(R.id.main_card) != null;
-            v.setPadding(homeDashboard ? 0 : left, 0, right, 0);
+            v.setPadding(left, 0, right, 0);
             return insets;
         });
 
-        // Activity window transitions handle screen changes; avoid a second view animation.
         super.setContentView(wrapper);
         navBarInjected = true;
         setupBaseNavBar();
@@ -364,37 +386,190 @@ public class BaseActivity extends AppCompatActivity {
 
     protected void setActiveNavTab(int activeTabId) {
         if (!navBarInjected) return;
-        int[] tabIds = {
-            R.id.nav_tab_launch,
-            R.id.nav_tab_about, R.id.nav_tab_settings
-        };
+        activeNavTabId = activeTabId;
+        syncNavIndicator();
+    }
+
+    /** The id of {@code tabId} if it lives in the rail capsule, otherwise 0. */
+    private static int railTabOrNone(int tabId) {
+        for (int id : NAV_TAB_IDS) if (id == tabId) return tabId;
+        return 0;
+    }
+
+    /**
+     * Moves the accent pill to the active rail destination. If the previous screen parked it
+     * somewhere else, it starts there and glides across, with the glyph colours handing over as it
+     * goes. Nothing about the screen itself animates: the pill is the whole transition.
+     */
+    private void syncNavIndicator() {
+        final PillIndicatorView pill = findViewById(R.id.nav_pill);
+        final View capsule = findViewById(R.id.nav_capsule);
+        if (pill == null || capsule == null) return;
+
+        final int to = railTabOrNone(activeNavTabId);
+        if (navSyncedTarget == to && sNavShownTabId == to) return;
+
+        final int from = sNavShownTabId;
+        navSyncedTarget = to;
+        sNavShownTabId = to;
+        final int token = ++navSyncToken;
+        if (navAnim != null) {
+            navAnim.cancel();
+            navAnim = null;
+        }
 
         PersonalizationManager pm = new PersonalizationManager(this);
-        int accent = pm.getOnAccentContainerColor(this); // active glyph sits on the accent container
-        int inactiveColor = getResources().getColor(R.color.text_secondary, getTheme());
+        final int onAccent = pm.getOnAccentContainerColor(this);
+        final int inactive = getResources().getColor(R.color.text_secondary, getTheme());
+        pill.setVertical(true);
+        pill.setPillColor(pm.getAccentContainerColor(this));
 
-        for (int id : tabIds) {
-            View tab = findViewById(id);
+        // Glyphs start in the colours the previous screen left them in; the animation eases them over.
+        final int count = NAV_TAB_IDS.length;
+        final ImageView[] icons = new ImageView[count];
+        final int[] fromColor = new int[count];
+        final int[] toColor = new int[count];
+        for (int i = 0; i < count; i++) {
+            View tab = findViewById(NAV_TAB_IDS[i]);
             if (tab == null) continue;
-            boolean isActive = (id == activeTabId);
-            tab.setSelected(isActive);
-            tab.setBackgroundResource(isActive ? R.drawable.nav_tab_active : R.drawable.nav_tab_idle);
-            if (isActive) {
-                // The accent pass ran before this background existed: repaint it, then pop it in.
-                pm.applyAccentToView(tab, this);
-                tab.setScaleX(0.8f);
-                tab.setScaleY(0.8f);
-                tab.animate().scaleX(1f).scaleY(1f).setDuration(320)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
-            }
-            if (tab instanceof android.widget.ImageView) {
-                android.widget.ImageView iv = (android.widget.ImageView) tab;
-                iv.setImageTintList(android.content.res.ColorStateList.valueOf(isActive ? accent : inactiveColor));
-            } else if (tab instanceof TextView) {
-                TextView tv = (TextView) tab;
-                tv.setTextColor(isActive ? accent : inactiveColor);
+            tab.setSelected(NAV_TAB_IDS[i] == to);
+            tab.setBackgroundResource(R.drawable.nav_tab_idle);
+            fromColor[i] = NAV_TAB_IDS[i] == from ? onAccent : inactive;
+            toColor[i] = NAV_TAB_IDS[i] == to ? onAccent : inactive;
+            if (tab instanceof ImageView) {
+                icons[i] = (ImageView) tab;
+                icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(fromColor[i]));
             }
         }
+
+        final PillMotion.Tick tick = progress -> {
+            float k = PillMotion.smooth(progress);
+            for (int i = 0; i < count; i++) {
+                if (icons[i] == null || fromColor[i] == toColor[i]) continue;
+                int c = (Integer) ArgbEvaluator.getInstance().evaluate(k, fromColor[i], toColor[i]);
+                icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(c));
+            }
+        };
+
+        runWhenLaidOut(capsule, () -> {
+            if (token != navSyncToken || isFinishing() || isDestroyed()) return;
+            final View fromTab = from != 0 ? findViewById(from) : null;
+            final View toTab = to != 0 ? findViewById(to) : null;
+
+            pill.setAlpha(1f);
+            pill.setPopScale(1f);
+
+            if (fromTab == null && toTab == null) {
+                pill.setVisibility(View.INVISIBLE);
+                return;
+            }
+
+            final float toStart = toTab != null ? toTab.getTop() : 0f;
+            final float toEnd = toTab != null ? toTab.getBottom() : 0f;
+            final float fromStart = fromTab != null ? fromTab.getTop() : 0f;
+            final float fromEnd = fromTab != null ? fromTab.getBottom() : 0f;
+
+            final ValueAnimator va;
+            if (fromTab != null && toTab != null) {
+                pill.setVisibility(View.VISIBLE);
+                if (from == to) {
+                    pill.setSpan(toStart, toEnd);
+                    return;
+                }
+                pill.setSpan(fromStart, fromEnd);
+                va = PillMotion.slide(pill, fromStart, fromEnd, toStart, toEnd, tick);
+                playTabFlourish(toTab);
+            } else if (toTab != null) {
+                pill.setVisibility(View.VISIBLE);
+                pill.setSpan(toStart, toEnd);
+                pill.setAlpha(0f);
+                va = PillMotion.popIn(pill, toStart, toEnd, tick);
+                playTabFlourish(toTab);
+            } else {
+                pill.setVisibility(View.VISIBLE);
+                pill.setSpan(fromStart, fromEnd);
+                va = PillMotion.popOut(pill, fromStart, fromEnd, tick);
+            }
+            va.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    if (token != navSyncToken) return;
+                    navAnim = null;
+                    tick.onTick(1f);
+                    pill.setAlpha(1f);
+                    pill.setPopScale(1f);
+                    if (toTab != null) pill.setSpan(toStart, toEnd);
+                    else pill.setVisibility(View.INVISIBLE);
+                }
+            });
+            navAnim = va;
+            va.start();
+        });
+    }
+
+    /** Re-reads the accent for the pill and the lit glyph after the user picks a new colour. */
+    protected void refreshNavAccent() {
+        PillIndicatorView pill = findViewById(R.id.nav_pill);
+        if (pill == null) return;
+        PersonalizationManager pm = new PersonalizationManager(this);
+        pill.setPillColor(pm.getAccentContainerColor(this));
+        View lit = navSyncedTarget > 0 ? findViewById(navSyncedTarget) : null;
+        if (lit instanceof ImageView) {
+            ((ImageView) lit).setImageTintList(android.content.res.ColorStateList.valueOf(
+                    pm.getOnAccentContainerColor(this)));
+        }
+    }
+
+    /** Each rail icon has its own little flourish as it lights up. */
+    private void playTabFlourish(View tab) {
+        if (!(tab instanceof ImageView)) return;
+        tab.animate().cancel();
+        tab.setRotation(0f);
+        tab.setScaleX(1f);
+        tab.setScaleY(1f);
+        int id = tab.getId();
+        if (id == R.id.nav_tab_settings) {
+            // The cog winds up a third of a turn and settles.
+            tab.setRotation(-120f);
+            tab.animate().rotation(0f).setStartDelay(60).setDuration(520)
+                    .setInterpolator(new OvershootInterpolator(1.4f)).start();
+        } else if (id == R.id.nav_tab_launch) {
+            // Home hops up into place.
+            tab.setScaleX(0.7f);
+            tab.setScaleY(0.7f);
+            tab.animate().scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(440)
+                    .setInterpolator(new OvershootInterpolator(2.6f)).start();
+        } else {
+            // "i" gives a short, damped wobble.
+            ObjectAnimator wobble = ObjectAnimator.ofFloat(tab, View.ROTATION,
+                    0f, 16f, -12f, 7f, -3f, 0f);
+            wobble.setStartDelay(60);
+            wobble.setDuration(560);
+            wobble.start();
+        }
+    }
+
+    /** Runs {@code action} once {@code view} has a size, before the frame that would show it. */
+    protected static void runWhenLaidOut(final View view, final Runnable action) {
+        if (androidx.core.view.ViewCompat.isLaidOut(view) && !view.isLayoutRequested()) {
+            action.run();
+            return;
+        }
+        view.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                v.removeOnLayoutChangeListener(this);
+                action.run();
+            }
+        });
+    }
+
+    @Override
+    protected void onPostCreate(@Nullable Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        // After a theme switch, fade the old look away instead of snapping to the new one.
+        ThemeCrossfade.playIfPending(this);
     }
 
     @Override
@@ -411,6 +586,8 @@ public class BaseActivity extends AppCompatActivity {
         getDelegate().applyDayNight();
         hideSystemUI();
         refreshNavAccountUI();
+        // Coming back to this screen (e.g. via Back): glide the pill home if another screen moved it.
+        if (navBarInjected && activeNavTabId != 0) syncNavIndicator();
     }
 
     @Override
@@ -421,6 +598,8 @@ public class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        navSyncToken++;
+        if (navAnim != null) navAnim.cancel();
         navAccountExecutor.shutdownNow();
         super.onDestroy();
     }
@@ -472,35 +651,39 @@ public class BaseActivity extends AppCompatActivity {
         );
     }
 
-    private boolean shouldSuppressTransition(Intent intent) {
-        return intent != null && (intent.getFlags() & Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0;
+    // Screen changes are instant: no window animation in either direction. The rail pill
+    // (see syncNavIndicator) is the only motion that carries the eye from one screen to the next.
+    private void noScreenTransition() {
+        overridePendingTransition(0, 0);
     }
 
     @Override
     public void finish() {
         super.finish();
-        overridePendingTransition(R.anim.hold, R.anim.fade_out);
+        noScreenTransition();
     }
 
     @Override
     public void startActivity(Intent intent) {
         super.startActivity(intent);
-        if (!shouldSuppressTransition(intent)) {
-            overridePendingTransition(R.anim.fade_in, R.anim.hold);
-        }
+        noScreenTransition();
     }
 
     @Override
     public void startActivity(Intent intent, @Nullable Bundle options) {
         super.startActivity(intent, options);
-        if (!shouldSuppressTransition(intent)) {
-            overridePendingTransition(R.anim.fade_in, R.anim.hold);
-        }
+        noScreenTransition();
+    }
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, @Nullable Bundle options) {
+        super.startActivityForResult(intent, requestCode, options);
+        noScreenTransition();
     }
 
     @Override
     public void finishAfterTransition() {
         super.finishAfterTransition();
-        overridePendingTransition(R.anim.hold, R.anim.fade_out);
+        noScreenTransition();
     }
 }

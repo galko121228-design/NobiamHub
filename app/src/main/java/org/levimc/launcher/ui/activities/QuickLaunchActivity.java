@@ -11,7 +11,7 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.levimc.launcher.R;
@@ -37,8 +37,16 @@ public class QuickLaunchActivity extends BaseActivity {
 
     private void setupViews() {
         quickActionsRecycler = findViewById(R.id.quick_actions_recycler);
-        quickActionsRecycler.setLayoutManager(new LinearLayoutManager(this));
-        
+
+        // Two columns on a phone in landscape; more when there is room (tablets, foldables).
+        GridLayoutManager grid = new GridLayoutManager(this, 2);
+        quickActionsRecycler.setLayoutManager(grid);
+        quickActionsRecycler.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            float density = getResources().getDisplayMetrics().density;
+            int spans = Math.max(2, Math.round((r - l) / density / 240f));
+            if (spans != grid.getSpanCount()) grid.setSpanCount(spans);
+        });
+
         adapter = new QuickLaunchAdapter();
         adapter.setOnActionClickListener(this::handleQuickAction);
         quickActionsRecycler.setAdapter(adapter);

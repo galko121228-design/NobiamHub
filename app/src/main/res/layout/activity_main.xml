@@ -13,10 +13,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="24dp">
+        android:paddingStart="@dimen/screen_pad_start"
+        android:paddingEnd="@dimen/screen_pad_end"
+        android:paddingTop="@dimen/screen_pad_top"
+        android:paddingBottom="@dimen/screen_pad_bottom">
 
         <!-- Hero: compact brand header, one connected instance/launch control, status and footer. -->
         <FrameLayout

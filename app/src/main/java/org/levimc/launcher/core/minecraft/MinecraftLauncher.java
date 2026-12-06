@@ -193,7 +193,7 @@ public class MinecraftLauncher {
         launchIntent.removeExtra("LAUNCH_WITH_URI");
 
         activity.startActivity(launchIntent);
-        activity.overridePendingTransition(R.anim.fade_in, R.anim.hold);
+        activity.overridePendingTransition(0, 0);
         trace.mark("MinecraftLoadingActivity startActivity called");
     }
 

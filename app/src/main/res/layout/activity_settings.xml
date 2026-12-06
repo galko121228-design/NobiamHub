@@ -18,10 +18,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingTop="16dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="24dp">
+            android:paddingStart="@dimen/screen_pad_start"
+            android:paddingTop="@dimen/screen_pad_top"
+            android:paddingEnd="@dimen/screen_pad_end"
+            android:paddingBottom="@dimen/screen_pad_bottom">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -252,14 +252,25 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
+                    <!-- The accent pill (theme_pill) glides behind the three options, same motion as the rail. -->
+                    <FrameLayout
                         android:id="@+id/theme_list"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_segment_track"
-                        android:orientation="horizontal"
                         android:padding="4dp">
+
+                        <org.levimc.launcher.ui.views.PillIndicatorView
+                            android:id="@+id/theme_pill"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp" />
+
+                        <LinearLayout
+                            android:id="@+id/theme_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
 
                 <LinearLayout
                     android:id="@+id/theme_item_system"
@@ -351,7 +362,8 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                    </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"

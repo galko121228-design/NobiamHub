@@ -46,7 +46,7 @@ public class FileListAdapter extends RecyclerView.Adapter<FileListAdapter.ViewHo
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ContentFile file = files.get(position);
         holder.bind(file, listener, accentColor);
-
+    
         org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
         _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
 }
@@ -73,7 +73,7 @@ public class FileListAdapter extends RecyclerView.Adapter<FileListAdapter.ViewHo
         void bind(final ContentFile file, final OnFileClickListener listener, int accentColor) {
             name.setText(file.displayName != null ? file.displayName : file.fileName);
             date.setText(file.fileDate != null && file.fileDate.length() >= 10 ? file.fileDate.substring(0, 10) : "");
-
+            
             if (file.gameVersions != null && !file.gameVersions.isEmpty()) {
                 String v = file.gameVersions.get(0);
                 for (String ver : file.gameVersions) {
@@ -86,7 +86,7 @@ public class FileListAdapter extends RecyclerView.Adapter<FileListAdapter.ViewHo
             } else {
                 version.setText("");
             }
-
+            
             if (btnDownload instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton btn = (com.google.android.material.button.MaterialButton) btnDownload;
                 btn.setTextColor(accentColor);
