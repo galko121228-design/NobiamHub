@@ -8,6 +8,7 @@
     android:layout_width="@dimen/rail_width"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:background="@android:color/transparent"
     android:gravity="center_horizontal"
     android:paddingTop="@dimen/screen_pad_top"
     android:paddingBottom="@dimen/screen_pad_bottom">
