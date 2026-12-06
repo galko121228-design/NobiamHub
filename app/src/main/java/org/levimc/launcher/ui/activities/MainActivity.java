@@ -1022,23 +1022,10 @@ import okhttp3.OkHttpClient;
     }
 
     private void showRandomTip() {
-        String[] tips = getResources().getStringArray(R.array.launcher_tips);
-        if (tips.length == 0 || binding.tipText == null) return;
-        binding.tipText.setText(tips[new java.util.Random().nextInt(tips.length)]);
-        android.os.Handler handler = new android.os.Handler(getMainLooper());
-        Runnable rotateTip = new Runnable() {
-            @Override
-            public void run() {
-                if (binding == null || binding.tipText == null) return;
-                binding.tipText.animate().alpha(0f).setDuration(300).withEndAction(() -> {
-                    if (binding == null || binding.tipText == null) return;
-                    binding.tipText.setText(tips[new java.util.Random().nextInt(tips.length)]);
-                    binding.tipText.animate().alpha(1f).setDuration(300).start();
-                }).start();
-                handler.postDelayed(this, 8000);
-            }
-        };
-        handler.postDelayed(rotateTip, 8000);
+        // The home hero uses a stable brand footer; random tips made the primary card feel noisy.
+        if (binding != null && binding.tipText != null) {
+            binding.tipText.setText(R.string.home_footer);
+        }
     }
 
     private void initContentManagementSection() {
@@ -1234,20 +1221,6 @@ import okhttp3.OkHttpClient;
         popup.setElevation(16f);
         popup.setOutsideTouchable(true);
 
-        // Keep the selector's chevron in sync with the popup without changing selection behavior.
-        android.widget.ImageView selectorChevron = binding.instanceChevron;
-        selectorChevron.animate().cancel();
-        selectorChevron.animate()
-                .rotation(180f)
-                .setDuration(180L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .start();
-        popup.setOnDismissListener(() -> selectorChevron.animate()
-                .rotation(0f)
-                .setDuration(160L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .start());
-
         RecyclerView recycler = popupView.findViewById(R.id.recycler_instances);
         recycler.setLayoutManager(new LinearLayoutManager(this));
 
@@ -1278,13 +1251,35 @@ import okhttp3.OkHttpClient;
         int screenW = getResources().getDisplayMetrics().widthPixels;
         int screenH = getResources().getDisplayMetrics().heightPixels;
         int anchorW = binding.selectVersionButton.getWidth();
-
-        int popupWidth = Math.min(Math.max(anchorW, (int) (300 * density)), screenW - 2 * margin);
+        int anchorH = binding.selectVersionButton.getHeight();
+        int cardW = binding.mainCard.getWidth();
+        int[] cardLeft = new int[2];
+        binding.mainCard.getLocationOnScreen(cardLeft);
+        int minPopupWidth = (int) (260 * density);
+        int cardMaxWidth = Math.max(anchorW, cardW - (int) (24 * density));
+        int popupWidth = Math.min(Math.max(anchorW, minPopupWidth),
+                Math.min(cardMaxWidth, screenW - 2 * margin));
         popupView.measure(View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int contentH = popupView.getMeasuredHeight();
-        int maxH = screenH - 2 * margin;
-        int popupHeight = Math.min(contentH, maxH);
+        int popupHeight;
+        int y;
+
+        int[] loc = new int[2];
+        binding.selectVersionButton.getLocationOnScreen(loc);
+        int x = cardLeft[0] + Math.max(0, (cardW - popupWidth) / 2);
+        x = Math.max(margin, Math.min(x, screenW - margin - popupWidth));
+
+        // Prefer a true dropdown below the selector. Only flip above it on very short screens.
+        int preferredY = loc[1] + anchorH - (int) (6 * density);
+        int availableBelow = screenH - margin - preferredY;
+        if (availableBelow >= (int) (150 * density)) {
+            popupHeight = Math.min(contentH, availableBelow);
+            y = preferredY;
+        } else {
+            popupHeight = Math.min(contentH, screenH - 2 * margin);
+            y = Math.max(margin, loc[1] - popupHeight + (int) (8 * density));
+        }
         if (contentH > popupHeight) {
             ViewGroup.LayoutParams rlp = recycler.getLayoutParams();
             if (rlp instanceof LinearLayout.LayoutParams) {
@@ -1294,20 +1289,25 @@ import okhttp3.OkHttpClient;
             }
         }
 
-        int[] loc = new int[2];
-        binding.selectVersionButton.getLocationOnScreen(loc);
-        int x = Math.max(margin, Math.min(loc[0] + anchorW - popupWidth, screenW - margin - popupWidth));
-        // Let the list grow from just below the selector; clamp upward only when screen space is tight.
-        int anchorH = binding.selectVersionButton.getHeight();
-        int preferredY = loc[1] + anchorH - (int) (8 * density);
-        int y = Math.max(margin, Math.min(preferredY, screenH - margin - popupHeight));
+        android.widget.ImageView selectorChevron = binding.instanceChevron;
+        selectorChevron.animate().cancel();
+        selectorChevron.animate()
+                .rotation(180f)
+                .setDuration(180L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+        popup.setOnDismissListener(() -> selectorChevron.animate()
+                .rotation(0f)
+                .setDuration(160L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start());
 
         // Fill the popup window exactly, so the weighted list can shrink and scroll when space is short.
         popupView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         popup.setWidth(popupWidth);
         popup.setHeight(popupHeight);
-        popup.setAnimationStyle(R.style.PopupAccountSwitch_Animation);
+        popup.setAnimationStyle(R.style.Anim_Popup);
         popup.showAtLocation(binding.getRoot(), android.view.Gravity.NO_GRAVITY, x, y);
     }
 
