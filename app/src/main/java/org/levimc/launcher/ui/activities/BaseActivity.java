@@ -366,7 +366,7 @@ public class BaseActivity extends AppCompatActivity {
         };
 
         PersonalizationManager pm = new PersonalizationManager(this);
-        int accent = pm.getAccentTextColor(); // active tab: text + glyph on the nav surface
+        int accent = pm.getOnAccentContainerColor(this); // active glyph sits on the accent container
         int inactiveColor = getResources().getColor(R.color.text_secondary, getTheme());
 
         for (int id : tabIds) {
@@ -375,6 +375,14 @@ public class BaseActivity extends AppCompatActivity {
             boolean isActive = (id == activeTabId);
             tab.setSelected(isActive);
             tab.setBackgroundResource(isActive ? R.drawable.nav_tab_active : R.drawable.nav_tab_idle);
+            if (isActive) {
+                // The accent pass ran before this background existed: repaint it, then pop it in.
+                pm.applyAccentToView(tab, this);
+                tab.setScaleX(0.8f);
+                tab.setScaleY(0.8f);
+                tab.animate().scaleX(1f).scaleY(1f).setDuration(320)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
+            }
             if (tab instanceof android.widget.ImageView) {
                 android.widget.ImageView iv = (android.widget.ImageView) tab;
                 iv.setImageTintList(android.content.res.ColorStateList.valueOf(isActive ? accent : inactiveColor));
@@ -467,14 +475,14 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     public void finish() {
         super.finish();
-        overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
+        overridePendingTransition(R.anim.hold, R.anim.fade_out);
     }
 
     @Override
     public void startActivity(Intent intent) {
         super.startActivity(intent);
         if (!shouldSuppressTransition(intent)) {
-            overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
+            overridePendingTransition(R.anim.fade_in, R.anim.hold);
         }
     }
 
@@ -482,13 +490,13 @@ public class BaseActivity extends AppCompatActivity {
     public void startActivity(Intent intent, @Nullable Bundle options) {
         super.startActivity(intent, options);
         if (!shouldSuppressTransition(intent)) {
-            overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
+            overridePendingTransition(R.anim.fade_in, R.anim.hold);
         }
     }
 
     @Override
     public void finishAfterTransition() {
         super.finishAfterTransition();
-        overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
+        overridePendingTransition(R.anim.hold, R.anim.fade_out);
     }
 }

@@ -42,4 +42,15 @@
     <color name="nav_pill_bg">#252C28</color>
     <color name="nav_indicator">#2A3C21</color>
     <color name="levi_bg">#131715</color>
+
+    <!-- Home hero card + launch button -->
+    <color name="hero_start">#2F4426</color>
+    <color name="hero_end">#1B211D</color>
+    <color name="hero_stroke">#3398C97A</color>
+    <color name="hero_glow">#5598C97A</color>
+    <color name="hero_pill">#8011200A</color>
+    <color name="launch_start">#A6D88A</color>
+    <color name="launch_end">#6FB04A</color>
+    <color name="launch_edge">#40FFFFFF</color>
+    <color name="hero_glow_end">#0098C97A</color>
 </resources>

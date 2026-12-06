@@ -499,7 +499,10 @@ import okhttp3.OkHttpClient;
                          }
                      });
                  });
-             }
+
+        org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
+        _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
+}
 
              @Override
              public int getItemCount() { return displayList.size(); }
@@ -1231,6 +1234,20 @@ import okhttp3.OkHttpClient;
         popup.setElevation(16f);
         popup.setOutsideTouchable(true);
 
+        // Keep the selector's chevron in sync with the popup without changing selection behavior.
+        android.widget.ImageView selectorChevron = binding.instanceChevron;
+        selectorChevron.animate().cancel();
+        selectorChevron.animate()
+                .rotation(180f)
+                .setDuration(180L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+        popup.setOnDismissListener(() -> selectorChevron.animate()
+                .rotation(0f)
+                .setDuration(160L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start());
+
         RecyclerView recycler = popupView.findViewById(R.id.recycler_instances);
         recycler.setLayoutManager(new LinearLayoutManager(this));
 
@@ -1254,12 +1271,44 @@ import okhttp3.OkHttpClient;
             popup.dismiss();
         });
 
-        popupView.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        // Size and place the popup so it always fits the screen: it grows out of the selector and is
+        // clamped to the window, with the instance list scrolling inside whatever height is left.
+        float density = getResources().getDisplayMetrics().density;
+        int margin = (int) (12 * density);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int anchorW = binding.selectVersionButton.getWidth();
+
+        int popupWidth = Math.min(Math.max(anchorW, (int) (300 * density)), screenW - 2 * margin);
+        popupView.measure(View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        int popupWidth = popupView.getMeasuredWidth();
-        int anchorWidth = binding.selectVersionButton.getWidth();
-        int xOffset = anchorWidth - popupWidth;
-        popup.showAsDropDown(binding.selectVersionButton, xOffset, 4);
+        int contentH = popupView.getMeasuredHeight();
+        int maxH = screenH - 2 * margin;
+        int popupHeight = Math.min(contentH, maxH);
+        if (contentH > popupHeight) {
+            ViewGroup.LayoutParams rlp = recycler.getLayoutParams();
+            if (rlp instanceof LinearLayout.LayoutParams) {
+                ((LinearLayout.LayoutParams) rlp).height = 0;
+                ((LinearLayout.LayoutParams) rlp).weight = 1f;
+                recycler.setLayoutParams(rlp);
+            }
+        }
+
+        int[] loc = new int[2];
+        binding.selectVersionButton.getLocationOnScreen(loc);
+        int x = Math.max(margin, Math.min(loc[0] + anchorW - popupWidth, screenW - margin - popupWidth));
+        // Let the list grow from just below the selector; clamp upward only when screen space is tight.
+        int anchorH = binding.selectVersionButton.getHeight();
+        int preferredY = loc[1] + anchorH - (int) (8 * density);
+        int y = Math.max(margin, Math.min(preferredY, screenH - margin - popupHeight));
+
+        // Fill the popup window exactly, so the weighted list can shrink and scroll when space is short.
+        popupView.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        popup.setWidth(popupWidth);
+        popup.setHeight(popupHeight);
+        popup.setAnimationStyle(R.style.PopupAccountSwitch_Animation);
+        popup.showAtLocation(binding.getRoot(), android.view.Gravity.NO_GRAVITY, x, y);
     }
 
     private static class InstancePopupAdapter extends RecyclerView.Adapter<InstancePopupAdapter.VH> {
@@ -1323,7 +1372,10 @@ import okhttp3.OkHttpClient;
             holder.itemView.setOnClickListener(_v -> {
                 if (listener != null) listener.onClick(v);
             });
-        }
+
+        org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
+        _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
+}
 
         private static void applyInstanceSelectionStyle(@NonNull VH holder, boolean isSelected) {
             android.content.Context context = holder.itemView.getContext();

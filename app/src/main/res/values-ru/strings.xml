@@ -823,4 +823,8 @@
     <string name="accounts_connect_another">+ Подключить ещё один</string>
     <string name="accounts_active_account">Активный аккаунт</string>
     <string name="accounts_status">Статус</string>
+
+    <string name="hero_status">Готов к игре</string>
+    <string name="hero_title">Nobiam Hub</string>
+    <string name="hero_subtitle">Твой мир. Твои моды.</string>
 </resources>

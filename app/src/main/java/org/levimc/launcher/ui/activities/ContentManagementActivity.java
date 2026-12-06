@@ -129,7 +129,10 @@ public class ContentManagementActivity extends BaseActivity {
 
     private void setCount(android.widget.TextView view, int count) {
         String text = String.valueOf(count);
+        boolean initial = view.getTag() == null;
         if (!text.contentEquals(view.getText())) view.setText(text);
+        view.setTag(Boolean.TRUE);
+        if (!initial) DynamicAnim.pop(view);
     }
 
     private void startImport() {
@@ -366,5 +369,12 @@ public class ContentManagementActivity extends BaseActivity {
         if (contentImporter != null) {
             contentImporter.shutdown();
         }
+    }
+
+    @Override
+    protected void onPostCreate(@androidx.annotation.Nullable android.os.Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        DynamicAnim.staggerIn(binding.worldsButton, binding.resourcePacksButton, binding.behaviorPacksButton,
+                binding.skinPacksButton, binding.screenshotsButton, binding.serversButton);
     }
 }

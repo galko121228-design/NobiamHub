@@ -60,7 +60,10 @@ public class QuickActionsAdapter extends RecyclerView.Adapter<QuickActionsAdapte
                 onActionClickListener.onActionClick(item.actionId);
             }
         });
-    }
+
+        org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
+        _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
+}
 
     @Override
     public int getItemCount() {

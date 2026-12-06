@@ -122,6 +122,31 @@ public final class DynamicAnim {
         }
     }
 
+    /** Cards/tiles settle upward one after another. Plays once; honours the system animation scale. */
+    public static void staggerIn(View... views) {
+        android.view.animation.Interpolator settle =
+                new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f);
+        int i = 0;
+        for (View v : views) {
+            if (v == null) continue;
+            float dy = dp(v.getContext(), 14f);
+            v.setAlpha(0f);
+            v.setTranslationY(dy);
+            v.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(35L * i++)
+                    .setDuration(380).setInterpolator(settle).start();
+        }
+    }
+
+    /** Quick "tick" on a value that just changed (counters, badges). */
+    public static void pop(View v) {
+        v.animate().cancel();
+        v.setScaleX(1.18f);
+        v.setScaleY(1.18f);
+        v.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(2.5f)).start();
+    }
+
     /**
      * Dialog enter: alpha 0->1 and scale 0.94->1.
      */

@@ -306,4 +306,10 @@ public class AccountsActivity extends BaseActivity {
             }
         });
     }
+
+    @Override
+    protected void onPostCreate(@androidx.annotation.Nullable android.os.Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        DynamicAnim.enterFromSides(findViewById(R.id.accounts_recycler_view), rightCardContainer);
+    }
 }

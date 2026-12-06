@@ -161,7 +161,7 @@ public class InstancesActivity extends BaseActivity {
             instanceSettingsLauncher.launch(intent, ActivityOptionsCompat.makeCustomAnimation(
                     this,
                     R.anim.fade_in,
-                    R.anim.fade_out
+                    R.anim.hold
             ));
         });
 

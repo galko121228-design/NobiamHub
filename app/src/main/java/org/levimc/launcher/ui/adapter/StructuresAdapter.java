@@ -45,7 +45,10 @@ public class StructuresAdapter extends RecyclerView.Adapter<StructuresAdapter.St
     public void onBindViewHolder(@NonNull StructureViewHolder holder, int position) {
         StructureInfo structure = structures.get(position);
         holder.bind(structure, listener);
-    }
+
+        org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
+        _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
+}
 
     @Override
     public int getItemCount() {
@@ -67,7 +70,7 @@ public class StructuresAdapter extends RecyclerView.Adapter<StructuresAdapter.St
         void bind(StructureInfo structure, OnStructureExportListener listener) {
             structureName.setText(structure.getName());
             structureSize.setText(structure.getFormattedSize());
-            
+
             exportButton.setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onExportStructure(structure);

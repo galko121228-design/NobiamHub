@@ -25,14 +25,14 @@
         android:visibility="gone" />
 
     <FrameLayout
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="@drawable/bg_rail_logo">
 
         <ImageView
             android:id="@+id/nav_logo"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
             android:src="@mipmap/ic_launcher_round" />
@@ -43,43 +43,50 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <ImageView
-        android:id="@+id/nav_tab_launch"
-        android:layout_width="56dp"
-        android:layout_height="34dp"
-        android:background="@drawable/nav_tab_idle"
-        android:clickable="true"
-        android:contentDescription="@string/launch"
-        android:focusable="true"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="5dp"
-        android:src="@drawable/ic_home" />
+    <LinearLayout
+        android:id="@+id/nav_capsule"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_rail_capsule"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="6dp">
 
-    <ImageView
-        android:id="@+id/nav_tab_settings"
-        android:layout_width="56dp"
-        android:layout_height="34dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/nav_tab_idle"
-        android:clickable="true"
-        android:contentDescription="@string/settings"
-        android:focusable="true"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="5dp"
-        android:src="@drawable/ic_settings" />
+        <ImageView
+            android:id="@+id/nav_tab_launch"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/nav_tab_idle"
+            android:clickable="true"
+            android:contentDescription="@string/launch"
+            android:focusable="true"
+            android:padding="11dp"
+            android:src="@drawable/ic_home" />
 
-    <ImageView
-        android:id="@+id/nav_tab_about"
-        android:layout_width="56dp"
-        android:layout_height="34dp"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/nav_tab_idle"
-        android:clickable="true"
-        android:contentDescription="@string/nav_about"
-        android:focusable="true"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="5dp"
-        android:src="@drawable/ic_about" />
+        <ImageView
+            android:id="@+id/nav_tab_settings"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/nav_tab_idle"
+            android:clickable="true"
+            android:contentDescription="@string/settings"
+            android:focusable="true"
+            android:padding="11dp"
+            android:src="@drawable/ic_settings" />
+
+        <ImageView
+            android:id="@+id/nav_tab_about"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/nav_tab_idle"
+            android:clickable="true"
+            android:contentDescription="@string/nav_about"
+            android:focusable="true"
+            android:padding="11dp"
+            android:src="@drawable/ic_about" />
+    </LinearLayout>
 
     <View
         android:layout_width="0dp"
@@ -90,8 +97,8 @@
     <Button
         android:id="@+id/nav_sign_in_button"
         style="@style/Widget.MaterialComponents.Button"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:contentDescription="@string/sign_in"
         android:insetTop="0dp"
         android:insetBottom="0dp"
@@ -99,7 +106,7 @@
         android:minHeight="0dp"
         android:padding="0dp"
         android:backgroundTint="@color/primary"
-        app:cornerRadius="22dp"
+        app:cornerRadius="24dp"
         app:icon="@drawable/ic_person"
         app:iconGravity="textStart"
         app:iconPadding="0dp"
@@ -109,8 +116,10 @@
 
     <FrameLayout
         android:id="@+id/nav_account_avatar_container"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/bg_nav_avatar_ring"
+        android:padding="2dp"
         android:visibility="gone">
 
         <com.microsoft.xbox.idp.toolkit.CircleImageView

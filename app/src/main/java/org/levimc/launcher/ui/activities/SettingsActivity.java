@@ -280,6 +280,11 @@ public class SettingsActivity extends BaseActivity {
 
         toggle.setOnClickListener(v -> {
             moreExpanded = !moreExpanded;
+            View panel = findViewById(R.id.section_personalize);
+            if (panel instanceof ViewGroup) {
+                android.transition.TransitionManager.beginDelayedTransition((ViewGroup) panel,
+                        new android.transition.AutoTransition().setDuration(220));
+            }
             moreColorsContainer.setVisibility(moreExpanded ? View.VISIBLE : View.GONE);
             if (chevron != null) chevron.animate().rotation(moreExpanded ? 180f : 0f).setDuration(180).start();
         });
@@ -419,5 +424,11 @@ public class SettingsActivity extends BaseActivity {
     private void setupNavBar() {
         setActiveNavTab(R.id.nav_tab_settings);
         findViewById(R.id.nav_tab_settings).setOnClickListener(v -> {});
+    }
+
+    @Override
+    protected void onPostCreate(@androidx.annotation.Nullable android.os.Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        DynamicAnim.staggerIn(findViewById(R.id.section_basic), findViewById(R.id.section_personalize));
     }
 }

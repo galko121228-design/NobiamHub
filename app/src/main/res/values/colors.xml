@@ -47,4 +47,15 @@
     <!-- In-game overlay (mod menu, notifications) is dark in every app theme, so its accent is
          the on-dark moss and is deliberately NOT overridden in values-night. -->
     <color name="overlay_accent">#98C97A</color>
+
+    <!-- Home hero card + launch button -->
+    <color name="hero_start">#E4F1D8</color>
+    <color name="hero_end">#F8FAF5</color>
+    <color name="hero_stroke">#33699F4A</color>
+    <color name="hero_glow">#667DB85A</color>
+    <color name="hero_pill">#CCFFFFFF</color>
+    <color name="launch_start">#8CC866</color>
+    <color name="launch_end">#5FA03E</color>
+    <color name="launch_edge">#55FFFFFF</color>
+    <color name="hero_glow_end">#007DB85A</color>
 </resources>

@@ -854,4 +854,8 @@ Migration must complete before Nobiam can continue.</string>
     <string name="accounts_connect_another">+ Connect another</string>
     <string name="accounts_active_account">Active account</string>
     <string name="accounts_status">Status</string>
+
+    <string name="hero_status">Ready to play</string>
+    <string name="hero_title">Nobiam Hub</string>
+    <string name="hero_subtitle">Your world. Your mods.</string>
 </resources>

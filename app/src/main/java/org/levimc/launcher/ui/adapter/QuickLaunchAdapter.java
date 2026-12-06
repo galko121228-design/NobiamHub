@@ -70,7 +70,10 @@ public class QuickLaunchAdapter extends RecyclerView.Adapter<QuickLaunchAdapter.
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         QuickLaunchItem item = items.get(position);
         holder.bind(item);
-    }
+
+        org.levimc.launcher.util.PersonalizationManager _pm = new org.levimc.launcher.util.PersonalizationManager(holder.itemView.getContext());
+        _pm.applyAccentToView(holder.itemView, holder.itemView.getContext());
+}
 
     @Override
     public int getItemCount() {
@@ -90,7 +93,7 @@ public class QuickLaunchAdapter extends RecyclerView.Adapter<QuickLaunchAdapter.
         void bind(QuickLaunchItem item) {
             titleText.setText(item.title);
             descriptionText.setText(item.description);
-            
+
             itemView.setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onActionClick(item.actionType);
