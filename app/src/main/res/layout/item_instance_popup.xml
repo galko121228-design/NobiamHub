@@ -15,8 +15,8 @@
 
     <ImageView
         android:id="@+id/instance_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
         android:src="@drawable/ic_minecraft_cube"
         android:scaleType="centerCrop" />
 

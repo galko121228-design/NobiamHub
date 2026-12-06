@@ -18,7 +18,7 @@
         android:paddingTop="16dp"
         android:paddingBottom="16dp">
 
-        <!-- Hero: edition tag + wordmark, the instance tile, one big Launch. -->
+        <!-- Hero: compact brand header, one connected instance/launch control, status and footer. -->
         <FrameLayout
             android:id="@+id/main_card"
             android:clipToOutline="true"
@@ -27,22 +27,21 @@
             android:layout_weight="0.9"
             android:background="@drawable/bg_hero_card">
 
-            <!-- Soft glow + brand watermark -->
             <View
-                android:layout_width="150dp"
-                android:layout_height="150dp"
+                android:layout_width="190dp"
+                android:layout_height="190dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="-42dp"
-                android:layout_marginEnd="-42dp"
+                android:layout_marginTop="-50dp"
+                android:layout_marginEnd="-50dp"
                 android:background="@drawable/bg_hero_glow" />
 
             <ImageView
-                android:layout_width="76dp"
-                android:layout_height="76dp"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="14dp"
-                android:layout_marginEnd="14dp"
-                android:alpha="0.12"
+                android:layout_marginTop="18dp"
+                android:layout_marginEnd="18dp"
+                android:alpha="0.14"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_hero_cube"
                 app:tint="@color/accent_text" />
@@ -51,27 +50,27 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="20dp">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="26dp"
+                    android:layout_height="28dp"
                     android:background="@drawable/bg_hero_pill"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="11dp">
+                    android:paddingHorizontal="12dp">
 
                     <View
-                        android:layout_width="7dp"
-                        android:layout_height="7dp"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
                         android:background="@drawable/bg_dot_accent" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="9dp"
                         android:fontFamily="@font/misans"
-                        android:letterSpacing="0.1"
+                        android:letterSpacing="0.07"
                         android:text="@string/hero_status"
                         android:textAllCaps="true"
                         android:textColor="@color/on_primary_container"
@@ -83,34 +82,35 @@
                     android:id="@+id/minecraft_title_text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="9dp"
+                    android:layout_marginTop="10dp"
+                    android:autoSizeMaxTextSize="36sp"
+                    android:autoSizeMinTextSize="26sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
                     android:fontFamily="@font/misans"
                     android:letterSpacing="-0.025"
                     android:maxLines="1"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="25sp"
-                    android:autoSizeMaxTextSize="32sp"
-                    android:autoSizeStepGranularity="1sp"
                     android:text="@string/hero_title"
                     android:textColor="@color/on_surface"
-                    android:textSize="32sp"
+                    android:textSize="36sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:fontFamily="@font/misans"
                     android:text="@string/hero_subtitle"
                     android:textColor="@color/accent_text"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <!-- One compact launch group: a wide instance selector and a matching launch tile. -->
+                <!-- The selector and Launch are one horizontal control group. -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
-                    android:layout_marginTop="18dp"
+                    android:layout_height="76dp"
+                    android:layout_marginTop="26dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -118,18 +118,18 @@
                         android:id="@+id/select_version_button"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="1"
+                        android:layout_weight="1.22"
                         android:background="@drawable/bg_selector_raised"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingStart="9dp"
-                        android:paddingEnd="7dp">
+                        android:paddingStart="10dp"
+                        android:paddingEnd="8dp">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
                             android:importantForAccessibility="no"
                             android:scaleType="fitCenter"
                             android:src="@drawable/ic_minecraft_cube" />
@@ -137,20 +137,20 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="9dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:autoSizeTextType="uniform"
-                                android:autoSizeMinTextSize="9sp"
-                                android:autoSizeMaxTextSize="10sp"
+                                android:autoSizeMaxTextSize="11sp"
+                                android:autoSizeMinTextSize="8sp"
                                 android:autoSizeStepGranularity="0.5sp"
+                                android:autoSizeTextType="uniform"
+                                android:ellipsize="end"
                                 android:fontFamily="@font/misans"
                                 android:maxLines="1"
-                                android:ellipsize="end"
                                 android:text="@string/current_instance"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="10sp" />
@@ -160,15 +160,15 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                android:autoSizeTextType="uniform"
-                                android:autoSizeMinTextSize="12sp"
-                                android:autoSizeMaxTextSize="14sp"
+                                android:autoSizeMaxTextSize="16sp"
+                                android:autoSizeMinTextSize="11sp"
                                 android:autoSizeStepGranularity="0.5sp"
+                                android:autoSizeTextType="uniform"
                                 android:ellipsize="end"
                                 android:fontFamily="@font/misans"
                                 android:maxLines="1"
                                 android:textColor="@color/on_surface"
-                                android:textSize="14sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -184,9 +184,10 @@
                     </LinearLayout>
 
                     <FrameLayout
-                        android:layout_width="104dp"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginStart="8dp">
+                        android:layout_marginStart="9dp"
+                        android:layout_weight="0.9">
 
                         <Button
                             android:id="@+id/launch_button"
@@ -198,35 +199,63 @@
                             android:gravity="center"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
-                            android:letterSpacing="0.01"
+                            android:letterSpacing="0"
                             android:minWidth="0dp"
                             android:minHeight="0dp"
-                            android:paddingStart="6dp"
-                            android:paddingEnd="6dp"
+                            android:paddingStart="5dp"
+                            android:paddingEnd="5dp"
                             android:text="@string/launch"
                             android:textAllCaps="false"
                             android:textColor="@color/on_primary"
-                            android:textSize="12sp"
+                            android:textSize="14sp"
                             android:textStyle="bold"
                             app:backgroundTint="@null"
                             app:icon="@drawable/ic_nav_launch"
                             app:iconGravity="textStart"
-                            app:iconPadding="5dp"
-                            app:iconSize="18dp"
+                            app:iconPadding="7dp"
+                            app:iconSize="23dp"
                             app:iconTint="@color/on_primary" />
 
                         <ProgressBar
                             android:id="@+id/progress_loader"
                             style="?android:attr/progressBarStyleSmall"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
                             android:layout_gravity="center"
                             android:indeterminateTint="@color/on_primary"
                             android:visibility="gone" />
                     </FrameLayout>
                 </LinearLayout>
 
-                <!-- Keep the single-line footer anchored to the bottom of the hero card. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:background="@drawable/bg_dot_accent" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/hero_instance_ready"
+                        android:textColor="@color/on_surface_variant"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="24dp"
+                    android:background="@color/divider" />
+
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
@@ -235,13 +264,12 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_hero_info"
                         app:tint="@color/text_secondary" />
@@ -250,13 +278,13 @@
                         android:id="@+id/tip_text"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:fontFamily="@font/misans"
                         android:maxLines="1"
                         android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>
