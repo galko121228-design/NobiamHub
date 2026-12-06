@@ -442,11 +442,12 @@ public class BaseActivity extends AppCompatActivity {
             }
         }
 
+        final ArgbEvaluator argbEval = new ArgbEvaluator();
         final PillMotion.Tick tick = progress -> {
             float k = PillMotion.smooth(progress);
             for (int i = 0; i < count; i++) {
                 if (icons[i] == null || fromColor[i] == toColor[i]) continue;
-                int c = (Integer) ArgbEvaluator.getInstance().evaluate(k, fromColor[i], toColor[i]);
+                int c = (Integer) argbEval.evaluate(k, fromColor[i], toColor[i]);
                 icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(c));
             }
         };
