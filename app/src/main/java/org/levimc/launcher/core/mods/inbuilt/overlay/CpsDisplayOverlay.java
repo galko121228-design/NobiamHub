@@ -17,6 +17,7 @@ import android.widget.TextView;
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager;
 import org.levimc.launcher.core.mods.inbuilt.model.ModIds;
+import org.levimc.launcher.preloader.PreloaderInput;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -46,6 +47,11 @@ public class CpsDisplayOverlay {
 
     private int lastButtonState = 0;
 
+    // true once the native LocalPlayer::swing hook is installed: every swing
+    // (air, block, entity) is then counted from the game itself.
+    private boolean nativeAttackHookAvailable = false;
+    private boolean nativeCallbackRegistered = false;
+
     private final Runnable updateRunnable = new Runnable() {
         @Override
         public void run() {
@@ -66,8 +72,26 @@ public class CpsDisplayOverlay {
         }
     }
 
+    /** Checked lazily: the native hooks may be installed after this overlay is created. */
+    private boolean refreshNativeHook() {
+        if (!nativeAttackHookAvailable && PreloaderInput.isAttackHookAvailable()) {
+            nativeAttackHookAvailable = true;
+        }
+        if (nativeAttackHookAvailable && !nativeCallbackRegistered) {
+            PreloaderInput.registerAttackCallback(this::onNativeAttack);
+            nativeCallbackRegistered = true;
+        }
+        return nativeAttackHookAvailable;
+    }
+
+    public void onNativeAttack() {
+        if (!isShowing) return;
+        registerClick();
+    }
+
     public boolean handleTouchEvent(MotionEvent event) {
         if (!isShowing) return false;
+        if (refreshNativeHook()) return false;
         
         int action = event.getActionMasked();
         int buttonState = event.getButtonState();
@@ -84,6 +108,7 @@ public class CpsDisplayOverlay {
 
     public boolean handleMouseEvent(MotionEvent event) {
         if (!isShowing) return false;
+        boolean nativeCounts = refreshNativeHook();
         
         int action = event.getActionMasked();
         
@@ -91,11 +116,11 @@ public class CpsDisplayOverlay {
             int buttonState = event.getButtonState();
             if ((buttonState & MotionEvent.BUTTON_PRIMARY) != 0 && 
                 (lastButtonState & MotionEvent.BUTTON_PRIMARY) == 0) {
-                registerClick();
+                if (!nativeCounts) registerClick();
             }
             if ((buttonState & MotionEvent.BUTTON_SECONDARY) != 0 && 
                 (lastButtonState & MotionEvent.BUTTON_SECONDARY) == 0) {
-                registerClick();
+                if (!nativeCounts) registerClick();
             }
             lastButtonState = buttonState;
             return true;
@@ -108,7 +133,7 @@ public class CpsDisplayOverlay {
             int buttonState = event.getButtonState();
             if ((buttonState & MotionEvent.BUTTON_PRIMARY) != 0 && 
                 (lastButtonState & MotionEvent.BUTTON_PRIMARY) == 0) {
-                registerClick();
+                if (!nativeCounts) registerClick();
                 lastButtonState = buttonState;
                 return true;
             }
@@ -136,6 +161,7 @@ public class CpsDisplayOverlay {
 
     public void show(int startX, int startY) {
         if (isShowing) return;
+        refreshNativeHook();
         if (pendingShowRunnable != null) {
             handler.removeCallbacks(pendingShowRunnable);
         }
@@ -402,6 +428,10 @@ public class CpsDisplayOverlay {
         } catch (Exception ignored) {}
         overlayView = null;
         statsText = null;
+        if (nativeCallbackRegistered) {
+            PreloaderInput.unregisterAttackCallback();
+            nativeCallbackRegistered = false;
+        }
         synchronized (clickTimes) {
             clickTimes.clear();
         }

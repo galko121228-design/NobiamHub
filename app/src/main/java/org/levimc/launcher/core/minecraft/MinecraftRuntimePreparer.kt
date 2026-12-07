@@ -10,6 +10,7 @@ import org.levimc.launcher.core.mods.ModNativeLoader
 import org.levimc.launcher.core.versions.GameVersion
 import org.levimc.launcher.preloader.PreloaderInput
 import org.levimc.launcher.preloader.PreloaderSignatureRulesManager
+import org.levimc.launcher.settings.FeatureSettings
 import org.levimc.launcher.util.LauncherStorage
 import java.io.File
 
@@ -54,6 +55,14 @@ object MinecraftRuntimePreparer {
         listener.onProgress(26, "Preparing launch")
         prepareMinecraftIntent(context, launchIntent, gameManager, version)
         trace.mark("Launch intent prepared")
+
+        if (FeatureSettings.getInstance().isGameLanguageRussianEnabled) {
+            GameLanguage.applyRussian(launchIntent)
+            trace.mark("Game language set", GameLanguage.RUSSIAN)
+        }
+
+        GameFramerate.syncWithMod(context.applicationContext, launchIntent)
+        trace.mark("Frame rate options synced")
 
         listener.onProgress(34, "Checking mods")
         val modManager = ModManager.getInstance()

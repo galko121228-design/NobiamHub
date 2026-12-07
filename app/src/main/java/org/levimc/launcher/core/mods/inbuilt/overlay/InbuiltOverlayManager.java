@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.view.MotionEvent;
 
 import org.levimc.launcher.core.mods.inbuilt.ExternalModBridge;
+import org.levimc.launcher.core.mods.inbuilt.FpsUnlock;
 import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager;
 import org.levimc.launcher.core.mods.inbuilt.model.ModIds;
 
@@ -29,6 +30,7 @@ public class InbuiltOverlayManager {
     private SnaplookOverlay snaplookOverlay;
     private FpsDisplayOverlay fpsDisplayOverlay;
     private CpsDisplayOverlay cpsDisplayOverlay;
+    private NetStatsOverlay netStatsOverlay;
     private ModMenuButton modMenuButton;
     private HudOverlay hudOverlay;
     private BaseOverlayButton selectedHudEditorOverlay;
@@ -67,6 +69,8 @@ public class InbuiltOverlayManager {
         modActiveStates.put(ModIds.ZOOM, false);
         modActiveStates.put(ModIds.FPS_DISPLAY, false);
         modActiveStates.put(ModIds.CPS_DISPLAY, false);
+        modActiveStates.put(ModIds.NET_STATS, false);
+        modActiveStates.put(ModIds.FPS_UNLOCK, false);
         modActiveStates.put(ModIds.SNAPLOOK, false);
         modActiveStates.put(ModIds.VIRTUAL_CURSOR, false);
 
@@ -98,6 +102,8 @@ public class InbuiltOverlayManager {
         restorePersistedInbuiltModState(manager, ModIds.ZOOM);
         restorePersistedInbuiltModState(manager, ModIds.FPS_DISPLAY);
         restorePersistedInbuiltModState(manager, ModIds.CPS_DISPLAY);
+        restorePersistedInbuiltModState(manager, ModIds.NET_STATS);
+        restorePersistedInbuiltModState(manager, ModIds.FPS_UNLOCK);
         restorePersistedInbuiltModState(manager, ModIds.SNAPLOOK);
         restorePersistedInbuiltModState(manager, ModIds.VIRTUAL_CURSOR);
 
@@ -188,6 +194,15 @@ public class InbuiltOverlayManager {
                     cpsDisplayOverlay.show(savedX, savedY);
                 }
                 break;
+            case ModIds.NET_STATS:
+                if (netStatsOverlay == null) {
+                    netStatsOverlay = new NetStatsOverlay(activity);
+                    netStatsOverlay.show(savedX, savedY);
+                }
+                break;
+            case ModIds.FPS_UNLOCK:
+                FpsUnlock.enable(activity);
+                break;
             case ModIds.SNAPLOOK:
                 if (snaplookOverlay == null) {
                     snaplookOverlay = new SnaplookOverlay(activity);
@@ -239,6 +254,19 @@ public class InbuiltOverlayManager {
                 cpsDisplayOverlay.hide();
                 cpsDisplayOverlay = null;
             }
+            return;
+        }
+
+        if (modId.equals(ModIds.NET_STATS)) {
+            if (netStatsOverlay != null) {
+                netStatsOverlay.hide();
+                netStatsOverlay = null;
+            }
+            return;
+        }
+
+        if (modId.equals(ModIds.FPS_UNLOCK)) {
+            FpsUnlock.disable(activity);
             return;
         }
 
@@ -388,6 +416,10 @@ public class InbuiltOverlayManager {
             cpsDisplayOverlay.hide();
             cpsDisplayOverlay = null;
         }
+        if (netStatsOverlay != null) {
+            netStatsOverlay.hide();
+            netStatsOverlay = null;
+        }
         if (snaplookOverlay != null) {
             snaplookOverlay.hide();
             snaplookOverlay = null;
@@ -483,6 +515,9 @@ public class InbuiltOverlayManager {
         if (modId.equals(ModIds.CPS_DISPLAY) && cpsDisplayOverlay != null) {
             cpsDisplayOverlay.applyConfigurationChanges();
         }
+        if (modId.equals(ModIds.NET_STATS) && netStatsOverlay != null) {
+            netStatsOverlay.applyConfigurationChanges();
+        }
     }
 
     public void setHudEditorMode(boolean active) {
@@ -495,6 +530,9 @@ public class InbuiltOverlayManager {
         }
         if (cpsDisplayOverlay != null) {
             cpsDisplayOverlay.setHudEditorMode(active);
+        }
+        if (netStatsOverlay != null) {
+            netStatsOverlay.setHudEditorMode(active);
         }
         if (hudOverlay != null) {
             hudOverlay.setHudEditorMode(active);
@@ -581,6 +619,8 @@ public class InbuiltOverlayManager {
                 fpsDisplayOverlay.applyConfigurationChanges();
             } else if (selectedDisplayModId.equals(ModIds.CPS_DISPLAY) && cpsDisplayOverlay != null) {
                 cpsDisplayOverlay.applyConfigurationChanges();
+            } else if (selectedDisplayModId.equals(ModIds.NET_STATS) && netStatsOverlay != null) {
+                netStatsOverlay.applyConfigurationChanges();
             }
         }
     }
@@ -621,6 +661,10 @@ public class InbuiltOverlayManager {
         if (cpsDisplayOverlay != null) {
             manager.setOverlayPosition(ModIds.CPS_DISPLAY, centerX, centerY);
             cpsDisplayOverlay.updatePosition(centerX, centerY);
+        }
+        if (netStatsOverlay != null) {
+            manager.setOverlayPosition(ModIds.NET_STATS, centerX, centerY);
+            netStatsOverlay.updatePosition(centerX, centerY);
         }
         
         org.levimc.launcher.core.mods.inbuilt.ExternalModBridge.DrawCommand[] cmds = org.levimc.launcher.core.mods.inbuilt.ExternalModBridge.getDrawCommands();
@@ -699,6 +743,12 @@ public class InbuiltOverlayManager {
                 boolean showEverywhere = manager.isOverlayShowEverywhere(ModIds.CPS_DISPLAY);
                 int vis = (inbuiltVisible || showEverywhere) ? android.view.View.VISIBLE : android.view.View.GONE;
                 cpsDisplayOverlay.setVisibility(vis);
+            }
+
+            if (netStatsOverlay != null) {
+                boolean showEverywhere = manager.isOverlayShowEverywhere(ModIds.NET_STATS);
+                int vis = (inbuiltVisible || showEverywhere) ? android.view.View.VISIBLE : android.view.View.GONE;
+                netStatsOverlay.setVisibility(vis);
             }
 
 

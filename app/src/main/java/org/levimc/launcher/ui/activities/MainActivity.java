@@ -1151,9 +1151,83 @@ import okhttp3.OkHttpClient;
                         .show();
                 return;
             }
+            if (accountNeedsRefresh(active)) {
+                trace.mark("Refreshing launcher-managed login");
+                refreshAccountThenLaunch(active, version, trace);
+                return;
+            }
         }
 
+        startMinecraft(version, trace);
+    }
 
+    /** Tokens the game reads from the launcher's XAL folder go stale within hours; refresh them before launching. */
+    private static final long ACCOUNT_REFRESH_INTERVAL_MS = 3L * 60L * 60L * 1000L;
+
+    private boolean accountNeedsRefresh(MsftAccountStore.MsftAccount account) {
+        if (account == null || TextUtils.isEmpty(account.msUserId)) return false;
+        long age = System.currentTimeMillis() - account.lastUpdated;
+        if (account.lastUpdated <= 0L || age < 0L || age > ACCOUNT_REFRESH_INTERVAL_MS) return true;
+        return !org.levimc.launcher.core.auth.storage.MsaTokenStore.isAccessTokenValid(this, account.msUserId);
+    }
+
+    private void refreshAccountThenLaunch(MsftAccountStore.MsftAccount account, GameVersion version, LaunchTrace trace) {
+        accountLoadingDialog = DialogUtils.ensure(this, accountLoadingDialog);
+        DialogUtils.showWithMessage(accountLoadingDialog, getString(R.string.ms_login_auth_xbox_device));
+
+        accountExecutor.execute(() -> {
+            OkHttpClient client = new OkHttpClient();
+            try {
+                MsftAuthManager.XboxAuthResult xbox = MsftAuthManager.refreshAndAuth(client, account, MainActivity.this);
+
+                String minecraftUsername = null;
+                String xuid = null;
+                try {
+                    android.util.Pair<String, String> nameAndXuid = MsftAuthManager.fetchMinecraftIdentity(client, xbox.xstsToken());
+                    if (nameAndXuid != null) {
+                        minecraftUsername = nameAndXuid.first;
+                        xuid = nameAndXuid.second;
+                    }
+                } catch (Exception identityError) {
+                    // The XAL files are already fresh; keep the name we already know.
+                    trace.warning("Minecraft identity lookup failed", identityError.getMessage());
+                }
+                MsftAccountStore.addOrUpdate(MainActivity.this, account.msUserId, account.refreshToken,
+                        xbox.gamertag(), minecraftUsername, xuid, xbox.avatarUrl());
+                MsftAccountStore.setActive(MainActivity.this, account.id);
+
+                runOnUiThread(() -> {
+                    DialogUtils.dismissQuietly(accountLoadingDialog);
+                    refreshAccountHeaderUI();
+                    trace.mark("Launcher-managed login refreshed");
+                    startMinecraft(version, trace);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    DialogUtils.dismissQuietly(accountLoadingDialog);
+                    trace.warning("Launcher-managed login refresh failed", e.getMessage());
+                    showAccountRefreshFailedDialog(e, version, trace);
+                });
+            }
+        });
+    }
+
+    private void showAccountRefreshFailedDialog(Exception error, GameVersion version, LaunchTrace trace) {
+        binding.launchButton.setEnabled(true);
+        String detail = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
+        new CustomAlertDialog(this)
+                .setTitleText(getString(R.string.dialog_title_login_refresh_failed))
+                .setMessage(getString(R.string.dialog_message_login_refresh_failed, detail))
+                .setPositiveButton(getString(R.string.go_to_accounts), v ->
+                        startActivity(new Intent(this, AccountsActivity.class)))
+                .setNegativeButton(getString(R.string.launch_anyway), v -> {
+                    binding.launchButton.setEnabled(false);
+                    startMinecraft(version, trace);
+                })
+                .show();
+    }
+
+    private void startMinecraft(GameVersion version, LaunchTrace trace) {
         trace.mark("Launch validation completed", version.directoryName + " " + version.versionCode);
         try {
             Intent launchIntent = createMinecraftLaunchIntent();

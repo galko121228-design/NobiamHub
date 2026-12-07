@@ -157,6 +157,10 @@ public class SettingsActivity extends BaseActivity {
         SwitchMaterial switchManagedLogin = findViewById(R.id.switch_managed_login);
         switchManagedLogin.setChecked(fs.isLauncherManagedMcLoginEnabled());
         switchManagedLogin.setOnCheckedChangeListener((btn, checked) -> fs.setLauncherManagedMcLoginEnabled(checked));
+
+        SwitchMaterial switchGameLanguage = findViewById(R.id.switch_game_language_ru);
+        switchGameLanguage.setChecked(fs.isGameLanguageRussianEnabled());
+        switchGameLanguage.setOnCheckedChangeListener((btn, checked) -> fs.setGameLanguageRussianEnabled(checked));
     }
 
     private void setupPersonalizeSection() {
@@ -487,6 +491,14 @@ public class SettingsActivity extends BaseActivity {
             switchManagedLogin.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFAAAAAA}));
             int trackChecked = Color.argb(100, Color.red(accent), Color.green(accent), Color.blue(accent));
             switchManagedLogin.setTrackTintList(new ColorStateList(states, new int[]{trackChecked, 0xFF555555}));
+        }
+
+        SwitchMaterial switchGameLanguage = findViewById(R.id.switch_game_language_ru);
+        if (switchGameLanguage != null && accent != 0) {
+            int[][] states = {{android.R.attr.state_checked}, {}};
+            switchGameLanguage.setThumbTintList(new ColorStateList(states, new int[]{accent, 0xFFAAAAAA}));
+            int trackChecked = Color.argb(100, Color.red(accent), Color.green(accent), Color.blue(accent));
+            switchGameLanguage.setTrackTintList(new ColorStateList(states, new int[]{trackChecked, 0xFF555555}));
         }
 
         SwitchMaterial switchCrashUpload = findViewById(R.id.switch_crash_upload);

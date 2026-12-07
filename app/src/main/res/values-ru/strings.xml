@@ -469,6 +469,10 @@
     <string name="zoom_keybind_tap_to_change">Нажмите, чтобы изменить</string>
     <string name="inbuilt_mod_fps_display">Отображение FPS</string>
     <string name="inbuilt_mod_fps_display_desc">Показывает текущую частоту кадров в секунду</string>
+    <string name="inbuilt_mod_net_stats">Пинг и потери пакетов</string>
+    <string name="inbuilt_mod_net_stats_desc">Живой пинг, потери пакетов и состояние соединения на серверах (зелёный / жёлтый / красный)</string>
+    <string name="inbuilt_mod_fps_unlock">Разблокировка FPS</string>
+    <string name="inbuilt_mod_fps_unlock_desc">Снимает ограничения частоты кадров: вертикальную синхронизацию, лимит FPS игры и режим экрана 60 Гц</string>
     <string name="inbuilt_mod_cps_display">Отображение CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Показывает количество кликов в секунду</string>
     <string name="inbuilt_mod_snaplook">Быстрый взгляд назад</string>
@@ -769,6 +773,16 @@
     <string name="mod_overlay_fps_unknown">FPS: --</string>
     <string name="mod_overlay_fps_value">FPS: %1$d</string>
     <string name="mod_overlay_cps_value">CPS: %1$d</string>
+    <string name="mod_overlay_net_idle">Пинг: --</string>
+    <string name="mod_overlay_net_ping_unknown">-- мс</string>
+    <string name="mod_overlay_net_ping_value">%1$d мс</string>
+    <string name="mod_overlay_net_loss_unknown">--%</string>
+    <string name="mod_overlay_net_loss_value">%1$.1f%%</string>
+    <string name="mod_overlay_net_loss_down">↓%1$.1f%%</string>
+    <string name="mod_overlay_net_loss_up">↑%1$.1f%%</string>
+    <string name="mod_overlay_net_stalled">Нет данных %1$.1f с</string>
+    <string name="mod_overlay_net_lost">Связь потеряна (%1$.0f с)</string>
+    <string name="mod_config_net_stats_detailed">Показывать входящие и исходящие потери отдельно</string>
     <string name="mod_config_overlay_button_size_dp">Размер кнопки оверлея (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Непрозрачность оверлея (%)</string>
     <string name="mod_config_cursor_sensitivity_percent" formatted="false">Чувствительность курсора (%)</string>
@@ -855,4 +869,18 @@
     <string name="ql_cat_store">Маркетплейс</string>
     <string name="ql_cat_multiplayer">Мультиплеер</string>
     <string name="ql_cat_advanced">Продвинутое</string>
+
+    <!-- Launcher-managed login refresh + game language -->
+    <string name="dialog_title_login_refresh_failed">Не удалось обновить вход</string>
+    <string name="dialog_message_login_refresh_failed">Не удалось обновить аккаунт Microsoft: %1$s\n\nОткройте «Аккаунты», чтобы войти заново, или запустите игру и войдите уже внутри Minecraft.</string>
+    <string name="launch_anyway">Всё равно запустить</string>
+    <string name="settings_game_language_ru">Minecraft на русском</string>
+    <string name="settings_game_language_ru_desc">Ставить русский язык игры при каждом запуске</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_account">Аккаунт</string>
+    <string name="sort_version_oldest">Версия (старые)</string>
+    <string name="sort_name_az">Название (А–Я)</string>
+    <string name="sort_installed_first">Сначала установленные</string>
+    <string name="instances_empty_title">Инстансы не найдены</string>
+    <string name="instances_empty_hint">Импортируйте APK или восстановите резервную копию.</string>
 </resources>

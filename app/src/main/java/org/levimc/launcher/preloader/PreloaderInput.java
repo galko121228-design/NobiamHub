@@ -14,6 +14,11 @@ public class PreloaderInput {
     public static native boolean nativeIsShowingMenu();
     public static native boolean nativeShouldForceGlobalModMenu();
     public static native void nativeConfigureSignatureRules(String rulesPath, String minecraftVersion);
+    public static native boolean nativeIsAttackHookAvailable();
+    public static native void nativeRegisterAttackCallback();
+    public static native void nativeUnregisterAttackCallback();
+
+    private static volatile Runnable attackCallback = null;
 
     public static void configureSignatureRules(File rulesFile, String minecraftVersion) {
         try {
@@ -105,5 +110,36 @@ public class PreloaderInput {
         } catch (UnsatisfiedLinkError e) {
         }
     }
-}
 
+    public static boolean isAttackHookAvailable() {
+        try {
+            return nativeIsAttackHookAvailable();
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    public static void registerAttackCallback(Runnable callback) {
+        attackCallback = callback;
+        try {
+            nativeRegisterAttackCallback();
+        } catch (UnsatisfiedLinkError e) {
+        }
+    }
+
+    public static void unregisterAttackCallback() {
+        attackCallback = null;
+        try {
+            nativeUnregisterAttackCallback();
+        } catch (UnsatisfiedLinkError e) {
+        }
+    }
+
+    /** Called from native code (LocalPlayer::swing hook). */
+    public static void onNativeAttack() {
+        Runnable cb = attackCallback;
+        if (cb != null) {
+            cb.run();
+        }
+    }
+}

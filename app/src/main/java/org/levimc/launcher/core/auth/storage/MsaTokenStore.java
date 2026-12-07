@@ -30,7 +30,12 @@ public class MsaTokenStore implements XalJsonExportable {
     public static void save(Context ctx, OAuth20Token token) {
         JsonObject root = new JsonObject();
         root.addProperty("user_id", token.getUserId());
-        root.addProperty("refresh_token", token.getRefreshToken());
+        String refreshToken = token.getRefreshToken();
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            // Never overwrite a working refresh token with an empty one.
+            refreshToken = findRefreshToken(ctx, token.getUserId());
+        }
+        root.addProperty("refresh_token", refreshToken != null ? refreshToken : "");
         String foci = token.getFoci();
         root.addProperty("foci", foci != null ? foci : "");
 

@@ -194,9 +194,12 @@ public class BrowserLaunchActivity extends Activity {
 
         if (!checkNativeCodeLoaded()) {
             mLogger.Warning("Native code not loaded, restarting main app...");
-            startActivity(getApplicationContext()
+            Intent launchIntent = getApplicationContext()
                     .getPackageManager()
-                    .getLaunchIntentForPackage(getPackageName()));
+                    .getLaunchIntentForPackage(getPackageName());
+            if (launchIntent != null) {
+                startActivity(launchIntent);
+            }
             finish();
             return;
         }
@@ -317,7 +320,14 @@ public class BrowserLaunchActivity extends Activity {
         CustomTabsIntent tabs = builder.build();
         tabs.intent.setPackage(pkg);
         tabs.intent.setData(Uri.parse(startUrl));
-        startActivity(tabs.intent);
+        try {
+            startActivity(tabs.intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            mLogger.Error("Browser not available, falling back to the in-app web view: " + e);
+            mCustomTabsInProgress = false;
+            mSharedBrowserUsed = false;
+            startWebView(startUrl, endUrl, showType, new String[0], new String[0]);
+        }
     }
 
     private void startWebView(String start, String end, ShowUrlType type, String[] keys, String[] values) {
@@ -343,16 +353,22 @@ public class BrowserLaunchActivity extends Activity {
             return;
         }
 
-        switch (result) {
-            case SUCCESS:
-                urlOperationSucceeded(opId, finalUrl, mSharedBrowserUsed, mBrowserInfo);
-                break;
-            case CANCEL:
-                urlOperationCanceled(opId, mSharedBrowserUsed, mBrowserInfo);
-                break;
-            case FAIL:
-                urlOperationFailed(opId, mSharedBrowserUsed, mBrowserInfo);
-                break;
+        // The native side may already be gone (process restarted while the browser was open); report
+        // that instead of crashing the game on an UnsatisfiedLinkError.
+        try {
+            switch (result) {
+                case SUCCESS:
+                    urlOperationSucceeded(opId, finalUrl, mSharedBrowserUsed, mBrowserInfo);
+                    break;
+                case CANCEL:
+                    urlOperationCanceled(opId, mSharedBrowserUsed, mBrowserInfo);
+                    break;
+                case FAIL:
+                    urlOperationFailed(opId, mSharedBrowserUsed, mBrowserInfo);
+                    break;
+            }
+        } catch (Throwable t) {
+            mLogger.Error("Could not report the sign-in result to the game: " + t);
         }
     }
 

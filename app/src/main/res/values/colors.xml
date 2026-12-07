@@ -57,6 +57,9 @@
     <color name="overlay_text">#F1F7EC</color>
     <color name="overlay_text_secondary">#BCCDB6</color>
     <color name="overlay_text_muted">#859A82</color>
+    <color name="net_good">#66D17A</color>
+    <color name="net_warn">#FFC857</color>
+    <color name="net_bad">#FF5A52</color>
     <color name="overlay_divider">#4D6B8A5E</color>
 
     <!-- Home hero card + launch button -->
@@ -78,4 +81,22 @@
     <color name="ql_net_fg">#1B5853</color>
     <color name="ql_adv_bg">#F5DDD4</color>
     <color name="ql_adv_fg">#7A3321</color>
+
+    <!-- Navigation rail card (Nobiam left bar) -->
+    <color name="rail_card">#F8FAF5</color>
+    <color name="rail_card_stroke">#E3E8DC</color>
+    <color name="rail_divider">#E1E6DA</color>
+    <color name="rail_logo_stroke">#E6EBE0</color>
+    <color name="rail_title">#1D3E11</color>
+    <color name="rail_item_idle_fill">#EEF3E8</color>
+    <color name="rail_item_idle_stroke">#E1E9D9</color>
+    <color name="rail_item_active_fill">#D6E8C6</color>
+    <color name="rail_item_active_stroke">#C3DCAD</color>
+    <color name="rail_icon_box_idle">#DFEBD3</color>
+    <color name="rail_icon_box_active">#76B453</color>
+    <color name="rail_icon_idle">#2F5220</color>
+    <color name="rail_icon_active">#FFFFFF</color>
+    <color name="rail_text_idle">#3F5A32</color>
+    <color name="rail_text_active">#1D3E11</color>
+    <color name="rail_avatar_ring">#6AA84F</color>
 </resources>

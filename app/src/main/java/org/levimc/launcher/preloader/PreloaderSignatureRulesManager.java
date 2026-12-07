@@ -86,7 +86,55 @@ public final class PreloaderSignatureRulesManager {
         if (context == null) {
             return null;
         }
-        return ensureLocalRulesFile(context.getApplicationContext());
+        File file = ensureLocalRulesFile(context.getApplicationContext());
+        applyPinnedRules(context.getApplicationContext(), file);
+        return file;
+    }
+
+    /**
+     * Rules marked with "pinned": true in the bundled asset are version-specific
+     * additions of this launcher. They are put in front of the local rules so
+     * neither an older local copy nor the remote refresh can drop them.
+     */
+    private static void applyPinnedRules(Context context, File localFile) {
+        try {
+            String bundled = readAsset(context, ASSET_DEFAULT_RULES);
+            if (isBlank(bundled)) {
+                return;
+            }
+            JSONArray bundledRules = new JSONObject(bundled).optJSONArray("rules");
+            if (bundledRules == null) {
+                return;
+            }
+            JSONArray merged = new JSONArray();
+            for (int i = 0; i < bundledRules.length(); i++) {
+                JSONObject rule = bundledRules.optJSONObject(i);
+                if (rule != null && rule.optBoolean("pinned", false)) {
+                    merged.put(rule);
+                }
+            }
+            if (merged.length() == 0) {
+                return;
+            }
+            String current = JsonIOUtils.read(localFile);
+            JSONObject root = isBlank(current) ? new JSONObject() : new JSONObject(current);
+            JSONArray currentRules = root.optJSONArray("rules");
+            if (currentRules != null) {
+                for (int i = 0; i < currentRules.length(); i++) {
+                    JSONObject rule = currentRules.optJSONObject(i);
+                    if (rule != null && !rule.optBoolean("pinned", false)) {
+                        merged.put(rule);
+                    }
+                }
+            }
+            root.put("rules", merged);
+            if (!root.has("schemaVersion")) {
+                root.put("schemaVersion", 1);
+            }
+            writeFileIfChanged(localFile, root.toString(2));
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to apply pinned preloader signature rules", e);
+        }
     }
 
     private static void refresh(Context context, RefreshCallback callback) {
@@ -173,6 +221,8 @@ public final class PreloaderSignatureRulesManager {
                     getLastSuccessfulUpdateTime(context)
             );
         }
+
+        applyPinnedRules(context, getLocalRulesFile(context));
 
         long updateTime = System.currentTimeMillis();
         setLastSuccessfulUpdateTime(context, updateTime);

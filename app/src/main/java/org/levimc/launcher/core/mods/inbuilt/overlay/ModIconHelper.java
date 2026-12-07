@@ -14,6 +14,8 @@ public class ModIconHelper {
             case ModIds.ZOOM -> R.drawable.ic_zoom_disabled;
             case ModIds.FPS_DISPLAY -> R.drawable.ic_fps;
             case ModIds.CPS_DISPLAY -> R.drawable.ic_cps;
+            case ModIds.NET_STATS -> R.drawable.ic_net_stats;
+            case ModIds.FPS_UNLOCK -> R.drawable.ic_fps_unlock;
             case ModIds.SNAPLOOK -> R.drawable.ic_snaplook_disabled;
             case ModIds.VIRTUAL_CURSOR -> R.drawable.ic_virtual_cursor;
             default -> R.drawable.ic_settings;

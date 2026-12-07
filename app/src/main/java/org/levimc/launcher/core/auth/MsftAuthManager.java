@@ -81,8 +81,28 @@ public class MsftAuthManager {
         if (refreshToken == null || refreshToken.isEmpty()) {
             throw new IllegalArgumentException("No refresh token found in MSA store for the selected account");
         }
-        OAuth20Token token = exchangeTokenByRefresh(client, DEFAULT_CLIENT_ID, refreshToken, DEFAULT_SCOPE);
+        // The refresh grant must ask for offline_access, like the initial code exchange does. Without it the
+        // endpoint can answer with no refresh_token, and saving that answer wiped the stored one, so the next
+        // launch (and the game's own XAL) lost the ability to sign in silently.
+        OAuth20Token fresh = exchangeTokenByRefresh(client, DEFAULT_CLIENT_ID, refreshToken, DEFAULT_SCOPE + " offline_access");
+        OAuth20Token token = keepKnownIdentity(fresh, refreshToken, account.msUserId);
         return performXboxAuth(client, token, context);
+    }
+
+    /** Fills in a refresh token / user id the server left out, so a refresh never erases what we already hold. */
+    private static OAuth20Token keepKnownIdentity(OAuth20Token fresh, String previousRefreshToken, String msUserId) {
+        boolean missingRefresh = fresh.getRefreshToken() == null || fresh.getRefreshToken().isEmpty();
+        boolean missingUser = fresh.getUserId() == null || fresh.getUserId().isEmpty();
+        if (!missingRefresh && !missingUser) return fresh;
+        return new OAuth20Token(
+                fresh.getTokenType(),
+                fresh.getExpiresIn(),
+                fresh.getScope(),
+                fresh.getAccessToken(),
+                missingRefresh ? previousRefreshToken : fresh.getRefreshToken(),
+                missingUser ? msUserId : fresh.getUserId(),
+                fresh.getFoci()
+        );
     }
 
     private static XboxDeviceAuthRequest buildDeviceAuth(AuthConfig cfg, XboxDeviceKey deviceKey) {

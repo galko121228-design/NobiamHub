@@ -75,4 +75,22 @@
     <color name="ql_net_fg">#BDE8E1</color>
     <color name="ql_adv_bg">#4D2A21</color>
     <color name="ql_adv_fg">#F3C9BB</color>
+
+    <!-- Navigation rail card (Nobiam left bar) -->
+    <color name="rail_card">#1B201D</color>
+    <color name="rail_card_stroke">#29312C</color>
+    <color name="rail_divider">#29312C</color>
+    <color name="rail_logo_stroke">#2D372F</color>
+    <color name="rail_title">#DCEFCB</color>
+    <color name="rail_item_idle_fill">#222924</color>
+    <color name="rail_item_idle_stroke">#2D372F</color>
+    <color name="rail_item_active_fill">#2A3C21</color>
+    <color name="rail_item_active_stroke">#3A5230</color>
+    <color name="rail_icon_box_idle">#2B352E</color>
+    <color name="rail_icon_box_active">#98C97A</color>
+    <color name="rail_icon_idle">#BCD3AE</color>
+    <color name="rail_icon_active">#11200A</color>
+    <color name="rail_text_idle">#A9BBA0</color>
+    <color name="rail_text_active">#CDE8B8</color>
+    <color name="rail_avatar_ring">#98C97A</color>
 </resources>

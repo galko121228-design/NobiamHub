@@ -31,6 +31,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -53,6 +54,10 @@ public class InstancesActivity extends BaseActivity {
 
     private static final int FILTER_ALL = 0;
     private static final int FILTER_CUSTOM = 1;
+    private static final int SORT_NEWEST = 0;
+    private static final int SORT_OLDEST = 1;
+    private static final int SORT_NAME = 2;
+    private static final int SORT_INSTALLED = 3;
     private static final int REQUEST_BATCH_BACKUP_STORAGE = 4301;
     private static final int CARD_GLASS_ALPHA_LIGHT = 48;
     private static final int CARD_GLASS_ALPHA_DARK = 58;
@@ -68,6 +73,10 @@ public class InstancesActivity extends BaseActivity {
     private TextView filterAll, filterCustom;
     private TextView instanceCountBadge;
     private EditText searchInput;
+    private View sortButton;
+    private TextView sortLabel;
+    private View emptyView;
+    private int currentSort = SORT_NEWEST;
     private int currentFilter = FILTER_ALL;
     private List<GameVersion> allVersions = new ArrayList<>();
 
@@ -135,6 +144,9 @@ public class InstancesActivity extends BaseActivity {
         filterCustom = findViewById(R.id.filter_custom);
         instanceCountBadge = findViewById(R.id.instance_count_badge);
         searchInput = findViewById(R.id.search_input);
+        sortButton = findViewById(R.id.sort_button);
+        sortLabel = findViewById(R.id.sort_label);
+        emptyView = findViewById(R.id.instances_empty);
 
         int spanCount = calculateSpanCount();
         GridLayoutManager layoutManager = new GridLayoutManager(this, spanCount);
@@ -163,6 +175,7 @@ public class InstancesActivity extends BaseActivity {
 
         setupFilterTabs();
         setupSearch();
+        setupSort();
         setupImportButton();
         setupBackupImportButton();
         setupBatchBackupButton();
@@ -220,26 +233,99 @@ public class InstancesActivity extends BaseActivity {
     private void updateFilterUI() {
         PersonalizationManager pm = new PersonalizationManager(this);
         int accent = pm.getAccentColor();
+        if (accent == 0) accent = ContextCompat.getColor(this, R.color.primary);
+        float density = getResources().getDisplayMetrics().density;
         TextView[] tabs = {filterAll, filterCustom};
         for (int i = 0; i < tabs.length; i++) {
             boolean selected = (i == currentFilter);
             tabs[i].setSelected(selected);
             if (selected) {
+                GradientDrawable thumb = new GradientDrawable();
+                thumb.setShape(GradientDrawable.RECTANGLE);
+                thumb.setColor(accent);
+                thumb.setCornerRadius(100 * density);
+                tabs[i].setBackground(thumb);
                 tabs[i].setTextColor(pm.getOnAccentColor(accent));
-                tabs[i].setTypeface(tabs[i].getTypeface(), android.graphics.Typeface.BOLD);
-                if (accent != 0) {
-                    android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-                    gd.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                    gd.setColor(accent);
-                    gd.setCornerRadius(20 * getResources().getDisplayMetrics().density);
-                    tabs[i].setBackground(gd);
-                }
+                tabs[i].setTypeface(null, android.graphics.Typeface.BOLD);
             } else {
-                tabs[i].setTextColor(getResources().getColor(R.color.on_surface, getTheme()));
-                tabs[i].setTypeface(tabs[i].getTypeface(), android.graphics.Typeface.NORMAL);
-                tabs[i].setBackgroundResource(R.drawable.bg_filter_chip);
-                tabs[i].setSelected(false);
+                tabs[i].setBackground(null);
+                tabs[i].setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+                tabs[i].setTypeface(null, android.graphics.Typeface.NORMAL);
             }
+        }
+    }
+
+    private void setupSort() {
+        if (sortButton == null) return;
+        updateSortLabel();
+        sortButton.setOnClickListener(v -> {
+            android.widget.PopupMenu menu = new android.widget.PopupMenu(this, v);
+            menu.getMenu().add(0, SORT_NEWEST, 0, R.string.sort_version_newest);
+            menu.getMenu().add(0, SORT_OLDEST, 1, R.string.sort_version_oldest);
+            menu.getMenu().add(0, SORT_NAME, 2, R.string.sort_name_az);
+            menu.getMenu().add(0, SORT_INSTALLED, 3, R.string.sort_installed_first);
+            menu.setOnMenuItemClickListener(item -> {
+                currentSort = item.getItemId();
+                updateSortLabel();
+                applyFilters();
+                return true;
+            });
+            menu.show();
+        });
+    }
+
+    private void updateSortLabel() {
+        if (sortLabel == null) return;
+        int res;
+        switch (currentSort) {
+            case SORT_OLDEST: res = R.string.sort_version_oldest; break;
+            case SORT_NAME: res = R.string.sort_name_az; break;
+            case SORT_INSTALLED: res = R.string.sort_installed_first; break;
+            default: res = R.string.sort_version_newest; break;
+        }
+        sortLabel.setText(res);
+    }
+
+    private java.util.Comparator<GameVersion> buildComparator() {
+        switch (currentSort) {
+            case SORT_OLDEST:
+                return (x, y) -> compareVersionCodes(x.versionCode, y.versionCode);
+            case SORT_NAME:
+                return (x, y) -> sortName(x).compareToIgnoreCase(sortName(y));
+            case SORT_INSTALLED:
+                return (x, y) -> {
+                    if (x.isInstalled != y.isInstalled) return x.isInstalled ? -1 : 1;
+                    return compareVersionCodes(y.versionCode, x.versionCode);
+                };
+            default:
+                return (x, y) -> compareVersionCodes(y.versionCode, x.versionCode);
+        }
+    }
+
+    private static String sortName(GameVersion v) {
+        if (v.displayName != null && !v.displayName.isEmpty()) return v.displayName;
+        return v.versionCode != null ? v.versionCode : "";
+    }
+
+    private static int compareVersionCodes(String a, String b) {
+        if (a == null) a = "";
+        if (b == null) b = "";
+        String[] pa = a.split("[^0-9]+");
+        String[] pb = b.split("[^0-9]+");
+        int n = Math.max(pa.length, pb.length);
+        for (int i = 0; i < n; i++) {
+            long x = parseNumber(i < pa.length ? pa[i] : "");
+            long y = parseNumber(i < pb.length ? pb[i] : "");
+            if (x != y) return Long.compare(x, y);
+        }
+        return a.compareToIgnoreCase(b);
+    }
+
+    private static long parseNumber(String s) {
+        try {
+            return s.isEmpty() ? 0L : Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            return 0L;
         }
     }
 
@@ -272,6 +358,7 @@ public class InstancesActivity extends BaseActivity {
             gd.setCornerRadius(20 * getResources().getDisplayMetrics().density);
             btnImport.setBackground(gd);
             btnImport.setTextColor(pm.getOnAccentColor(accent));
+            btnImport.setCompoundDrawableTintList(ColorStateList.valueOf(pm.getOnAccentColor(accent)));
         }
         btnImport.setOnClickListener(v -> startApkFilePicker());
     }
@@ -281,7 +368,6 @@ public class InstancesActivity extends BaseActivity {
         if (btnImportBackup == null) return;
         btnImportBackup.setVisibility(View.VISIBLE);
         btnImportBackup.setSelected(true);
-        applyAccentButtonStyle(btnImportBackup);
         btnImportBackup.setOnClickListener(v -> startBackupImportPicker());
     }
 
@@ -290,7 +376,6 @@ public class InstancesActivity extends BaseActivity {
         if (batchBackupButton == null) return;
         batchBackupButton.setVisibility(View.VISIBLE);
         batchBackupButton.setSelected(true);
-        applyAccentButtonStyle(batchBackupButton);
         batchBackupButton.setOnClickListener(v -> showBatchBackupSelection());
     }
 
@@ -782,6 +867,7 @@ public class InstancesActivity extends BaseActivity {
             filtered.add(v);
         }
 
+        Collections.sort(filtered, buildComparator());
         adapter.updateData(filtered);
         updateCount();
     }
@@ -789,6 +875,9 @@ public class InstancesActivity extends BaseActivity {
     private void updateCount() {
         if (instanceCountBadge != null && adapter != null) {
             instanceCountBadge.setText(String.valueOf(adapter.getItemCount()));
+        }
+        if (emptyView != null && adapter != null) {
+            emptyView.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -839,8 +928,8 @@ public class InstancesActivity extends BaseActivity {
                                    @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
             int position = parent.getChildAdapterPosition(view);
             int column = position % spanCount;
-            outRect.left = spacing - column * spacing / spanCount;
-            outRect.right = (column + 1) * spacing / spanCount;
+            outRect.left = column * spacing / spanCount;
+            outRect.right = spacing - (column + 1) * spacing / spanCount;
             if (position >= spanCount) {
                 outRect.top = spacing;
             }
@@ -893,48 +982,64 @@ public class InstancesActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull VH holder, int position) {
             GameVersion v = versions.get(position);
+            Context ctx = holder.itemView.getContext();
+            float density = ctx.getResources().getDisplayMetrics().density;
             boolean isSelected = selectedVersion != null
                     && selectedVersion.directoryName != null
                     && selectedVersion.directoryName.equals(v.directoryName);
-
             holder.itemView.setActivated(isSelected);
 
-            PersonalizationManager pm = new PersonalizationManager(holder.itemView.getContext());
+            PersonalizationManager pm = new PersonalizationManager(ctx);
             int accent = pm.getAccentColor();
+            if (accent == 0) accent = ContextCompat.getColor(ctx, R.color.primary);
             boolean hasBackgroundImage = pm.hasBackgroundImage();
-            boolean isDark = isDarkMode(holder.itemView.getContext());
-            
+            boolean isDark = isDarkMode(ctx);
+
+            int surface = ContextCompat.getColor(ctx, R.color.surface);
             int bgColor;
             int primaryTextColor;
             int secondaryTextColor;
             int outlineColor;
+            int tileColor;
             if (hasBackgroundImage) {
                 bgColor = isDark
                         ? Color.argb(CARD_GLASS_ALPHA_DARK, 18, 20, 24)
                         : Color.argb(CARD_GLASS_ALPHA_LIGHT, 255, 255, 255);
                 primaryTextColor = isDark ? Color.WHITE : CARD_TEXT_PRIMARY_LIGHT;
                 secondaryTextColor = isDark ? CARD_TEXT_SECONDARY_DARK : CARD_TEXT_SECONDARY_LIGHT;
-                outlineColor = Color.argb(isDark ? CARD_OUTLINE_ALPHA_DARK : CARD_OUTLINE_ALPHA_LIGHT,
-                        255, 255, 255);
+                outlineColor = Color.argb(isDark ? CARD_OUTLINE_ALPHA_DARK : CARD_OUTLINE_ALPHA_LIGHT, 255, 255, 255);
+                tileColor = Color.argb(isSelected ? 70 : 40, 255, 255, 255);
             } else {
-                bgColor = androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(), R.color.surface);
-                primaryTextColor = androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(), R.color.on_surface);
-                secondaryTextColor = androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary);
-                outlineColor = androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(), R.color.outline);
+                bgColor = isSelected ? ColorUtils.blendARGB(surface, accent, isDark ? 0.16f : 0.12f) : surface;
+                primaryTextColor = ContextCompat.getColor(ctx, R.color.on_surface);
+                secondaryTextColor = ContextCompat.getColor(ctx, R.color.text_secondary);
+                outlineColor = ContextCompat.getColor(ctx, R.color.rail_card_stroke);
+                tileColor = isSelected
+                        ? ColorUtils.setAlphaComponent(accent, 56)
+                        : ContextCompat.getColor(ctx, R.color.rail_icon_box_idle);
             }
-            
-            GradientDrawable gd = new GradientDrawable();
-            gd.setShape(GradientDrawable.RECTANGLE);
-            gd.setCornerRadius(12 * holder.itemView.getContext().getResources().getDisplayMetrics().density);
-            gd.setColor(bgColor);
-            
-            if (isSelected && accent != 0) {
-                gd.setStroke((int)(2 * holder.itemView.getContext().getResources().getDisplayMetrics().density), accent);
+
+            GradientDrawable card = new GradientDrawable();
+            card.setShape(GradientDrawable.RECTANGLE);
+            card.setCornerRadius(16 * density);
+            card.setColor(bgColor);
+            if (isSelected) {
+                card.setStroke(Math.round(1.5f * density), accent);
             } else {
-                gd.setStroke((int)(1 * holder.itemView.getContext().getResources().getDisplayMetrics().density), outlineColor);
+                card.setStroke(Math.max(1, Math.round(0.75f * density)), outlineColor);
             }
-            
-            holder.itemView.setBackground(gd);
+            holder.itemView.setBackground(card);
+            holder.itemView.setClipToOutline(true);
+
+            GradientDrawable tile = new GradientDrawable();
+            tile.setShape(GradientDrawable.RECTANGLE);
+            tile.setCornerRadius(12 * density);
+            tile.setColor(tileColor);
+            holder.tile.setBackground(tile);
+
+            holder.selectedBadge.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+            holder.selectedBadge.setBackgroundTintList(ColorStateList.valueOf(accent));
+            holder.selectedBadge.setImageTintList(ColorStateList.valueOf(pm.getOnAccentColor(accent)));
 
             holder.versionCode.setText(v.versionCode != null ? v.versionCode : v.directoryName);
             holder.versionCode.setTextColor(primaryTextColor);
@@ -943,24 +1048,13 @@ public class InstancesActivity extends BaseActivity {
 
             if (v.isInstalled) {
                 holder.typeTag.setText(R.string.tag_installed);
-                int tagColor = accent != 0 ? accent : holder.itemView.getContext().getResources().getColor(R.color.primary, holder.itemView.getContext().getTheme());
-                holder.typeTag.setTextColor(tagColor);
-                if (hasBackgroundImage) {
-                    holder.typeTag.setBackground(makeTagBackground(holder.itemView.getContext(), tagColor));
-                } else {
-                    holder.typeTag.setBackgroundResource(R.drawable.bg_release_tag);
-                }
+                int tagText = hasBackgroundImage ? accent : pm.getAccentTextColor();
+                holder.typeTag.setTextColor(tagText);
+                holder.typeTag.setBackground(pill(density, ColorUtils.setAlphaComponent(accent, 44)));
             } else {
                 holder.typeTag.setText(R.string.tag_custom);
-                int tagColor = hasBackgroundImage
-                        ? secondaryTextColor
-                        : holder.itemView.getContext().getResources().getColor(R.color.text_secondary, holder.itemView.getContext().getTheme());
-                holder.typeTag.setTextColor(tagColor);
-                if (hasBackgroundImage) {
-                    holder.typeTag.setBackground(makeTagBackground(holder.itemView.getContext(), tagColor));
-                } else {
-                    holder.typeTag.setBackgroundResource(R.drawable.bg_preview_tag);
-                }
+                holder.typeTag.setTextColor(secondaryTextColor);
+                holder.typeTag.setBackground(pill(density, Color.argb(0x33, 0xD9, 0xA8, 0x77)));
             }
             holder.typeTag.setVisibility(View.VISIBLE);
 
@@ -968,7 +1062,7 @@ public class InstancesActivity extends BaseActivity {
             if (v.displayName != null && !v.displayName.isEmpty()) {
                 displayLabel = v.displayName;
             } else {
-                displayLabel = holder.itemView.getContext().getString(R.string.vanilla_prefix, v.versionCode != null ? v.versionCode : "");
+                displayLabel = ctx.getString(R.string.vanilla_prefix, v.versionCode != null ? v.versionCode : "");
             }
             holder.displayName.setText(displayLabel);
 
@@ -981,6 +1075,14 @@ public class InstancesActivity extends BaseActivity {
             });
 
             DynamicAnim.applyPressScale(holder.itemView);
+        }
+
+        private static GradientDrawable pill(float density, int color) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setShape(GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(100 * density);
+            pill.setColor(color);
+            return pill;
         }
 
         private static boolean isDarkMode(Context context) {
@@ -1004,10 +1106,13 @@ public class InstancesActivity extends BaseActivity {
 
         static class VH extends RecyclerView.ViewHolder {
             TextView versionCode, typeTag, displayName;
-            ImageView settingsIcon;
+            ImageView settingsIcon, selectedBadge;
+            View tile;
 
             VH(View v) {
                 super(v);
+                tile = v.findViewById(R.id.card_icon_tile);
+                selectedBadge = v.findViewById(R.id.card_selected_badge);
                 versionCode = v.findViewById(R.id.card_version_code);
                 typeTag = v.findViewById(R.id.card_type_tag);
                 displayName = v.findViewById(R.id.card_display_name);

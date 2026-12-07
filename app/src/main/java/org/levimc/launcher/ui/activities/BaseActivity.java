@@ -1,10 +1,6 @@
 package org.levimc.launcher.ui.activities;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ArgbEvaluator;
 import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -33,15 +29,12 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.widget.TextViewCompat;
 
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.auth.MsftAccountStore;
 import org.levimc.launcher.core.auth.MsftAuthManager;
 import org.levimc.launcher.ui.animation.DynamicAnim;
-import org.levimc.launcher.ui.animation.PillMotion;
 import org.levimc.launcher.ui.animation.ThemeCrossfade;
-import org.levimc.launcher.ui.views.PillIndicatorView;
 import org.levimc.launcher.ui.dialogs.LoadingDialog;
 import org.levimc.launcher.util.AccountTextUtils;
 import org.levimc.launcher.util.DialogUtils;
@@ -67,18 +60,17 @@ public class BaseActivity extends AppCompatActivity {
     private LoadingDialog navAccountLoadingDialog;
 
     private static final int[] NAV_TAB_IDS = {
-            R.id.nav_tab_launch, R.id.nav_tab_settings, R.id.nav_tab_about
+            R.id.nav_tab_launch, R.id.nav_tab_instances, R.id.nav_tab_mods,
+            R.id.nav_tab_settings, R.id.nav_tab_about
     };
     /**
-     * The rail destination the pill was last parked on, shared by every screen. Each screen is its
-     * own activity, so the next one reads this to start the pill where the previous one left it
-     * and glide it to the new destination. 0 means "no pill" (screens outside the rail).
+     * The rail destination that was lit on the previous screen, shared by every screen. Each screen
+     * is its own activity, so the next one reads this to know whether the destination changed
+     * (and therefore whether to play the icon flourish). 0 means "none" (screens outside the rail).
      */
     private static int sNavShownTabId = 0;
     private int activeNavTabId = 0;
     private int navSyncedTarget = -1;
-    private int navSyncToken = 0;
-    private ValueAnimator navAnim;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -178,41 +170,14 @@ public class BaseActivity extends AppCompatActivity {
     }
 
     private void setupBaseNavBar() {
-        int[] tabIds = {
-            R.id.nav_tab_launch,
-            R.id.nav_tab_about, R.id.nav_tab_settings
-        };
-
         PersonalizationManager pm = new PersonalizationManager(this);
-        int accent = pm.getAccentColor();
-
-        for (int id : tabIds) {
-            View tab = findViewById(id);
-            if (tab == null) continue;
-            if (!(tab instanceof TextView)) continue;
-            TextView tv = (TextView) tab;
-            int color = getResources().getColor(R.color.text_secondary, getTheme());
-            tv.setTextColor(color);
-            tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.NORMAL);
-            TextViewCompat.setCompoundDrawableTintList(tv, ColorStateList.valueOf(color));
-        }
 
         if (pm.hasBackgroundImage()) {
-            View navRoot = findViewById(R.id.nav_bar_root);
-            if (navRoot != null) {
-                boolean isDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES;
-                navRoot.setBackgroundColor(isDark
-                        ? android.graphics.Color.argb(90, 25, 25, 25)
-                        : android.graphics.Color.argb(110, 255, 255, 255));
-            }
-            View navDivider = findViewById(R.id.nav_divider);
-            if (navDivider != null) {
-                boolean isDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES;
-                navDivider.setBackgroundColor(isDark
-                        ? android.graphics.Color.argb(40, 255, 255, 255)
-                        : android.graphics.Color.argb(40, 0, 0, 0));
+            // Let the wallpaper show through the card a little.
+            View navCard = findViewById(R.id.nav_card);
+            if (navCard != null && navCard.getBackground() != null) {
+                navCard.setBackground(navCard.getBackground().mutate());
+                navCard.getBackground().setAlpha(215);
             }
         }
 
@@ -234,17 +199,35 @@ public class BaseActivity extends AppCompatActivity {
             DynamicAnim.applyPressScale(avatarContainer);
         }
 
-        findViewById(R.id.nav_tab_launch).setOnClickListener(v -> {
-            if (!(this instanceof MainActivity)) openTopLevelScreen(MainActivity.class);
-        });
-        findViewById(R.id.nav_tab_about).setOnClickListener(v -> {
-            if (!(this instanceof AboutActivity)) openTopLevelScreen(AboutActivity.class);
-        });
-        findViewById(R.id.nav_tab_settings).setOnClickListener(v -> {
-            if (!(this instanceof SettingsActivity)) openTopLevelScreen(SettingsActivity.class);
-        });
+        View accountRow = findViewById(R.id.nav_account_row);
+        if (accountRow != null) {
+            // The label next to the round button / avatar is part of the same target.
+            accountRow.setOnClickListener(v -> {
+                View avatar = findViewById(R.id.nav_account_avatar_container);
+                if (avatar != null && avatar.getVisibility() == View.VISIBLE) {
+                    startActivity(new Intent(this, AccountsActivity.class));
+                } else {
+                    navAccountLoginLauncher.launch(new Intent(this, MsftLoginActivity.class));
+                }
+            });
+        }
 
+        bindNavTab(R.id.nav_tab_launch, MainActivity.class);
+        bindNavTab(R.id.nav_tab_instances, InstancesActivity.class);
+        bindNavTab(R.id.nav_tab_mods, ModsFullscreenActivity.class);
+        bindNavTab(R.id.nav_tab_settings, SettingsActivity.class);
+        bindNavTab(R.id.nav_tab_about, AboutActivity.class);
+
+        applyRailAccent();
         refreshNavAccountUI();
+    }
+
+    private void bindNavTab(int tabId, Class<? extends android.app.Activity> target) {
+        View tab = findViewById(tabId);
+        if (tab == null) return;
+        tab.setOnClickListener(v -> {
+            if (!target.isInstance(this)) openTopLevelScreen(target);
+        });
     }
 
     /** Reuse an existing top-level screen instead of stacking duplicate launcher pages. */
@@ -397,152 +380,150 @@ public class BaseActivity extends AppCompatActivity {
     }
 
     /**
-     * Moves the accent pill to the active rail destination. If the previous screen parked it
-     * somewhere else, it starts there and glides across, with the glyph colours handing over as it
-     * goes. Nothing about the screen itself animates: the pill is the whole transition.
+     * Lights the active rail destination. The row, its icon tile and its label switch through the
+     * {@code selected} state (the drawables fade between the two looks), so there is nothing to
+     * measure or slide. If another screen had a different destination lit, the new icon plays its
+     * little flourish, which is the only motion that carries the eye from one screen to the next.
      */
     private void syncNavIndicator() {
-        final PillIndicatorView pill = findViewById(R.id.nav_pill);
-        final View capsule = findViewById(R.id.nav_capsule);
-        if (pill == null || capsule == null) return;
-
         final int to = railTabOrNone(activeNavTabId);
         if (navSyncedTarget == to && sNavShownTabId == to) return;
 
         final int from = sNavShownTabId;
         navSyncedTarget = to;
         sNavShownTabId = to;
-        final int token = ++navSyncToken;
-        if (navAnim != null) {
-            navAnim.cancel();
-            navAnim = null;
-        }
 
-        PersonalizationManager pm = new PersonalizationManager(this);
-        final int onAccent = pm.getOnAccentContainerColor(this);
-        final int inactive = getResources().getColor(R.color.text_secondary, getTheme());
-        pill.setVertical(true);
-        pill.setPillColor(pm.getAccentContainerColor(this));
-
-        // Glyphs start in the colours the previous screen left them in; the animation eases them over.
-        final int count = NAV_TAB_IDS.length;
-        final ImageView[] icons = new ImageView[count];
-        final int[] fromColor = new int[count];
-        final int[] toColor = new int[count];
-        for (int i = 0; i < count; i++) {
-            View tab = findViewById(NAV_TAB_IDS[i]);
+        for (int id : NAV_TAB_IDS) {
+            View tab = findViewById(id);
             if (tab == null) continue;
-            tab.setSelected(NAV_TAB_IDS[i] == to);
-            tab.setBackgroundResource(R.drawable.nav_tab_idle);
-            fromColor[i] = NAV_TAB_IDS[i] == from ? onAccent : inactive;
-            toColor[i] = NAV_TAB_IDS[i] == to ? onAccent : inactive;
-            if (tab instanceof ImageView) {
-                icons[i] = (ImageView) tab;
-                icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(fromColor[i]));
-            }
+            tab.setSelected(id == to);
         }
 
-        final ArgbEvaluator argbEval = new ArgbEvaluator();
-        final PillMotion.Tick tick = progress -> {
-            float k = PillMotion.smooth(progress);
-            for (int i = 0; i < count; i++) {
-                if (icons[i] == null || fromColor[i] == toColor[i]) continue;
-                int c = (Integer) argbEval.evaluate(k, fromColor[i], toColor[i]);
-                icons[i].setImageTintList(android.content.res.ColorStateList.valueOf(c));
+        if (to != 0 && from != to) {
+            View toTab = findViewById(to);
+            if (toTab != null) {
+                final View tile = railIconTile(toTab);
+                // Wait for the first layout so the tile has a size to rotate / scale around.
+                runWhenLaidOut(toTab, () -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    playTabFlourish(toTab, tile);
+                });
             }
-        };
-
-        runWhenLaidOut(capsule, () -> {
-            if (token != navSyncToken || isFinishing() || isDestroyed()) return;
-            final View fromTab = from != 0 ? findViewById(from) : null;
-            final View toTab = to != 0 ? findViewById(to) : null;
-
-            pill.setAlpha(1f);
-            pill.setPopScale(1f);
-
-            if (fromTab == null && toTab == null) {
-                pill.setVisibility(View.INVISIBLE);
-                return;
-            }
-
-            final float toStart = toTab != null ? toTab.getTop() : 0f;
-            final float toEnd = toTab != null ? toTab.getBottom() : 0f;
-            final float fromStart = fromTab != null ? fromTab.getTop() : 0f;
-            final float fromEnd = fromTab != null ? fromTab.getBottom() : 0f;
-
-            final ValueAnimator va;
-            if (fromTab != null && toTab != null) {
-                pill.setVisibility(View.VISIBLE);
-                if (from == to) {
-                    pill.setSpan(toStart, toEnd);
-                    return;
-                }
-                pill.setSpan(fromStart, fromEnd);
-                va = PillMotion.slide(pill, fromStart, fromEnd, toStart, toEnd, tick);
-                playTabFlourish(toTab);
-            } else if (toTab != null) {
-                pill.setVisibility(View.VISIBLE);
-                pill.setSpan(toStart, toEnd);
-                pill.setAlpha(0f);
-                va = PillMotion.popIn(pill, toStart, toEnd, tick);
-                playTabFlourish(toTab);
-            } else {
-                pill.setVisibility(View.VISIBLE);
-                pill.setSpan(fromStart, fromEnd);
-                va = PillMotion.popOut(pill, fromStart, fromEnd, tick);
-            }
-            va.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (token != navSyncToken) return;
-                    navAnim = null;
-                    tick.onTick(1f);
-                    pill.setAlpha(1f);
-                    pill.setPopScale(1f);
-                    if (toTab != null) pill.setSpan(toStart, toEnd);
-                    else pill.setVisibility(View.INVISIBLE);
-                }
-            });
-            navAnim = va;
-            va.start();
-        });
+        }
     }
 
-    /** Re-reads the accent for the pill and the lit glyph after the user picks a new colour. */
-    protected void refreshNavAccent() {
-        PillIndicatorView pill = findViewById(R.id.nav_pill);
-        if (pill == null) return;
-        PersonalizationManager pm = new PersonalizationManager(this);
-        pill.setPillColor(pm.getAccentContainerColor(this));
-        View lit = navSyncedTarget > 0 ? findViewById(navSyncedTarget) : null;
-        if (lit instanceof ImageView) {
-            ((ImageView) lit).setImageTintList(android.content.res.ColorStateList.valueOf(
-                    pm.getOnAccentContainerColor(this)));
+    /** The rounded icon tile inside a rail row (its first child). */
+    private static View railIconTile(View tab) {
+        if (tab instanceof ViewGroup && ((ViewGroup) tab).getChildCount() > 0) {
+            return ((ViewGroup) tab).getChildAt(0);
         }
+        return tab;
+    }
+
+    /**
+     * Re-reads the accent after the user picks a new colour. Without a custom accent the rail keeps
+     * the palette resources (the reference look); with one, the lit row, tile and label follow it.
+     */
+    protected void refreshNavAccent() {
+        applyRailAccent();
+    }
+
+    private void applyRailAccent() {
+        if (!navBarInjected) return;
+        PersonalizationManager pm = new PersonalizationManager(this);
+        if (!pm.hasCustomAccent()) return;
+
+        final int accent = pm.getAccentColor(this);
+        final int container = pm.getAccentContainerColor(this);
+        final int onContainer = pm.getOnAccentContainerColor(this);
+        final int onAccent = pm.getOnAccentColor(accent, this);
+        final int stroke = androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 110);
+        final float density = getResources().getDisplayMetrics().density;
+
+        final int idleFill = getResources().getColor(R.color.rail_item_idle_fill, getTheme());
+        final int idleStroke = getResources().getColor(R.color.rail_item_idle_stroke, getTheme());
+        final int boxIdle = getResources().getColor(R.color.rail_icon_box_idle, getTheme());
+        final int iconIdle = getResources().getColor(R.color.rail_icon_idle, getTheme());
+        final int textIdle = getResources().getColor(R.color.rail_text_idle, getTheme());
+
+        final int[] selected = {android.R.attr.state_selected};
+        final int[] any = {};
+
+        for (int id : NAV_TAB_IDS) {
+            View tab = findViewById(id);
+            if (!(tab instanceof ViewGroup)) continue;
+            ViewGroup row = (ViewGroup) tab;
+
+            android.graphics.drawable.StateListDrawable rowBg = new android.graphics.drawable.StateListDrawable();
+            rowBg.setEnterFadeDuration(220);
+            rowBg.setExitFadeDuration(220);
+            rowBg.addState(selected, railShape(container, stroke, 14f * density, density));
+            rowBg.addState(any, railShape(idleFill, idleStroke, 14f * density, density));
+            android.graphics.drawable.GradientDrawable mask = railShape(Color.WHITE, Color.TRANSPARENT, 14f * density, 0f);
+            row.setBackground(new android.graphics.drawable.RippleDrawable(
+                    ColorStateList.valueOf(getResources().getColor(R.color.ripple, getTheme())), rowBg, mask));
+
+            View tile = railIconTile(row);
+            android.graphics.drawable.StateListDrawable tileBg = new android.graphics.drawable.StateListDrawable();
+            tileBg.setEnterFadeDuration(220);
+            tileBg.setExitFadeDuration(220);
+            tileBg.addState(selected, railShape(accent, Color.TRANSPARENT, 8f * density, 0f));
+            tileBg.addState(any, railShape(boxIdle, Color.TRANSPARENT, 8f * density, 0f));
+            tile.setBackground(tileBg);
+
+            if (tile instanceof ViewGroup && ((ViewGroup) tile).getChildCount() > 0) {
+                View glyph = ((ViewGroup) tile).getChildAt(0);
+                if (glyph instanceof ImageView) {
+                    ((ImageView) glyph).setImageTintList(new ColorStateList(
+                            new int[][]{selected, any}, new int[]{onAccent, iconIdle}));
+                }
+            }
+
+            if (row.getChildCount() > 1 && row.getChildAt(1) instanceof TextView) {
+                ((TextView) row.getChildAt(1)).setTextColor(new ColorStateList(
+                        new int[][]{selected, any}, new int[]{onContainer, textIdle}));
+            }
+        }
+
+        View avatarRing = findViewById(R.id.nav_account_avatar_container);
+        if (avatarRing != null) {
+            avatarRing.setBackground(railShape(accent, Color.TRANSPARENT, 100f * density, 0f));
+        }
+    }
+
+    private static android.graphics.drawable.GradientDrawable railShape(int fill, int stroke, float radiusPx, float strokePxScale) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        d.setColor(fill);
+        d.setCornerRadius(radiusPx);
+        if (strokePxScale > 0f && Color.alpha(stroke) > 0) {
+            d.setStroke(Math.max(1, Math.round(0.75f * strokePxScale)), stroke);
+        }
+        return d;
     }
 
     /** Each rail icon has its own little flourish as it lights up. */
-    private void playTabFlourish(View tab) {
-        if (!(tab instanceof ImageView)) return;
-        tab.animate().cancel();
-        tab.setRotation(0f);
-        tab.setScaleX(1f);
-        tab.setScaleY(1f);
+    private void playTabFlourish(View tab, View tile) {
+        if (tile == null) return;
+        tile.animate().cancel();
+        tile.setRotation(0f);
+        tile.setScaleX(1f);
+        tile.setScaleY(1f);
         int id = tab.getId();
         if (id == R.id.nav_tab_settings) {
             // The cog winds up a third of a turn and settles.
-            tab.setRotation(-120f);
-            tab.animate().rotation(0f).setStartDelay(60).setDuration(520)
+            tile.setRotation(-120f);
+            tile.animate().rotation(0f).setStartDelay(60).setDuration(520)
                     .setInterpolator(new OvershootInterpolator(1.4f)).start();
-        } else if (id == R.id.nav_tab_launch) {
-            // Home hops up into place.
-            tab.setScaleX(0.7f);
-            tab.setScaleY(0.7f);
-            tab.animate().scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(440)
+        } else if (id == R.id.nav_tab_launch || id == R.id.nav_tab_instances || id == R.id.nav_tab_mods) {
+            // Home, layers and the puzzle piece hop up into place.
+            tile.setScaleX(0.7f);
+            tile.setScaleY(0.7f);
+            tile.animate().scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(440)
                     .setInterpolator(new OvershootInterpolator(2.6f)).start();
         } else {
             // "i" gives a short, damped wobble.
-            ObjectAnimator wobble = ObjectAnimator.ofFloat(tab, View.ROTATION,
+            ObjectAnimator wobble = ObjectAnimator.ofFloat(tile, View.ROTATION,
                     0f, 16f, -12f, 7f, -3f, 0f);
             wobble.setStartDelay(60);
             wobble.setDuration(560);
@@ -599,8 +580,6 @@ public class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        navSyncToken++;
-        if (navAnim != null) navAnim.cancel();
         navAccountExecutor.shutdownNow();
         super.onDestroy();
     }

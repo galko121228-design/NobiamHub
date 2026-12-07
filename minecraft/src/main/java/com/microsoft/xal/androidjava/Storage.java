@@ -47,7 +47,7 @@ public class Storage {
                         JSONObject a = arr.optJSONObject(i);
                         if (a == null) continue;
                         if (a.optBoolean("active", false)) {
-                            String msUserId = a.optString("msUserId", null);
+                            String msUserId = a.optString("msUserId", "");
                             if (!msUserId.isEmpty()) {
                                 activeMsUserId = msUserId;
                                 break;
@@ -58,7 +58,7 @@ public class Storage {
                         for (int i = 0; i < arr.length(); i++) {
                             JSONObject a = arr.optJSONObject(i);
                             if (a == null) continue;
-                            String msUserId = a.optString("msUserId", null);
+                            String msUserId = a.optString("msUserId", "");
                             if (!msUserId.isEmpty()) {
                                 activeMsUserId = msUserId;
                                 break;

@@ -7,6 +7,7 @@ public class FeatureSettings {
     private static Context appContext;
     private boolean versionIsolationEnabled = false;
     private boolean launcherManagedMcLoginEnabled = false;
+    private boolean gameLanguageRussianEnabled = true;
     private boolean logcatOverlayEnabled = false;
     private Boolean crashUploadEnabled = true;
 
@@ -41,6 +42,9 @@ public class FeatureSettings {
 
     public boolean isLauncherManagedMcLoginEnabled() { return launcherManagedMcLoginEnabled; }
     public void setLauncherManagedMcLoginEnabled(boolean enabled) { this.launcherManagedMcLoginEnabled = enabled; autoSave(); }
+
+    public boolean isGameLanguageRussianEnabled() { return gameLanguageRussianEnabled; }
+    public void setGameLanguageRussianEnabled(boolean enabled) { this.gameLanguageRussianEnabled = enabled; autoSave(); }
 
     public boolean isLogcatOverlayEnabled() { return logcatOverlayEnabled; }
     public void setLogcatOverlayEnabled(boolean enabled) { this.logcatOverlayEnabled = enabled; autoSave(); }
