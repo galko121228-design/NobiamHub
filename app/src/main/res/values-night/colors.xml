@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark: deepslate with a green undertone. Four tonal steps (background, surface,
+         surface_variant, surface_raised) carry the hierarchy instead of borders. -->
+    <color name="primary">#98C97A</color>
+    <color name="on_primary">#11200A</color>
+
+    <color name="secondary">#B7C98A</color>
+    <color name="on_secondary">#1B220E</color>
+
+    <color name="primary_container">#2A3C21</color>
+    <color name="on_primary_container">#CDE8B8</color>
+
+    <color name="tertiary">#D9A877</color>
+    <color name="on_tertiary">#2A1808</color>
+
+    <color name="error">#F08A9A</color>
+    <color name="on_error">#2B0A13</color>
+
+    <color name="background">#131715</color>
+    <color name="surface">#1B201D</color>
+    <color name="surface_variant">#252C28</color>
+    <color name="surface_raised">#2E3631</color>
+    <color name="on_background">#E7ECE8</color>
+    <color name="on_surface">#E7ECE8</color>
+    <color name="on_surface_variant">#BCC7C0</color>
+
+    <color name="outline">#333C37</color>
+    <color name="divider">#29312C</color>
+    <color name="white">#F1F6F2</color>
+    <color name="scrim">#B20A0F0C</color>
+    <color name="ripple">#29FFFFFF</color>
+    <color name="ripple_on_accent">#33000000</color>
+
+    <color name="glow_green">#98C97A</color>
+    <color name="glow_cyan">#B7C98A</color>
+    <color name="abi_label_text">#E7ECE8</color>
+    <color name="accent_text">#B1DA97</color>
+    <color name="text_primary">#E7ECE8</color>
+    <color name="text_secondary">#A0ACA5</color>
+    <color name="qa_icon_color">#E7ECE8</color>
+    <color name="nav_pill_bg">#252C28</color>
+    <color name="nav_indicator">#2A3C21</color>
+    <color name="levi_bg">#131715</color>
+
+    <!-- Home hero card + launch button -->
+    <color name="hero_start">#2F4426</color>
+    <color name="hero_end">#1B211D</color>
+    <color name="hero_stroke">#3398C97A</color>
+    <color name="hero_glow">#5598C97A</color>
+    <color name="hero_pill">#8011200A</color>
+    <color name="launch_start">#A6D88A</color>
+    <color name="launch_end">#6FB04A</color>
+    <color name="launch_edge">#40FFFFFF</color>
+    <color name="hero_glow_end">#0098C97A</color>
+    <color name="overlay_scrim">#38060D08</color>
+    <color name="overlay_accent">#8CC866</color>
+    <color name="overlay_surface">#E40B130D</color>
+    <color name="overlay_rail">#E8080F09</color>
+    <color name="overlay_topbar">#CC15241B</color>
+    <color name="overlay_action_bar">#B8142318</color>
+    <color name="overlay_card">#BF16251B</color>
+    <color name="overlay_panel">#C41B2B20</color>
+    <color name="overlay_input">#B8101C14</color>
+    <color name="overlay_text">#F1F7EC</color>
+    <color name="overlay_text_secondary">#BCCDB6</color>
+    <color name="overlay_text_muted">#859A82</color>
+    <color name="overlay_divider">#4D6B8A5E</color>
+    <color name="overlay_violet">#E3B15C</color>
+    <color name="overlay_card_on">#D02B4A2C</color>
+    <color name="overlay_on_accent">#0E2008</color>
+    <color name="ql_store_bg">#4A3A17</color>
+    <color name="ql_store_fg">#F2D893</color>
+    <color name="ql_net_bg">#1E4440</color>
+    <color name="ql_net_fg">#BDE8E1</color>
+    <color name="ql_adv_bg">#4D2A21</color>
+    <color name="ql_adv_fg">#F3C9BB</color>
+
+    <!-- Navigation rail card (Nobiam left bar) -->
+    <color name="rail_card">#1B201D</color>
+    <color name="rail_card_stroke">#29312C</color>
+    <color name="rail_divider">#29312C</color>
+    <color name="rail_logo_stroke">#2D372F</color>
+    <color name="rail_title">#DCEFCB</color>
+    <color name="rail_item_idle_fill">#222924</color>
+    <color name="rail_item_idle_stroke">#2D372F</color>
+    <color name="rail_item_active_fill">#2A3C21</color>
+    <color name="rail_item_active_stroke">#3A5230</color>
+    <color name="rail_icon_box_idle">#2B352E</color>
+    <color name="rail_icon_box_active">#98C97A</color>
+    <color name="rail_icon_idle">#BCD3AE</color>
+    <color name="rail_icon_active">#11200A</color>
+    <color name="rail_text_idle">#A9BBA0</color>
+    <color name="rail_text_active">#CDE8B8</color>
+    <color name="rail_avatar_ring">#98C97A</color>
+</resources>

@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape (default): hero status card on the left, launch log panel on the right.
+     Radii follow the app scale: 28 hero, 24 panel, 18 tile. activity_minecraft_loading_portrait
+     keeps the same view ids and stacks the two. -->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:paddingHorizontal="28dp"
+    android:paddingVertical="20dp"
+    tools:context=".core.minecraft.MinecraftLoadingActivity">
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/minecraftLaunchSplit"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.42" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/minecraftLaunchHeroCard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_hero_card"
+        android:padding="22dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/minecraftLaunchSplit"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/minecraftLaunchGlow"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:background="@drawable/bg_hero_glow"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <View
+            android:id="@+id/minecraftLaunchLogoTile"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/bg_loading_logo_tile"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/minecraftLaunchLogo"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:contentDescription="@string/splash_logo_desc"
+            android:src="@mipmap/ic_launcher_round"
+            app:layout_constraintBottom_toBottomOf="@id/minecraftLaunchLogoTile"
+            app:layout_constraintEnd_toEndOf="@id/minecraftLaunchLogoTile"
+            app:layout_constraintStart_toStartOf="@id/minecraftLaunchLogoTile"
+            app:layout_constraintTop_toTopOf="@id/minecraftLaunchLogoTile" />
+
+        <LinearLayout
+            android:id="@+id/minecraftLaunchBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_hero_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <View
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@drawable/bg_dot_accent" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:fontFamily="@font/misans"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.07"
+                android:text="@string/minecraft_loading_badge"
+                android:textAllCaps="true"
+                android:textColor="@color/on_primary_container"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/minecraftLaunchTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/misans"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:text="@string/minecraft_loading_title"
+            android:textColor="@color/on_surface"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/minecraftLaunchLogoTile" />
+
+        <TextView
+            android:id="@+id/minecraftLaunchSubtitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/misans"
+            android:includeFontPadding="false"
+            android:text="@string/minecraft_loading_subtitle"
+            android:textColor="@color/accent_text"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/minecraftLaunchTitle" />
+
+        <LinearLayout
+            android:id="@+id/minecraftLaunchProgressBlock"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/minecraftLaunchSubtitle"
+            app:layout_constraintVertical_bias="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/minecraftLaunchStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/misans"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/minecraft_loading_status_preparing"
+                    android:textColor="@color/on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/minecraftLaunchPercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:fontFamily="@font/misans"
+                    android:includeFontPadding="false"
+                    android:text="0%"
+                    android:textColor="@color/accent_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/minecraftLaunchProgress"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="10dp"
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/bg_loading_progress" />
+
+            <TextView
+                android:id="@+id/minecraftLaunchDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/misans"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:minHeight="16dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                tools:text="Loading libminecraftpe.so" />
+
+            <Button
+                android:id="@+id/minecraftLaunchReturn"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_launch_hero"
+                android:fontFamily="@font/misans"
+                android:text="@string/minecraft_loading_return"
+                android:textAllCaps="false"
+                android:textColor="@color/on_primary"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <LinearLayout
+        android:id="@+id/minecraftLaunchLogCard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/bg_loading_log_card"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/minecraftLaunchSplit"
+        app:layout_constraintTop_toTopOf="parent"
+        android:layout_marginStart="8dp"
+>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp">
+
+            <View
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@drawable/bg_dot_accent" />
+
+            <TextView
+                android:id="@+id/minecraftLaunchLogTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:fontFamily="@font/misans"
+                android:includeFontPadding="false"
+                android:text="@string/minecraft_loading_log_title"
+                android:textColor="@color/on_surface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider" />
+
+        <ScrollView
+            android:id="@+id/minecraftLaunchLogScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fadeScrollbars="true"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="12dp"
+            android:clipToPadding="false"
+            android:scrollbars="vertical">
+
+            <TextView
+                android:id="@+id/minecraftLaunchLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:includeFontPadding="false"
+                android:lineSpacingExtra="4dp"
+                android:textColor="@color/on_surface"
+                android:textSize="11sp" />
+        </ScrollView>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
