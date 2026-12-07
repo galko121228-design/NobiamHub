@@ -1,8 +1,16 @@
-// Live ping / packet-loss monitor for the in-game HUD.
+// Live ping monitor for the in-game HUD (ping only, no packet-loss tracking).
 //
-// Hooks the libc UDP send/receive functions inside the game process and feeds every datagram
-// (read-only) to netstats::Monitor, which follows RakNet's own sequence/ACK/NAK bookkeeping.
+// Hooks the libc UDP send/receive functions inside the game process and feeds every RakNet-looking
+// datagram (read-only) to netstats::Monitor, which follows RakNet's own sequence/ACK bookkeeping.
 // See netstats_core.h for the algorithm. No packet is ever created, delayed or modified.
+//
+// Safety notes (the hooks run on the game's own network threads):
+//   * only sendto/recvfrom/sendmsg/recvmsg are hooked; the batch variants (sendmmsg/recvmmsg) are
+//     left alone: they are tiny libc syscall stubs that the DNS resolver uses too, and RakNet does not
+//     need them;
+//   * hooks are installed at most once per process, even if the first attempt only half-worked
+//     (installing a second hook on top of a hook is a classic crash);
+//   * the observer never blocks: if the stats lock is busy the sample is simply skipped.
 #include <jni.h>
 #include <android/log.h>
 #include <arpa/inet.h>
@@ -26,6 +34,7 @@ using namespace netstats;
 
 std::atomic<bool> g_enabled{false};
 std::atomic<bool> g_initialized{false};
+std::atomic<bool> g_installAttempted{false};  // hooks are installed at most once per process
 std::atomic<unsigned> g_seenSend{0};   // number of observed datagrams, for logcat diagnostics
 std::atomic<unsigned> g_seenRecv{0};
 
@@ -93,7 +102,9 @@ void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* s
 
     const uint64_t now = nowMs();
     PeerKey key;
-    std::lock_guard<std::mutex> lock(g_mutex);
+    // Never block the game's network thread: if the UI thread is reading stats right now, skip this sample.
+    std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
+    if (!lock.owns_lock()) return;
     if (!keyFromSockaddr(sa, sl, key) && !keyFromFd(fd, now, key)) return;
     (outgoing ? g_seenSend : g_seenRecv).fetch_add(1, std::memory_order_relaxed);
     g_monitor.onPacket(outgoing, key, d, n, now);
@@ -104,8 +115,6 @@ ssize_t (*o_sendto)(int, const void*, size_t, int, const sockaddr*, socklen_t) =
 ssize_t (*o_recvfrom)(int, void*, size_t, int, sockaddr*, socklen_t*) = nullptr;
 ssize_t (*o_sendmsg)(int, const msghdr*, int) = nullptr;
 ssize_t (*o_recvmsg)(int, msghdr*, int) = nullptr;
-int (*o_sendmmsg)(int, mmsghdr*, unsigned, int) = nullptr;
-int (*o_recvmmsg)(int, mmsghdr*, unsigned, int, timespec*) = nullptr;
 
 void observeMsg(bool outgoing, int fd, const msghdr* m, size_t bytes) {
     if (!m || !m->msg_iov || m->msg_iovlen != 1) return;  // RakNet uses one buffer per datagram
@@ -142,30 +151,9 @@ ssize_t h_recvmsg(int fd, msghdr* msg, int flags) {
     return r;
 }
 
-int h_sendmmsg(int fd, mmsghdr* msgs, unsigned vlen, int flags) {
-    if (!o_sendmmsg) { errno = ENOSYS; return -1; }
-    int r = o_sendmmsg(fd, msgs, vlen, flags);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) {
-        int e = errno;
-        for (int i = 0; i < r; ++i) observeMsg(true, fd, &msgs[i].msg_hdr, msgs[i].msg_len);
-        errno = e;
-    }
-    return r;
-}
-
-int h_recvmmsg(int fd, mmsghdr* msgs, unsigned vlen, int flags, timespec* timeout) {
-    if (!o_recvmmsg) { errno = ENOSYS; return -1; }
-    int r = o_recvmmsg(fd, msgs, vlen, flags, timeout);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) {
-        int e = errno;
-        for (int i = 0; i < r; ++i) observeMsg(false, fd, &msgs[i].msg_hdr, msgs[i].msg_len);
-        errno = e;
-    }
-    return r;
-}
-
 template <typename Fn>
 bool hookLibc(GHandle libc, const char* name, void* replacement, Fn* original) {
+    if (*original) return true;  // already hooked
     void* target = (void*)GlossSymbol(libc, name, nullptr);
     if (!target) { LOGE("symbol not found: %s", name); return false; }
     if (!GlossHook(target, replacement, (void**)original)) { LOGE("hook failed: %s", name); return false; }
@@ -180,10 +168,8 @@ bool installHooks() {
     // Each hook is independent: whichever calls the game's RakNet really uses will deliver data.
     bool tx = hookLibc(libc, "sendto", (void*)h_sendto, &o_sendto);
     tx |= hookLibc(libc, "sendmsg", (void*)h_sendmsg, &o_sendmsg);
-    tx |= hookLibc(libc, "sendmmsg", (void*)h_sendmmsg, &o_sendmmsg);
     bool rx = hookLibc(libc, "recvfrom", (void*)h_recvfrom, &o_recvfrom);
     rx |= hookLibc(libc, "recvmsg", (void*)h_recvmsg, &o_recvmsg);
-    rx |= hookLibc(libc, "recvmmsg", (void*)h_recvmmsg, &o_recvmmsg);
     return tx && rx;
 }
 
@@ -196,6 +182,11 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeInit(JNIE
     if (g_initialized.load()) {
         g_enabled = true;
         return JNI_TRUE;
+    }
+    if (g_installAttempted.exchange(true)) {
+        // An earlier attempt already patched (some of) the functions; never patch them twice.
+        LOGE("network hooks were already attempted and are incomplete");
+        return JNI_FALSE;
     }
     if (!installHooks()) {
         LOGE("network hooks could not be installed");
@@ -217,8 +208,7 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeIsInitial
     return g_initialized.load() ? JNI_TRUE : JNI_FALSE;
 }
 
-// out[0]=state, [1]=ping ms, [2]=jitter ms, [3]=loss in %, [4]=loss out %, [5]=loss total %, [6]=ms since last packet
-// (-1 means "unknown"). Returns the state.
+// out[0]=state, [1]=ping ms, [2]=jitter ms, [3]=ms since last packet (-1 means "unknown"). Returns the state.
 JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeFillStats(JNIEnv* env, jclass, jfloatArray out) {
     Snapshot s;
@@ -226,9 +216,9 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeFillStats
         std::lock_guard<std::mutex> lock(g_mutex);
         s = g_monitor.snapshot(nowMs());
     }
-    if (out && env->GetArrayLength(out) >= 7) {
-        const jfloat v[7] = {(jfloat)s.state, s.pingMs, s.jitterMs, s.lossIn, s.lossOut, s.lossTotal, (jfloat)s.msSinceRecv};
-        env->SetFloatArrayRegion(out, 0, 7, v);
+    if (out && env->GetArrayLength(out) >= 4) {
+        const jfloat v[4] = {(jfloat)s.state, s.pingMs, s.jitterMs, (jfloat)s.msSinceRecv};
+        env->SetFloatArrayRegion(out, 0, 4, v);
     }
     return s.state;
 }

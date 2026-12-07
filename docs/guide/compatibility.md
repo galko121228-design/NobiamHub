@@ -18,9 +18,39 @@ game.
 
 ## Minecraft Versions
 
-The app currently rejects Minecraft versions older than 1.21.80. Imported
-versions should use version isolation when their data should remain separate
-from the installed version.
+The launcher accepts recognized Minecraft Bedrock versions from 1.21.80 through
+1.26.x. It also recognizes the newer 26.x numbering scheme and normalizes it to
+the matching 1.26.x compatibility line (for example, 26.60 is compared as
+1.26.60). The previous 1.21.80 minimum is retained because earlier 1.21 builds
+were explicitly rejected by the project and their runtime layout has not been
+verified here. Unrecognized version strings retain the launcher's previous
+fail-open behavior and are not proof of compatibility.
+
+Imported versions should use version isolation when their data should remain
+separate from the installed version.
+
+## Built-in feature compatibility
+
+Features that use Android input events, ordinary overlay drawing, EGL frame
+callbacks, or socket observation do not depend on Minecraft's private class
+layout. Their core implementation is shared across the supported version range,
+but still needs device-by-device runtime testing.
+
+Features that hook private Minecraft functions use separate version profiles:
+
+- The in-game menu/HUD state hooks have bounded profiles for minimum-version profiles starting at 1.26.30,
+  1.26.40, 1.26.50, and 1.26.60, plus a pinned 1.26.52.x profile. Other builds or unmatched
+  signatures use the global Mod Menu fallback instead of guessing an address.
+- The LocalPlayer swing hook is pinned to the 1.26.52.x profile. On other
+  versions, CPS uses the available input-event fallback.
+- The current Zoom and Snaplook vtable hooks are restricted to the 1.26.52.x
+  family. On other versions their native initialization is skipped until a
+  matching CameraAPI profile is added; this avoids calling an unverified vtable
+  slot.
+
+Therefore, launcher support across 1.21.x–1.26.x does not mean every private
+Minecraft hook is available on every release. A native profile must be checked
+against that exact game build before it is enabled.
 
 ## Storage and Migration
 

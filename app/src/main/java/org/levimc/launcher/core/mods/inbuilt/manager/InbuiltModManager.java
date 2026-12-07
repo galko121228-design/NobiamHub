@@ -19,10 +19,10 @@ public class InbuiltModManager {
     private static final String KEY_PAUSE_MENU_ONLY = "pause_menu_only";
     private static final String KEY_COMPACT_PANEL = "mod_menu_compact_panel";
     private static final String KEY_HAPTICS = "mod_menu_haptics";
-    private static final String KEY_NET_STATS_DETAILED = "net_stats_detailed";
     private static final String KEY_FAVORITE_MOD_KEYS = "favorite_mod_keys";
     private static final String KEY_INBUILT_MOD_ENABLED_PREFIX = "inbuilt_mod_enabled_";
     private static final String KEY_EXTERNAL_MODULE_ENABLED_PREFIX = "external_module_enabled_";
+    private static final String KEY_SNAPLOOK_PERSPECTIVE = "snaplook_perspective";
     private static final String KEY_ZOOM_LEVEL = "zoom_level";
     private static final String KEY_ZOOM_KEYBIND = "zoom_keybind";
     private static final String KEY_ZOOM_TRANSITION_DURATION = "zoom_transition_duration";
@@ -129,14 +129,6 @@ public class InbuiltModManager {
         prefs.edit().putBoolean(KEY_HAPTICS, enabled).apply();
     }
 
-    public boolean isNetStatsDetailed() {
-        return prefs.getBoolean(KEY_NET_STATS_DETAILED, false);
-    }
-
-    public void setNetStatsDetailed(boolean detailed) {
-        prefs.edit().putBoolean(KEY_NET_STATS_DETAILED, detailed).apply();
-    }
-
     public boolean isPauseMenuOnly() {
         return prefs.getBoolean(KEY_PAUSE_MENU_ONLY, false);
     }
@@ -183,6 +175,20 @@ public class InbuiltModManager {
     public void setExternalModuleEnabled(String moduleId, boolean enabled) {
         if (moduleId == null || moduleId.isEmpty()) return;
         prefs.edit().putBoolean(KEY_EXTERNAL_MODULE_ENABLED_PREFIX + moduleId, enabled).apply();
+    }
+
+    /** 1 = третье лицо сзади, 2 = третье лицо спереди (режим быстрого взгляда назад). */
+    public int getSnaplookPerspective() {
+        try {
+            return prefs.getInt(KEY_SNAPLOOK_PERSPECTIVE, 2) == 2 ? 2 : 1;
+        } catch (ClassCastException e) {
+            prefs.edit().remove(KEY_SNAPLOOK_PERSPECTIVE).apply();
+            return 2;
+        }
+    }
+
+    public void setSnaplookPerspective(int perspective) {
+        prefs.edit().putInt(KEY_SNAPLOOK_PERSPECTIVE, perspective == 2 ? 2 : 1).apply();
     }
 
     public int getZoomLevel() {

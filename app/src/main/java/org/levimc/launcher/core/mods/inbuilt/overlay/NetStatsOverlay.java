@@ -178,15 +178,10 @@ public class NetStatsOverlay {
         clampCurrentPosition(false);
     }
 
-    // Ping: <80 ms good, <150 ms warning, else bad.  Loss: <1 % good, <5 % warning, else bad.
+    // Ping: <80 ms good, <150 ms warning, else bad.
     private int pingColor(float ms) {
         if (ms < 0f) return ContextCompat.getColor(activity, R.color.overlay_text);
         return ContextCompat.getColor(activity, ms < 80f ? R.color.net_good : (ms < 150f ? R.color.net_warn : R.color.net_bad));
-    }
-
-    private int lossColor(float pct) {
-        if (pct < 0f) return ContextCompat.getColor(activity, R.color.overlay_text);
-        return ContextCompat.getColor(activity, pct < 1f ? R.color.net_good : (pct < 5f ? R.color.net_warn : R.color.net_bad));
     }
 
     private static void append(SpannableStringBuilder sb, String text, int color) {
@@ -197,7 +192,6 @@ public class NetStatsOverlay {
 
     private CharSequence buildText(int state) {
         int neutral = ContextCompat.getColor(activity, R.color.overlay_text);
-        int good = ContextCompat.getColor(activity, R.color.net_good);
         int warn = ContextCompat.getColor(activity, R.color.net_warn);
         int bad = ContextCompat.getColor(activity, R.color.net_bad);
         SpannableStringBuilder sb = new SpannableStringBuilder();
@@ -216,27 +210,10 @@ public class NetStatsOverlay {
         }
 
         float ping = stats[NetStatsMod.IDX_PING];
-        float lossIn = stats[NetStatsMod.IDX_LOSS_IN];
-        float lossOut = stats[NetStatsMod.IDX_LOSS_OUT];
-        float lossTotal = stats[NetStatsMod.IDX_LOSS_TOTAL];
-        boolean detailed = InbuiltModManager.getInstance(activity).isNetStatsDetailed();
-
         int cPing = pingColor(ping);
-        int cLoss = lossColor(detailed ? Math.max(lossIn, lossOut) : lossTotal);
-        // the leading dot shows the worst of the two at a glance
-        int dot = (cPing == bad || cLoss == bad) ? bad : ((cPing == warn || cLoss == warn) ? warn : (ping < 0f ? neutral : good));
-        append(sb, "\u25CF ", dot);
+        append(sb, "\u25CF ", cPing);
         append(sb, ping < 0f ? activity.getString(R.string.mod_overlay_net_ping_unknown)
                 : activity.getString(R.string.mod_overlay_net_ping_value, Math.round(ping)), cPing);
-        append(sb, "  ", neutral);
-        if (detailed) {
-            append(sb, lossIn < 0f ? "\u2193--%" : activity.getString(R.string.mod_overlay_net_loss_down, lossIn), lossColor(lossIn));
-            append(sb, " ", neutral);
-            append(sb, lossOut < 0f ? "\u2191--%" : activity.getString(R.string.mod_overlay_net_loss_up, lossOut), lossColor(lossOut));
-        } else {
-            append(sb, lossTotal < 0f ? activity.getString(R.string.mod_overlay_net_loss_unknown)
-                    : activity.getString(R.string.mod_overlay_net_loss_value, lossTotal), cLoss);
-        }
         return sb;
     }
 

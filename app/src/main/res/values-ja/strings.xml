@@ -677,7 +677,7 @@ Nobiam を続行するには移行を完了する必要があります。</strin
     <string name="clear">クリア</string>
 
     <string name="unsupported_version_title">サポートされていないバージョン</string>
-    <string name="unsupported_version_msg">このランチャーは1.21.80より前のMinecraftバージョンをサポートしていません。</string>
+    <string name="unsupported_version_msg">このランチャーは Minecraft 1.21.80～1.26.x と新しい 26.x バージョン形式に対応しています。</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">by %s</string>
     <string name="mod_version_chip">バージョン %s</string>

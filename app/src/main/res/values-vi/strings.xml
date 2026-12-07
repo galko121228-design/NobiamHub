@@ -757,7 +757,7 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="clear">Xóa</string>
 
     <string name="unsupported_version_title">Phiên bản không được hỗ trợ</string>
-    <string name="unsupported_version_msg">Trình khởi chạy này không hỗ trợ các phiên bản Minecraft cũ hơn 1.21.80</string>
+    <string name="unsupported_version_msg">Trình khởi chạy này hỗ trợ Minecraft từ 1.21.80 đến 1.26.x và định dạng phiên bản 26.x mới.</string>
     <!-- Mod Menu synced translations -->
     <string name="mod_menu_favorites">Yêu thích</string>
     <string name="mod_menu_favorite">Thêm vào yêu thích</string>

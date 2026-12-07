@@ -24,7 +24,6 @@ public final class InbuiltModuleProvider {
     private static final String CFG_ZOOM_LEVEL = "zoom_level";
     private static final String CFG_ZOOM_TRANSITION = "zoom_transition";
     private static final String CFG_ZOOM_KEYBIND = "zoom_keybind";
-    private static final String CFG_NET_STATS_DETAILED = "net_stats_detailed";
 
     private InbuiltModuleProvider() {
     }
@@ -58,6 +57,9 @@ public final class InbuiltModuleProvider {
                 groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.CPS_DISPLAY,
                 R.string.inbuilt_mod_cps_display, R.string.inbuilt_mod_cps_display_desc,
+                groupName));
+        mods.add(create(activity, manager, overlayManager, ModIds.KEYSTROKES,
+                R.string.inbuilt_mod_keystrokes, R.string.inbuilt_mod_keystrokes_desc,
                 groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.NET_STATS,
                 R.string.inbuilt_mod_net_stats, R.string.inbuilt_mod_net_stats_desc,
@@ -136,12 +138,6 @@ public final class InbuiltModuleProvider {
                     UnifiedMod.ConfigType.SLIDER_INT,
                     "120", "10", "200",
                     String.valueOf(manager.getCursorSensitivity())));
-        } else if (ModIds.NET_STATS.equals(modId)) {
-            configs.add(config(CFG_NET_STATS_DETAILED,
-                    context.getString(R.string.mod_config_net_stats_detailed),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isNetStatsDetailed())));
         } else if (ModIds.ZOOM.equals(modId)) {
             configs.add(config(CFG_ZOOM_LEVEL,
                     context.getString(R.string.mod_config_zoom_level_percent),
@@ -209,9 +205,6 @@ public final class InbuiltModuleProvider {
                 break;
             case CFG_ZOOM_KEYBIND:
                 manager.setZoomKeybind(parseInt(value, manager.getZoomKeybind()));
-                break;
-            case CFG_NET_STATS_DETAILED:
-                manager.setNetStatsDetailed(parseBoolean(value));
                 break;
             default:
                 break;

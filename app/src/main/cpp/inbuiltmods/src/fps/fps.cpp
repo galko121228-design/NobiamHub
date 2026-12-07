@@ -13,10 +13,12 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 static std::mutex g_installMutex;           // serialises hook installation (UI thread toggles)
-static bool g_initialized = false;          // FPS counter requested
+static std::atomic<bool> g_initialized{false}; // Swap hook installed
+static std::atomic<bool> g_counterEnabled{false};
+static std::atomic<bool> g_resetFpsWindow{true};
 static bool g_swapHookInstalled = false;
 static bool g_unlockHooksInstalled = false;
-static std::atomic<int> g_frameCount{0};
+static uint32_t g_frameCount = 0; // Render-thread only; no atomic needed.
 static std::atomic<int> g_currentFps{0};
 static std::chrono::steady_clock::time_point g_lastFpsTime;
 static EGLContext g_targetContext = EGL_NO_CONTEXT;
@@ -28,7 +30,7 @@ static EGLSurface g_targetSurface = EGL_NO_SURFACE;
 // surface; when it is turned off again we restore whatever the game last asked for.
 static std::atomic<bool> g_unlock{false};
 static std::atomic<int> g_gameSwapInterval{1};
-static bool g_unlockApplied = false;        // only touched on the render thread (inside the swap hook)
+static std::atomic<bool> g_unlockApplied{false}; // Render thread writes; JNI may read.
 
 static EGLBoolean (*g_orig_eglSwapBuffers)(EGLDisplay, EGLSurface) = nullptr;
 static EGLBoolean (*g_orig_eglSwapInterval)(EGLDisplay, EGLint) = nullptr;
@@ -55,52 +57,74 @@ static int32_t hook_setFrameRateStrategy(void* window, float frameRate, int8_t c
 
 static void applyUnlockOnSwap(EGLDisplay dpy) {
     const bool want = g_unlock.load();
-    if (want == g_unlockApplied) return;
+    if (want == g_unlockApplied.load(std::memory_order_relaxed)) return;
     const EGLint interval = want ? 0 : g_gameSwapInterval.load();
     if (g_orig_eglSwapInterval) {
         g_orig_eglSwapInterval(dpy, interval);
     } else {
         eglSwapInterval(dpy, interval);
     }
-    g_unlockApplied = want;
+    g_unlockApplied.store(want, std::memory_order_relaxed);
 }
 
 static EGLBoolean hook_eglSwapBuffers(EGLDisplay dpy, EGLSurface surf) {
     if (!g_orig_eglSwapBuffers) return EGL_FALSE;
 
+    // The hook remains installed after an overlay is closed. Avoid all EGL queries and timing
+    // work when neither the FPS counter nor FPS unlock is currently in use.
+    const bool counterEnabled = g_counterEnabled.load(std::memory_order_relaxed);
+    const bool unlockEnabled = g_unlock.load(std::memory_order_relaxed);
+    const bool unlockApplied = g_unlockApplied.load(std::memory_order_relaxed);
+    if (!counterEnabled && !unlockEnabled && !unlockApplied) {
+        return g_orig_eglSwapBuffers(dpy, surf);
+    }
+
     EGLContext ctx = eglGetCurrentContext();
     if (ctx == EGL_NO_CONTEXT) return g_orig_eglSwapBuffers(dpy, surf);
 
-    EGLint w = 0, h = 0;
-    eglQuerySurface(dpy, surf, EGL_WIDTH, &w);
-    eglQuerySurface(dpy, surf, EGL_HEIGHT, &h);
-
-    if (w < 500 || h < 500) return g_orig_eglSwapBuffers(dpy, surf);
-
+    // Surface dimensions and render-buffer type are stable for the lifetime of the EGL
+    // surface. Query them only when a new context/surface pair appears, not on every frame.
     if (ctx != g_targetContext || surf != g_targetSurface) {
-        EGLint buf = 0;
-        eglQuerySurface(dpy, surf, EGL_RENDER_BUFFER, &buf);
-        if (buf == EGL_BACK_BUFFER) {
+        EGLint w = 0, h = 0, buf = 0;
+        const bool hasDimensions =
+                eglQuerySurface(dpy, surf, EGL_WIDTH, &w) == EGL_TRUE &&
+                eglQuerySurface(dpy, surf, EGL_HEIGHT, &h) == EGL_TRUE;
+        if (hasDimensions && w >= 500 && h >= 500 &&
+                eglQuerySurface(dpy, surf, EGL_RENDER_BUFFER, &buf) == EGL_TRUE &&
+                buf == EGL_BACK_BUFFER) {
             g_targetContext = ctx;
             g_targetSurface = surf;
             g_frameCount = 0;
-            g_lastFpsTime = std::chrono::steady_clock::now();
-            g_unlockApplied = false;  // new surface: swap interval has to be applied again
+            g_unlockApplied.store(false, std::memory_order_relaxed);
+            g_resetFpsWindow.store(true, std::memory_order_relaxed);
         }
     }
 
     if (ctx == g_targetContext && surf == g_targetSurface) {
-        applyUnlockOnSwap(dpy);
+        if (unlockEnabled) {
+            applyUnlockOnSwap(dpy);
+        } else if (g_unlockApplied.load(std::memory_order_relaxed)) {
+            // Restore the game's last requested interval when unlock is switched off.
+            applyUnlockOnSwap(dpy);
+        }
 
-        g_frameCount++;
+        if (counterEnabled) {
+            const auto now = std::chrono::steady_clock::now();
+            if (g_resetFpsWindow.exchange(false, std::memory_order_relaxed)) {
+                g_frameCount = 0;
+                g_lastFpsTime = now;
+                g_currentFps.store(0, std::memory_order_relaxed);
+            }
 
-        auto now = std::chrono::steady_clock::now();
-        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - g_lastFpsTime).count();
-
-        if (elapsed >= 1000) {
-            g_currentFps = static_cast<int>(g_frameCount * 1000 / elapsed);
-            g_frameCount = 0;
-            g_lastFpsTime = now;
+            ++g_frameCount;
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    now - g_lastFpsTime).count();
+            if (elapsed >= 1000) {
+                g_currentFps.store(static_cast<int>(g_frameCount * 1000 / elapsed),
+                                   std::memory_order_relaxed);
+                g_frameCount = 0;
+                g_lastFpsTime = now;
+            }
         }
     }
 
@@ -130,7 +154,6 @@ static bool ensureSwapHook() {
         return false;
     }
 
-    g_lastFpsTime = std::chrono::steady_clock::now();
     g_swapHookInstalled = true;
     LOGI("Successfully hooked eglSwapBuffers");
     return true;
@@ -171,7 +194,7 @@ extern "C" {
 JNIEXPORT jboolean JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeInit(JNIEnv* env, jclass clazz) {
     std::lock_guard<std::mutex> lock(g_installMutex);
-    if (g_initialized) {
+    if (g_initialized.load(std::memory_order_acquire)) {
         return JNI_TRUE;
     }
 
@@ -181,7 +204,7 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeInit(JNIEnv* e
         return JNI_FALSE;
     }
 
-    g_initialized = true;
+    g_initialized.store(true, std::memory_order_release);
     LOGI("FPS mod initialized successfully");
     return JNI_TRUE;
 }
@@ -191,9 +214,16 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeGetFps(JNIEnv*
     return g_currentFps.load();
 }
 
+JNIEXPORT void JNICALL
+Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeSetCounterEnabled(
+        JNIEnv* env, jclass clazz, jboolean enabled) {
+    g_counterEnabled.store(enabled == JNI_TRUE, std::memory_order_relaxed);
+    g_resetFpsWindow.store(true, std::memory_order_relaxed);
+}
+
 JNIEXPORT jboolean JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeIsInitialized(JNIEnv* env, jclass clazz) {
-    return g_initialized ? JNI_TRUE : JNI_FALSE;
+    return g_initialized.load(std::memory_order_acquire) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL
@@ -209,7 +239,8 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeSetUnlock(JNIE
 
 JNIEXPORT jboolean JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_FpsMod_nativeIsUnlockActive(JNIEnv* env, jclass clazz) {
-    return (g_unlock.load() && g_unlockApplied) ? JNI_TRUE : JNI_FALSE;
+    return (g_unlock.load(std::memory_order_relaxed) &&
+            g_unlockApplied.load(std::memory_order_relaxed)) ? JNI_TRUE : JNI_FALSE;
 }
 
 }

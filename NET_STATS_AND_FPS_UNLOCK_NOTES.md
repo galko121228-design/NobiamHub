@@ -1,32 +1,32 @@
-# Ping / packet-loss HUD and FPS Unlock
+# Ping HUD and FPS Unlock
 
-Two new inbuilt modules (Mod menu -> Inbuilt): **Ping & Packet Loss** (`net_stats`) and **FPS Unlock** (`fps_unlock`).
+Two new inbuilt modules (Mod menu -> Inbuilt): **Ping** (`net_stats`) and **FPS Unlock** (`fps_unlock`).
 
-## Ping & Packet Loss
+## Ping
 
-HUD element, draggable in the HUD editor like the FPS counter. Text: `● 42 ms  0.4%`.
+HUD element, draggable in the HUD editor like the FPS counter. Text: `● 42 ms`.
 
 | | green | yellow | red |
 |---|---|---|---|
 | ping | < 80 ms | 80-150 ms | > 150 ms |
-| loss | < 1 % | 1-5 % | >= 5 % |
 
-The dot shows the worse of the two. States: `Ping: --` (no server session), yellow `No data for N s` (stalled),
-red `Connection lost` (silent for 5 s+). The module's config has a toggle to show incoming (down arrow) and outgoing
-(up arrow) loss separately.
+States: `Ping: --` (no server session), yellow `No data for N s` (stalled), red `Connection lost` (silent for 5 s+).
+Packet loss is **not** measured any more (removed together with its "show incoming / outgoing separately" setting).
 
 How it works (`app/src/main/cpp/inbuiltmods/src/netstats/`):
 
-* `netstats.cpp` hooks libc `sendto/recvfrom/sendmsg/recvmsg/sendmmsg/recvmmsg` (same Gloss mechanism as the FPS counter)
+* `netstats.cpp` hooks libc `sendto/recvfrom/sendmsg/recvmsg` (same Gloss mechanism as the FPS counter)
   and passes every UDP payload, read-only, to the tracker. Nothing is sent, delayed or modified.
-* `netstats_core.h` follows RakNet's own datagram bookkeeping (data seq numbers, ACK, NAK):
-  ping = send time of datagram N -> ACK for N; outgoing loss = NAK'd or never ACK'd; incoming loss = sequence gaps that
-  are never filled. 10 s sliding window. A peer only counts as a server after 8 consecutive plausible datagrams.
+* `netstats_core.h` follows RakNet's datagram bookkeeping: ping = send time of datagram N -> ACK for N (smoothed).
+  A peer only counts as a server after 8 consecutive plausible datagrams.
+* Crash-hardening: `sendmmsg/recvmmsg` are no longer hooked; hooks are installed at most once per process (a retry after a
+  half-successful attempt used to hook the same function twice); the observer uses `try_lock`, so it can never block the
+  game's network thread.
 * Host-side unit test of the algorithm: `app/src/main/cpp/inbuiltmods/tests/netstats_core_test.cpp`
   (`g++ -std=c++17 -Isrc tests/netstats_core_test.cpp -o /tmp/t && /tmp/t`).
 
 Diagnostics: logcat tag `LeviNet` lists which libc functions were hooked; `NetStatsOverlay` logs
-`RakNet datagrams seen: tx=.. rx=..` 15 s after start. `tx=0` or `rx=0` means the game uses a call that is not hooked yet.
+`RakNet datagrams seen: tx=.. rx=..` 15 s after start. `tx=0` or `rx=0` means the game uses a call that is not hooked.
 
 ## FPS Unlock
 

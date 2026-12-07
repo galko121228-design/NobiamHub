@@ -81,6 +81,7 @@ class MinecraftActivity : MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         trace = LaunchTrace.ensure(intent)
+        MinecraftVersionCompatibility.setCurrentVersion(intent.getStringExtra("MINECRAFT_VERSION"))
         trace.mark("MinecraftActivity onCreate entered")
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(resolveLaunchBackgroundColor()))
 
@@ -159,6 +160,7 @@ class MinecraftActivity : MainActivity() {
 
     override fun onNewIntent(intent: Intent) {
         setIntent(intent)
+        MinecraftVersionCompatibility.setCurrentVersion(intent.getStringExtra("MINECRAFT_VERSION"))
         super.onNewIntent(intent)
     }
 
@@ -176,6 +178,12 @@ class MinecraftActivity : MainActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Клавиши зума / быстрого взгляда обрабатываем первыми, чтобы игра их не «съела»
+        overlayManager?.let { manager ->
+            if (manager.handleKeyEvent(event.keyCode, event.action)) {
+                return true
+            }
+        }
         val unicodeChar = event.unicodeChar
         if (event.action == KeyEvent.ACTION_UP) {
             if (org.levimc.launcher.preloader.PreloaderInput.onKeyEvent(event.keyCode, unicodeChar, false)) {
@@ -189,11 +197,6 @@ class MinecraftActivity : MainActivity() {
             }
         }
 
-        overlayManager?.let { manager ->
-            if (manager.handleKeyEvent(event.keyCode, event.action)) {
-                return true
-            }
-        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -231,11 +234,11 @@ class MinecraftActivity : MainActivity() {
             event.actionMasked == MotionEvent.ACTION_BUTTON_RELEASE) {
             
             val isDown = event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS
+            // Observe physical mouse input before the game preloader can consume it.
+            overlayManager?.handleMouseEvent(event)
             if (org.levimc.launcher.preloader.PreloaderInput.onMouse(event.actionButton, isDown)) {
                 return true
             }
-            
-            overlayManager?.handleMouseEvent(event)
         }
 
         if (event.action == MotionEvent.ACTION_SCROLL) {

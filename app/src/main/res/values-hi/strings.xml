@@ -704,7 +704,7 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="clear">साफ़ करें</string>
 
     <string name="unsupported_version_title">असमर्थित संस्करण</string>
-    <string name="unsupported_version_msg">यह लॉन्चर 1.21.80 से पुराने Minecraft संस्करणों का समर्थन नहीं करता है।</string>
+    <string name="unsupported_version_msg">यह लॉन्चर Minecraft 1.21.80 से 1.26.x तक और नए 26.x संस्करण प्रारूप का समर्थन करता है।</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">%s द्वारा</string>
     <string name="mod_version_chip">संस्करण %s</string>

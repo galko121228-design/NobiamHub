@@ -210,6 +210,7 @@ public class ContentListActivity extends BaseActivity {
                 break;
             case TYPE_BEHAVIOR_PACKS:
                 binding.titleText.setText(getString(R.string.behavior_packs_title));
+                binding.behaviorPacksInfo.setVisibility(View.VISIBLE);
                 setupPacksRecyclerView();
                 break;
             case TYPE_SCREENSHOTS:
@@ -707,14 +708,14 @@ public class ContentListActivity extends BaseActivity {
         new CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_add_server))
                 .setCustomView(dialogView)
-                .setPositiveButton(getString(R.string.add), v -> {
+                .setPositiveButtonWithResult(getString(R.string.add), v -> {
                     String name = serverNameEdit.getText().toString().trim();
                     String ip = serverIpEdit.getText().toString().trim();
                     String portStr = serverPortEdit.getText().toString().trim();
 
                     if (TextUtils.isEmpty(name) || TextUtils.isEmpty(ip)) {
                         Toast.makeText(this, R.string.server_details_required, Toast.LENGTH_SHORT).show();
-                        return;
+                        return false;
                     }
 
                     int port = 19132;
@@ -723,11 +724,16 @@ public class ContentListActivity extends BaseActivity {
                             port = Integer.parseInt(portStr);
                         } catch (NumberFormatException e) {
                             Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
-                            return;
+                            return false;
                         }
+                    }
+                    if (port < 1 || port > 65535) {
+                        Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
+                        return false;
                     }
 
                     addServer(new org.levimc.launcher.core.content.ServerItem(name, ip, port));
+                    return true;
                 })
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show();

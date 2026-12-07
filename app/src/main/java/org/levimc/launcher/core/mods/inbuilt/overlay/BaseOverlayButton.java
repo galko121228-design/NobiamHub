@@ -45,6 +45,7 @@ public abstract class BaseOverlayButton {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean isShowing = false;
     private boolean isHiding = false;
+    private boolean buttonPressActive = false;
     private Runnable pendingShowRunnable;
     private boolean isHudEditorSelected = false;
     
@@ -198,6 +199,7 @@ public abstract class BaseOverlayButton {
     }
 
     public void hide() {
+        endButtonPress();
         if (pendingShowRunnable != null) {
             handler.removeCallbacks(pendingShowRunnable);
             pendingShowRunnable = null;
@@ -226,6 +228,9 @@ public abstract class BaseOverlayButton {
     private boolean isHudEditorMode = false;
     
     public void setHudEditorMode(boolean active) {
+        if (active) {
+            endButtonPress();
+        }
         this.isHudEditorMode = active;
         if (!active) {
             isHudEditorSelected = false;
@@ -302,14 +307,14 @@ public abstract class BaseOverlayButton {
                 touchDownTime = SystemClock.uptimeMillis();
                 v.getParent().requestDisallowInterceptTouchEvent(!isLocked || isHudEditorMode);
                 if (!isHudEditorMode) {
-                    onButtonPressStart();
+                    beginButtonPress();
                 }
                 
                 if (longPressRunnable != null) {
                     handler.removeCallbacks(longPressRunnable);
                 }
                 longPressRunnable = () -> {
-                    if (!isDragging && isShowing && !isHudEditorMode) {
+                    if (!isDragging && isShowing && !isHudEditorMode && !isHoldButton()) {
                         showSliderOverlay();
                     }
                 };
@@ -345,13 +350,13 @@ public abstract class BaseOverlayButton {
                 float totalDy = event.getRawY() - initialTouchY;
                 boolean wasDragging = Math.abs(totalDx) > DRAG_THRESHOLD || Math.abs(totalDy) > DRAG_THRESHOLD;
 
-                if (!wasDragging && elapsed < TAP_TIMEOUT && !isHudEditorMode) {
+                if (!wasDragging && elapsed < TAP_TIMEOUT && !isHudEditorMode && !isHoldButton()) {
                     handler.post(this::onButtonClick);
                 } else if (isDragging && isHudEditorMode) {
                     savePosition(wmParams.x, wmParams.y);
                 }
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -363,7 +368,7 @@ public abstract class BaseOverlayButton {
                     handler.removeCallbacks(longPressRunnable);
                 }
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -394,14 +399,14 @@ public abstract class BaseOverlayButton {
                 touchDownTime = SystemClock.uptimeMillis();
                 v.getParent().requestDisallowInterceptTouchEvent(!isLocked || isHudEditorMode);
                 if (!isHudEditorMode) {
-                    onButtonPressStart();
+                    beginButtonPress();
                 }
                 
                 if (longPressRunnable != null) {
                     handler.removeCallbacks(longPressRunnable);
                 }
                 longPressRunnable = () -> {
-                    if (!isDragging && isShowing && !isHudEditorMode) {
+                    if (!isDragging && isShowing && !isHudEditorMode && !isHoldButton()) {
                         showSliderOverlay();
                     }
                 };
@@ -437,13 +442,13 @@ public abstract class BaseOverlayButton {
                 float totalDy = event.getRawY() - initialTouchY;
                 boolean wasDragging = Math.abs(totalDx) > DRAG_THRESHOLD || Math.abs(totalDy) > DRAG_THRESHOLD;
 
-                if (!wasDragging && elapsed < TAP_TIMEOUT && !isHudEditorMode) {
+                if (!wasDragging && elapsed < TAP_TIMEOUT && !isHudEditorMode && !isHoldButton()) {
                     handler.post(this::onButtonClick);
                 } else if (isDragging && (!isLocked || isHudEditorMode)) {
                     savePosition(params.leftMargin, params.topMargin);
                 }
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -454,7 +459,7 @@ public abstract class BaseOverlayButton {
                     handler.removeCallbacks(longPressRunnable);
                 }
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -492,6 +497,28 @@ public abstract class BaseOverlayButton {
     protected abstract int getIconResource();
     protected abstract void onButtonClick();
 
+    private void beginButtonPress() {
+        if (buttonPressActive) return;
+        buttonPressActive = true;
+        onButtonPressStart();
+    }
+
+    private void endButtonPress() {
+        if (!buttonPressActive) return;
+        buttonPressActive = false;
+        onButtonPressEnd();
+    }
+
+    /** Changes visibility and safely releases any held action before hiding the control. */
+    public void setVisibility(int visibility) {
+        if (visibility != View.VISIBLE) {
+            endButtonPress();
+        }
+        if (overlayView != null) {
+            overlayView.setVisibility(visibility);
+        }
+    }
+
     protected void configureOverlayView(View view) {
         if (view instanceof ImageButton) {
             ImageButton button = (ImageButton) view;
@@ -501,6 +528,9 @@ public abstract class BaseOverlayButton {
             button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
         }
     }
+
+    /** true: кнопка работает как «удерживать» (нажал — активно, отпустил — выключено), без тапа и без слайдера. */
+    protected boolean isHoldButton() { return false; }
 
     protected void onButtonPressStart() {}
 

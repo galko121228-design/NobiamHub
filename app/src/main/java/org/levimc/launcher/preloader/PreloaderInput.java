@@ -1,6 +1,7 @@
 package org.levimc.launcher.preloader;
 
 import java.io.File;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class PreloaderInput {
     public static native boolean nativeOnTouch(int action, int pointerId, float x, float y);
@@ -18,7 +19,7 @@ public class PreloaderInput {
     public static native void nativeRegisterAttackCallback();
     public static native void nativeUnregisterAttackCallback();
 
-    private static volatile Runnable attackCallback = null;
+    private static final CopyOnWriteArrayList<Runnable> attackCallbacks = new CopyOnWriteArrayList<>();
 
     public static void configureSignatureRules(File rulesFile, String minecraftVersion) {
         try {
@@ -120,26 +121,45 @@ public class PreloaderInput {
     }
 
     public static void registerAttackCallback(Runnable callback) {
-        attackCallback = callback;
-        try {
-            nativeRegisterAttackCallback();
-        } catch (UnsatisfiedLinkError e) {
+        if (callback == null) return;
+        synchronized (PreloaderInput.class) {
+            if (!attackCallbacks.addIfAbsent(callback) || attackCallbacks.size() != 1) return;
+            try {
+                nativeRegisterAttackCallback();
+            } catch (UnsatisfiedLinkError ignored) {
+            }
         }
     }
 
+    public static void unregisterAttackCallback(Runnable callback) {
+        if (callback == null) return;
+        synchronized (PreloaderInput.class) {
+            if (!attackCallbacks.remove(callback) || !attackCallbacks.isEmpty()) return;
+            try {
+                nativeUnregisterAttackCallback();
+            } catch (UnsatisfiedLinkError ignored) {
+            }
+        }
+    }
+
+    /** Compatibility method: unregister every listener. Prefer the listener overload. */
     public static void unregisterAttackCallback() {
-        attackCallback = null;
-        try {
-            nativeUnregisterAttackCallback();
-        } catch (UnsatisfiedLinkError e) {
+        synchronized (PreloaderInput.class) {
+            attackCallbacks.clear();
+            try {
+                nativeUnregisterAttackCallback();
+            } catch (UnsatisfiedLinkError ignored) {
+            }
         }
     }
 
     /** Called from native code (LocalPlayer::swing hook). */
     public static void onNativeAttack() {
-        Runnable cb = attackCallback;
-        if (cb != null) {
-            cb.run();
+        for (Runnable callback : attackCallbacks) {
+            try {
+                callback.run();
+            } catch (RuntimeException ignored) {
+            }
         }
     }
 }

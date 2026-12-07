@@ -19,6 +19,7 @@ public class FpsMod {
 
     public static native boolean nativeInit();
     public static native int nativeGetFps();
+    public static native void nativeSetCounterEnabled(boolean enabled);
     public static native boolean nativeIsInitialized();
 
     public static native boolean nativeInitUnlock();

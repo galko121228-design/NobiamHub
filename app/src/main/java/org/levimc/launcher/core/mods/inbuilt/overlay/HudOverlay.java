@@ -77,17 +77,32 @@ public class HudOverlay extends View {
         setElevation(100f);
     }
 
-    private final android.view.Choreographer.FrameCallback frameCallback = new android.view.Choreographer.FrameCallback() {
+    // External HUD commands are data-driven, not a full-screen animation. Polling native state
+    // on every display vsync created arrays and Java command objects up to 120 times per second.
+    // Keep the visual rendering unchanged, but refresh the command snapshot at a bounded rate.
+    private static final long ACTIVE_REFRESH_INTERVAL_MS = 33L;
+    private static final long IDLE_REFRESH_INTERVAL_MS = 200L;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private DrawCommand[] cachedDrawCommands = new DrawCommand[0];
+
+    private final Runnable refreshRunnable = new Runnable() {
         @Override
-        public void doFrame(long frameTimeNanos) {
-            if (isShowing) {
+        public void run() {
+            if (!isShowing) return;
+
+            DrawCommand[] previous = cachedDrawCommands;
+            DrawCommand[] latest = ExternalModBridge.getDrawCommands();
+            cachedDrawCommands = latest != null ? latest : new DrawCommand[0];
+            if (cachedDrawCommands.length > 0 || previous.length > 0 || isHudEditorMode) {
                 invalidate();
-                android.view.Choreographer.getInstance().postFrameCallback(this);
             }
+
+            long nextDelay = cachedDrawCommands.length > 0 || isHudEditorMode
+                    ? ACTIVE_REFRESH_INTERVAL_MS
+                    : IDLE_REFRESH_INTERVAL_MS;
+            handler.postDelayed(this, nextDelay);
         }
     };
-
-    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     public void show() {
         if (isShowing) return;
@@ -106,7 +121,9 @@ public class HudOverlay extends View {
                         );
                         rootView.addView(HudOverlay.this, params);
                         isShowing = true;
-                        android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
+                        cachedDrawCommands = new DrawCommand[0];
+                        handler.removeCallbacks(refreshRunnable);
+                        handler.post(refreshRunnable);
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -117,6 +134,9 @@ public class HudOverlay extends View {
 
     public void hide() {
         if (!isShowing) return;
+        isShowing = false;
+        handler.removeCallbacks(refreshRunnable);
+        cachedDrawCommands = new DrawCommand[0];
         try {
             ViewGroup rootView = ((Activity) getContext()).findViewById(android.R.id.content);
             if (rootView != null) {
@@ -125,7 +145,6 @@ public class HudOverlay extends View {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        isShowing = false;
     }
 
     private boolean isHudEditorMode = false;
@@ -357,7 +376,7 @@ public class HudOverlay extends View {
             canvas.drawColor(0x88000000);
         }
 
-        DrawCommand[] cmds = ExternalModBridge.getDrawCommands();
+        DrawCommand[] cmds = cachedDrawCommands;
         if (cmds != null) {
             for (DrawCommand cmd : cmds) {
                 if (isHudEditorMode && isHiddenInHudEditor(cmd.moduleId)) continue;

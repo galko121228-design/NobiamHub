@@ -22,6 +22,12 @@ void Transition::startTransition(uint64_t startVal, uint64_t endVal, int duratio
 void Transition::tick() {
     if (!transitionInProgress) return;
     
+    if (endTime <= startTime) {
+        current = end;
+        transitionInProgress = false;
+        return;
+    }
+
     int64_t time = getEpochTime();
     int64_t timeSinceStart = time - startTime;
     double currentProgress = static_cast<double>(timeSinceStart) / static_cast<double>(endTime - startTime);

@@ -677,7 +677,7 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="clear">Limpar</string>
 
     <string name="unsupported_version_title">Versão não suportada</string>
-    <string name="unsupported_version_msg">Este lançador não suporta versões do Minecraft anteriores a 1.21.80.</string>
+    <string name="unsupported_version_msg">Este lançador suporta Minecraft de 1.21.80 a 1.26.x e o novo esquema de versões 26.x.</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">por %s</string>
     <string name="mod_version_chip">Versão %s</string>

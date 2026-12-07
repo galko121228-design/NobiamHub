@@ -677,7 +677,7 @@ La migration doit être terminée avant de continuer avec Nobiam.</string>
     <string name="clear">Effacer</string>
 
     <string name="unsupported_version_title">Version non prise en charge</string>
-    <string name="unsupported_version_msg">Ce lanceur ne prend pas en charge les versions de Minecraft antérieures à 1.21.80.</string>
+    <string name="unsupported_version_msg">Ce lanceur prend en charge Minecraft de 1.21.80 à 1.26.x, ainsi que le nouveau système de versions 26.x.</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">par %s</string>
     <string name="mod_version_chip">Version %s</string>

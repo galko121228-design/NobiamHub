@@ -771,7 +771,7 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="clear">Temizle</string>
 
     <string name="unsupported_version_title">Desteklenmeyen Sürüm</string>
-    <string name="unsupported_version_msg">Bu başlatıcı 1.21.80\'den eski Minecraft sürümlerini desteklemiyor.</string>
+    <string name="unsupported_version_msg">Bu başlatıcı Minecraft 1.21.80–1.26.x ve yeni 26.x sürüm şemasını destekler.</string>
     <!-- Mod Menu synced translations -->
     <string name="mod_menu_favorites">Favoriler</string>
     <string name="mod_menu_favorite">Favorilere ekle</string>

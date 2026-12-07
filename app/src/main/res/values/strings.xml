@@ -314,6 +314,7 @@ Migration must complete before Nobiam can continue.</string>
     <string name="worlds_title">Worlds</string>
     <string name="resource_packs_title">Resource Packs</string>
     <string name="behavior_packs_title">Behavior Packs</string>
+    <string name="behavior_packs_info">Behavior packs change gameplay: they can add recipes, entities, functions, and world rules. Some packs also require a matching resource pack.</string>
     <string name="skin_packs_title">Skin Packs</string>
     <string name="worlds_category">Worlds</string>
     <string name="resource_packs_category">Resource Packs</string>
@@ -596,12 +597,14 @@ Migration must complete before Nobiam can continue.</string>
     <string name="zoom_keybind_tap_to_change">Tap to change</string>
     <string name="inbuilt_mod_fps_display">FPS Display</string>
     <string name="inbuilt_mod_fps_display_desc">Shows current frames per second</string>
-    <string name="inbuilt_mod_net_stats">Ping &amp; Packet Loss</string>
-    <string name="inbuilt_mod_net_stats_desc">Live ping, packet loss and connection state on servers (green / yellow / red)</string>
+    <string name="inbuilt_mod_net_stats">Ping</string>
+    <string name="inbuilt_mod_net_stats_desc">Live ping and connection state on servers (green / yellow / red)</string>
     <string name="inbuilt_mod_fps_unlock">FPS Unlock</string>
     <string name="inbuilt_mod_fps_unlock_desc">Removes the frame-rate limits: vsync, the game\'s FPS cap and the 60 Hz display mode</string>
     <string name="inbuilt_mod_cps_display">CPS Display</string>
     <string name="inbuilt_mod_cps_display_desc">Shows clicks per second</string>
+    <string name="inbuilt_mod_keystrokes">Keystrokes</string>
+    <string name="inbuilt_mod_keystrokes_desc">Shows live WASD, jump, sneak and mouse input with per-button CPS.</string>
     <string name="inbuilt_mod_snaplook">Snaplook</string>
     <string name="inbuilt_mod_snaplook_desc">Hold to quickly look behind you (third person front)</string>
     <string name="inbuilt_mod_virtual_cursor">Virtual Cursor</string>
@@ -679,13 +682,8 @@ Migration must complete before Nobiam can continue.</string>
     <string name="mod_overlay_net_idle">Ping: --</string>
     <string name="mod_overlay_net_ping_unknown">-- ms</string>
     <string name="mod_overlay_net_ping_value">%1$d ms</string>
-    <string name="mod_overlay_net_loss_unknown">--%</string>
-    <string name="mod_overlay_net_loss_value">%1$.1f%%</string>
-    <string name="mod_overlay_net_loss_down">↓%1$.1f%%</string>
-    <string name="mod_overlay_net_loss_up">↑%1$.1f%%</string>
     <string name="mod_overlay_net_stalled">No data for %1$.1f s</string>
     <string name="mod_overlay_net_lost">Connection lost (%1$.0f s)</string>
-    <string name="mod_config_net_stats_detailed">Show incoming / outgoing loss separately</string>
     <string name="mod_config_overlay_button_size_dp">Overlay Button Size (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Overlay Opacity (%)</string>
     <string name="mod_config_overlay_show_everywhere" formatted="false">Show Everywhere</string>
@@ -839,7 +837,7 @@ Migration must complete before Nobiam can continue.</string>
     <string name="clear">Clear</string>
 
     <string name="unsupported_version_title">Unsupported Version</string>
-    <string name="unsupported_version_msg">This launcher does not support Minecraft versions older than 1.21.80.</string>
+    <string name="unsupported_version_msg">This launcher supports Minecraft 1.21.80–1.26.x and the newer 26.x version scheme.</string>
     <string name="instances_subtitle">Choose a game build, manage custom versions and backups.</string>
     
     <string name="accounts_subtitle">Manage the Microsoft accounts connected to Minecraft.</string>

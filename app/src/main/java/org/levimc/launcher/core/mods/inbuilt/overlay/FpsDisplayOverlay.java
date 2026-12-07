@@ -69,6 +69,9 @@ public class FpsDisplayOverlay {
         handler.postDelayed(() -> {
             if (FpsMod.init()) {
                 initialized = true;
+                if (isShowing) {
+                    FpsMod.nativeSetCounterEnabled(true);
+                }
                 Log.i(TAG, "FPS native initialized successfully");
             } else {
                 Log.e(TAG, "Failed to initialize FPS native");
@@ -82,6 +85,8 @@ public class FpsDisplayOverlay {
 
         if (!initialized) {
             initializeNative();
+        } else {
+            FpsMod.nativeSetCounterEnabled(true);
         }
 
         try {
@@ -332,6 +337,9 @@ public class FpsDisplayOverlay {
         if (!isShowing) return;
         isShowing = false;
         handler.removeCallbacks(updateRunnable);
+        if (initialized) {
+            FpsMod.nativeSetCounterEnabled(false);
+        }
         try {
             if (wmParams != null && windowManager != null) {
                 windowManager.removeView(overlayView);

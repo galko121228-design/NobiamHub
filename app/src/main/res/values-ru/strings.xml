@@ -246,6 +246,7 @@
     <string name="worlds_title">Миры</string>
     <string name="resource_packs_title">Наборы ресурсов</string>
     <string name="behavior_packs_title">Наборы поведения</string>
+    <string name="behavior_packs_info">Наборы поведения добавляют игровые механики: рецепты, сущности, функции и правила мира. Для работы некоторых наборов требуется соответствующий набор ресурсов.</string>
     <string name="storage_internal">Внутренняя</string>
     <string name="storage_external">Внешняя</string>
     <string name="storage_version_isolation">Изоляция версии</string>
@@ -469,12 +470,14 @@
     <string name="zoom_keybind_tap_to_change">Нажмите, чтобы изменить</string>
     <string name="inbuilt_mod_fps_display">Отображение FPS</string>
     <string name="inbuilt_mod_fps_display_desc">Показывает текущую частоту кадров в секунду</string>
-    <string name="inbuilt_mod_net_stats">Пинг и потери пакетов</string>
-    <string name="inbuilt_mod_net_stats_desc">Живой пинг, потери пакетов и состояние соединения на серверах (зелёный / жёлтый / красный)</string>
+    <string name="inbuilt_mod_net_stats">Пинг</string>
+    <string name="inbuilt_mod_net_stats_desc">Живой пинг и состояние соединения на серверах (зелёный / жёлтый / красный)</string>
     <string name="inbuilt_mod_fps_unlock">Разблокировка FPS</string>
     <string name="inbuilt_mod_fps_unlock_desc">Снимает ограничения частоты кадров: вертикальную синхронизацию, лимит FPS игры и режим экрана 60 Гц</string>
     <string name="inbuilt_mod_cps_display">Отображение CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Показывает количество кликов в секунду</string>
+    <string name="inbuilt_mod_keystrokes">Кейстрокес</string>
+    <string name="inbuilt_mod_keystrokes_desc">Показывает нажатия WASD, прыжок, приседание и клики мыши с отдельным CPS.</string>
     <string name="inbuilt_mod_snaplook">Быстрый взгляд назад</string>
     <string name="inbuilt_mod_snaplook_desc">Удерживайте для быстрого взгляда назад (вид спереди от третьего лица)</string>
     <string name="inbuilt_badge">ВСТРОЕН</string>
@@ -707,7 +710,7 @@
     <string name="clear">Очистить</string>
 
     <string name="unsupported_version_title">Неподдерживаемая версия</string>
-    <string name="unsupported_version_msg">Этот лаунчер не поддерживает версии Minecraft старше 1.21.80.</string>
+    <string name="unsupported_version_msg">Лаунчер поддерживает Minecraft от 1.21.80 до 1.26.x, а также новый формат версий 26.x.</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">от %s</string>
     <string name="mod_version_chip">Версия %s</string>
@@ -776,13 +779,8 @@
     <string name="mod_overlay_net_idle">Пинг: --</string>
     <string name="mod_overlay_net_ping_unknown">-- мс</string>
     <string name="mod_overlay_net_ping_value">%1$d мс</string>
-    <string name="mod_overlay_net_loss_unknown">--%</string>
-    <string name="mod_overlay_net_loss_value">%1$.1f%%</string>
-    <string name="mod_overlay_net_loss_down">↓%1$.1f%%</string>
-    <string name="mod_overlay_net_loss_up">↑%1$.1f%%</string>
     <string name="mod_overlay_net_stalled">Нет данных %1$.1f с</string>
     <string name="mod_overlay_net_lost">Связь потеряна (%1$.0f с)</string>
-    <string name="mod_config_net_stats_detailed">Показывать входящие и исходящие потери отдельно</string>
     <string name="mod_config_overlay_button_size_dp">Размер кнопки оверлея (dp)</string>
     <string name="mod_config_overlay_opacity_percent" formatted="false">Непрозрачность оверлея (%)</string>
     <string name="mod_config_cursor_sensitivity_percent" formatted="false">Чувствительность курсора (%)</string>

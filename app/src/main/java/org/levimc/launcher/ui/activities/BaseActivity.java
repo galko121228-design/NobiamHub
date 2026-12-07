@@ -15,6 +15,7 @@ import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -54,6 +55,8 @@ public class BaseActivity extends AppCompatActivity {
     private int appliedThemeGeneration = -1;
     private int appliedPersonalizationGeneration = -1;
     private boolean navBarInjected = false;
+    private boolean personalizationPreDrawScheduled = false;
+    private boolean personalizationAppliedBeforeFirstDraw = false;
     private final OkHttpClient navAvatarClient = new OkHttpClient();
     private final ExecutorService navAccountExecutor = Executors.newSingleThreadExecutor();
     private ActivityResultLauncher<Intent> navAccountLoginLauncher;
@@ -119,7 +122,7 @@ public class BaseActivity extends AppCompatActivity {
     private void wrapWithNavBar(View contentView) {
         if (shouldSkipNavBar()) {
             super.setContentView(contentView);
-            applyPersonalization();
+            applyPersonalizationBeforeFirstDraw();
             return;
         }
 
@@ -139,16 +142,15 @@ public class BaseActivity extends AppCompatActivity {
         contentView.setLayoutParams(contentParams);
         wrapper.addView(contentView);
 
-        // Windows are laid out under display cutouts (shortEdges); in landscape the cutout sits
-        // on the left or right edge, so keep the rail and content clear of it.
-        // This is the ONLY place that positions the rail: every screen (home, settings, about,
-        // quick launch, instances, ...) gets exactly the same inset, so the rail never jumps
-        // between screens. Do not special-case individual screens here.
+        // Keep the right-side cutout clear, but do not apply the left safe inset to the whole
+        // launcher: it created an oversized empty strip before the navigation rail. The rail
+        // and every screen already have their own measured inner spacing in nav_bar.xml and the
+        // shared screen_pad_* dimensions. Applying the inset here moves the rail AND content as
+        // one grid, so all top-level screens stay aligned without screen-specific offsets.
         wrapper.setOnApplyWindowInsetsListener((v, insets) -> {
             android.view.DisplayCutout cutout = insets.getDisplayCutout();
-            int left = cutout != null ? cutout.getSafeInsetLeft() : 0;
             int right = cutout != null ? cutout.getSafeInsetRight() : 0;
-            v.setPadding(left, 0, right, 0);
+            v.setPadding(0, 0, right, 0);
             return insets;
         });
 
@@ -156,8 +158,47 @@ public class BaseActivity extends AppCompatActivity {
         navBarInjected = true;
         setupBaseNavBar();
 
-        applyPersonalization();
+        // Apply the user's accent immediately before the first content frame is drawn. This
+        // prevents the palette's XML defaults from flashing on screen during Activity startup.
+        applyPersonalizationBeforeFirstDraw();
+    }
 
+    private void applyPersonalizationBeforeFirstDraw() {
+        if (personalizationAppliedBeforeFirstDraw) {
+            applyPersonalization();
+            return;
+        }
+        if (personalizationPreDrawScheduled) return;
+
+        View root = findViewById(android.R.id.content);
+        if (root == null) {
+            applyPersonalization();
+            return;
+        }
+
+        ViewTreeObserver observer = root.getViewTreeObserver();
+        if (!observer.isAlive()) {
+            applyPersonalization();
+            personalizationAppliedBeforeFirstDraw = true;
+            return;
+        }
+
+        personalizationPreDrawScheduled = true;
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                ViewTreeObserver currentObserver = root.getViewTreeObserver();
+                if (currentObserver.isAlive()) {
+                    currentObserver.removeOnPreDrawListener(this);
+                }
+                personalizationPreDrawScheduled = false;
+                personalizationAppliedBeforeFirstDraw = true;
+                if (!isFinishing() && !isDestroyed()) {
+                    applyPersonalization();
+                }
+                return true;
+            }
+        });
     }
 
     private void applyPersonalization() {
@@ -559,13 +600,19 @@ public class BaseActivity extends AppCompatActivity {
         super.onResume();
         int currentGen = ThemeManager.getThemeChangeGeneration();
         int currentPGen = PersonalizationManager.getChangeGeneration();
-        if (appliedThemeGeneration != currentGen || appliedPersonalizationGeneration != currentPGen) {
+        // A light/dark theme switch changes resource qualifiers, so that still needs a
+        // recreation. Accent and wallpaper changes do not: repaint the existing view tree
+        // in place instead of rebuilding the whole screen when returning from Settings.
+        if (appliedThemeGeneration != currentGen) {
             appliedThemeGeneration = currentGen;
             appliedPersonalizationGeneration = currentPGen;
             recreate();
             return;
         }
-        getDelegate().applyDayNight();
+        if (appliedPersonalizationGeneration != currentPGen) {
+            appliedPersonalizationGeneration = currentPGen;
+            applyPersonalization();
+        }
         hideSystemUI();
         refreshNavAccountUI();
         // Coming back to this screen (e.g. via Back): glide the pill home if another screen moved it.

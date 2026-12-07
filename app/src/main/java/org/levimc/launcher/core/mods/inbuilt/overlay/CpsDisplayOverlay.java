@@ -51,6 +51,7 @@ public class CpsDisplayOverlay {
     // (air, block, entity) is then counted from the game itself.
     private boolean nativeAttackHookAvailable = false;
     private boolean nativeCallbackRegistered = false;
+    private final Runnable nativeAttackListener = this::onNativeAttack;
 
     private final Runnable updateRunnable = new Runnable() {
         @Override
@@ -78,7 +79,7 @@ public class CpsDisplayOverlay {
             nativeAttackHookAvailable = true;
         }
         if (nativeAttackHookAvailable && !nativeCallbackRegistered) {
-            PreloaderInput.registerAttackCallback(this::onNativeAttack);
+            PreloaderInput.registerAttackCallback(nativeAttackListener);
             nativeCallbackRegistered = true;
         }
         return nativeAttackHookAvailable;
@@ -429,7 +430,7 @@ public class CpsDisplayOverlay {
         overlayView = null;
         statsText = null;
         if (nativeCallbackRegistered) {
-            PreloaderInput.unregisterAttackCallback();
+            PreloaderInput.unregisterAttackCallback(nativeAttackListener);
             nativeCallbackRegistered = false;
         }
         synchronized (clickTimes) {
