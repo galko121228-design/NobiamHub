@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick Launch (v3 redesign), landscape-first like Home: a hero on the left that says what this
+     screen is, a scrolling grid of action tiles on the right. Same grid, radii and tile
+     language as Home/Settings (28 hero, 24 tile, 14 icon tile). The navigation rail is added by
+     BaseActivity, so this layout only owns its own content padding. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/screen_pad_start"
+    android:paddingTop="@dimen/screen_pad_top"
+    android:paddingEnd="@dimen/screen_pad_end"
+    android:paddingBottom="@dimen/screen_pad_bottom">
+
+    <!-- Hero -->
+    <FrameLayout
+        android:id="@+id/quick_launch_hero"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.5"
+        android:background="@drawable/bg_hero_card"
+        android:clipToOutline="true">
+
+        <View
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="-48dp"
+            android:layout_marginEnd="-48dp"
+            android:background="@drawable/bg_hero_glow" />
+
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="12dp"
+            android:alpha="0.12"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_hero_cube"
+            app:tint="@color/accent_text" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_icon_tile_hero">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_qa_launch"
+                    app:tint="@color/on_primary_container" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeMinTextSize="18sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="@font/misans"
+                android:letterSpacing="-0.02"
+                android:maxLines="3"
+                android:text="@string/quick_launch_title"
+                android:textColor="@color/on_surface"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:autoSizeMaxTextSize="12.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="@font/misans"
+                android:maxLines="7"
+                android:text="@string/quick_launch_subtitle"
+                android:textColor="@color/text_secondary"
+                android:textSize="12.5sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Protocol chip: tells the user what these tiles actually do. Not translatable. -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_hero_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_dot_accent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="monospace"
+                    android:text="minecraft://"
+                    android:textColor="@color/on_primary_container"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Actions. Tiles carry their own 6dp margin; the negative margin here makes the outer
+         edges of the grid line up with the content grid (and the hero) exactly. -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/quick_actions_recycler"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="-6dp"
+        android:layout_marginEnd="-6dp"
+        android:layout_marginBottom="-6dp"
+        android:layout_weight="1.7"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:scrollbars="none" />
+
+</LinearLayout>
