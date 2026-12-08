@@ -513,37 +513,37 @@ public final class KeystrokesOverlay {
         private void drawPanel(Canvas canvas) {
             rect.set(1.2f, 1.2f, BASE_WIDTH_DP - 1.2f, BASE_HEIGHT_DP - 1.2f);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xE8141D2A);
-            paint.setShadowLayer(9f, 0f, 3f, 0x66000000);
+            paint.setColor(0x8C07090D);
+            paint.setShadowLayer(9f, 0f, 3f, 0x55000000);
             canvas.drawRoundRect(rect, 15f, 15f, paint);
             paint.clearShadowLayer();
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(isHudEditorMode ? 2.0f : 1.15f);
-            paint.setColor(isHudEditorMode ? 0xFF00D4FF : 0xAA35B8D4);
+            paint.setColor(isHudEditorMode ? 0xFFB4AAFF : 0x2EFFFFFF);
             canvas.drawRoundRect(rect, 15f, 15f, paint);
             paint.setStyle(Paint.Style.FILL);
             if (isHudEditorMode) {
-                paint.setColor(0x2036DDF5);
+                paint.setColor(0x207C6CFF);
                 canvas.drawRoundRect(rect, 15f, 15f, paint);
             }
         }
 
         private void drawHeader(Canvas canvas) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFF00D4FF);
+            paint.setColor(0xFF3EE6A0);
             canvas.drawCircle(15f, 17f, 3f, paint);
             paint.setTypeface(boldTypeface);
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(9.5f);
-            paint.setColor(0xFFF1F8FC);
+            paint.setColor(0xFFF2F4FA);
             canvas.drawText("KEYSTROKES", 24f, 20.5f, paint);
             paint.setTypeface(mediumTypeface);
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setTextSize(7f);
-            paint.setColor(isHudEditorMode ? 0xFF00D4FF : 0xFF8EA3B4);
+            paint.setColor(isHudEditorMode ? 0xFFB4AAFF : 0xFF7C8396);
             canvas.drawText(isHudEditorMode ? "DRAG TO MOVE" : "LIVE INPUT", 202f, 20f, paint);
             paint.setTextAlign(Paint.Align.LEFT);
-            paint.setColor(0x333DD3F0);
+            paint.setColor(0x26FFFFFF);
             canvas.drawRect(12f, 27f, 204f, 27.7f, paint);
         }
 
@@ -551,20 +551,20 @@ public final class KeystrokesOverlay {
                              String label, float amount) {
             float inset = amount * 1.2f;
             rect.set(x + inset, y + inset, x + width - inset, y + height - inset);
-            int idle = 0xD9233040;
-            int pressed = 0xF000BDEB;
+            int idle = 0xB3101319;
+            int pressed = 0xF07C6CFF;
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(blend(idle, pressed, amount));
             canvas.drawRoundRect(rect, 9f, 9f, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1f);
-            paint.setColor(blend(0x665B8298, 0xFF8DEAFF, amount));
+            paint.setColor(blend(0x33FFFFFF, 0xFFB4AAFF, amount));
             canvas.drawRoundRect(rect, 9f, 9f, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(boldTypeface);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(17f);
-            paint.setColor(0xFFF3FAFF);
+            paint.setColor(0xFFF2F4FA);
             drawCenteredText(canvas, label, rect.centerX(), rect.centerY() + 0.5f, paint);
         }
 
@@ -572,26 +572,26 @@ public final class KeystrokesOverlay {
                                    String label, int cps, float amount) {
             rect.set(x, y, x + width, y + height);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(blend(0xD91A2938, 0xF000A9D6, amount));
+            paint.setColor(blend(0xB3101319, 0xF07C6CFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(0.9f);
-            paint.setColor(blend(0x665A8296, 0xFF8DEAFF, amount));
+            paint.setColor(blend(0x33FFFFFF, 0xFFB4AAFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(mediumTypeface);
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(9f);
-            paint.setColor(0xFFB9CEDB);
+            paint.setColor(0xFFB5BBCC);
             canvas.drawText(label, x + 9f, y + 14f, paint);
             paint.setTypeface(boldTypeface);
             paint.setTextSize(15f);
-            paint.setColor(0xFFF5FBFF);
+            paint.setColor(0xFFF2F4FA);
             canvas.drawText(String.valueOf(cps), x + 9f, y + 31f, paint);
             paint.setTypeface(regularTypeface);
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setTextSize(7f);
-            paint.setColor(0xFFA6BAC7);
+            paint.setColor(0xFF7C8396);
             canvas.drawText("CPS", x + width - 8f, y + 29f, paint);
             paint.setTextAlign(Paint.Align.LEFT);
         }
@@ -600,17 +600,17 @@ public final class KeystrokesOverlay {
                                    String label, float amount) {
             rect.set(x, y, x + width, y + height);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(blend(0xD91A2938, 0xF000A9D6, amount));
+            paint.setColor(blend(0xB3101319, 0xF07C6CFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(0.9f);
-            paint.setColor(blend(0x665A8296, 0xFF8DEAFF, amount));
+            paint.setColor(blend(0x33FFFFFF, 0xFFB4AAFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(boldTypeface);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(9f);
-            paint.setColor(0xFFEAF6FC);
+            paint.setColor(0xFFF2F4FA);
             drawCenteredText(canvas, label, rect.centerX(), rect.centerY(), paint);
             paint.setTextAlign(Paint.Align.LEFT);
         }

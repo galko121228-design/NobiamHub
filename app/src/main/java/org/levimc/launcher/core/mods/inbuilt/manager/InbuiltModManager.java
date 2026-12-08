@@ -19,6 +19,11 @@ public class InbuiltModManager {
     private static final String KEY_PAUSE_MENU_ONLY = "pause_menu_only";
     private static final String KEY_COMPACT_PANEL = "mod_menu_compact_panel";
     private static final String KEY_HAPTICS = "mod_menu_haptics";
+    private static final String KEY_HANDLE_SIDE_RIGHT = "mod_menu_handle_right";
+    private static final String KEY_HANDLE_SIZE = "mod_menu_handle_size";
+    private static final String KEY_HANDLE_LOCKED = "mod_menu_handle_locked";
+    private static final String KEY_HANDLE_Y = "mod_menu_handle_y";
+    private static final String KEY_HUD_SNAP = "hud_editor_snap";
     private static final String KEY_FAVORITE_MOD_KEYS = "favorite_mod_keys";
     private static final String KEY_INBUILT_MOD_ENABLED_PREFIX = "inbuilt_mod_enabled_";
     private static final String KEY_EXTERNAL_MODULE_ENABLED_PREFIX = "external_module_enabled_";
@@ -119,6 +124,64 @@ public class InbuiltModManager {
 
     public void setCompactPanel(boolean enabled) {
         prefs.edit().putBoolean(KEY_COMPACT_PANEL, enabled).apply();
+    }
+
+    public boolean isHandleOnRight() {
+        return prefs.getBoolean(KEY_HANDLE_SIDE_RIGHT, true);
+    }
+
+    public void setHandleOnRight(boolean right) {
+        prefs.edit().putBoolean(KEY_HANDLE_SIDE_RIGHT, right).apply();
+    }
+
+    public int getHandleSize() {
+        return Math.max(32, Math.min(64, prefs.getInt(KEY_HANDLE_SIZE, 44)));
+    }
+
+    public void setHandleSize(int sizeDp) {
+        prefs.edit().putInt(KEY_HANDLE_SIZE, Math.max(32, Math.min(64, sizeDp))).apply();
+    }
+
+    public boolean isHandleLocked() {
+        return prefs.getBoolean(KEY_HANDLE_LOCKED, false);
+    }
+
+    public void setHandleLocked(boolean locked) {
+        prefs.edit().putBoolean(KEY_HANDLE_LOCKED, locked).apply();
+    }
+
+    /** Vertical handle position as a 0..1 fraction of the screen height; -1 when never moved. */
+    public float getHandleYFraction() {
+        return prefs.getFloat(KEY_HANDLE_Y, -1f);
+    }
+
+    public void setHandleYFraction(float fraction) {
+        prefs.edit().putFloat(KEY_HANDLE_Y, Math.max(0f, Math.min(1f, fraction))).apply();
+    }
+
+    public boolean isHudSnapEnabled() {
+        return prefs.getBoolean(KEY_HUD_SNAP, true);
+    }
+
+    public void setHudSnapEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_HUD_SNAP, enabled).apply();
+    }
+
+    /** Restores the appearance and behavior settings of the HUD menu to their defaults. */
+    public void resetMenuSettingsToDefaults() {
+        prefs.edit()
+            .remove(KEY_MOD_MENU_OPACITY)
+            .remove(KEY_MOD_MENU_BUTTON_OPACITY)
+            .remove(KEY_NOTIFICATIONS_ENABLED)
+            .remove(KEY_PAUSE_MENU_ONLY)
+            .remove(KEY_COMPACT_PANEL)
+            .remove(KEY_HAPTICS)
+            .remove(KEY_HANDLE_SIDE_RIGHT)
+            .remove(KEY_HANDLE_SIZE)
+            .remove(KEY_HANDLE_LOCKED)
+            .remove(KEY_HANDLE_Y)
+            .remove(KEY_HUD_SNAP)
+            .apply();
     }
 
     public boolean isHapticsEnabled() {

@@ -912,4 +912,24 @@ Migration must complete before Nobiam can continue.</string>
     <string name="sort_installed_first">Installed first</string>
     <string name="instances_empty_title">No instances found</string>
     <string name="instances_empty_hint">Import an APK or restore a backup to add one.</string>
+    <string name="mod_menu_behavior">BEHAVIOR</string>
+    <string name="mod_menu_lock_handle">Lock handle position</string>
+    <string name="mod_menu_lock_handle_desc">Prevent accidental dragging</string>
+    <string name="mod_menu_button_size">Button size</string>
+    <string name="mod_menu_handle_side">Handle side</string>
+    <string name="mod_menu_left">Left</string>
+    <string name="mod_menu_right">Right</string>
+    <string name="mod_menu_live_preview">Changes preview live in the world</string>
+    <string name="mod_menu_reset_defaults">Reset to defaults</string>
+    <string name="mod_menu_footer">Nobiam Hub · HUD v1.0</string>
+    <string name="mod_menu_all_options">All options</string>
+    <string name="mod_menu_inspector_on">ON · %1$s</string>
+    <string name="mod_menu_inspector_off">OFF · %1$s</string>
+    <string name="mod_menu_toast_enabled">%1$s enabled</string>
+    <string name="mod_menu_toast_disabled">%1$s disabled</string>
+    <string name="mod_menu_toast_active">%1$d ACTIVE</string>
+    <string name="mod_menu_handle_on">ON</string>
+    <string name="hud_editor_hint">Drag to move · Pinch to resize · Tap for options</string>
+    <string name="hud_editor_snap">Snap</string>
+    <string name="mod_menu_favorites_empty_rail">Star modules to pin them here</string>
 </resources>

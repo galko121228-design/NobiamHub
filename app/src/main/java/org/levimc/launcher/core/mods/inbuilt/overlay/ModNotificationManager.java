@@ -1,6 +1,5 @@
 package org.levimc.launcher.core.mods.inbuilt.overlay;
 
-import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.graphics.PixelFormat;
 import android.os.Handler;
@@ -12,34 +11,21 @@ import android.view.WindowManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import org.levimc.launcher.R;
 
-import java.util.ArrayList;
-import java.util.List;
-
+/** Single glass toast pill at the top of the screen: "Zoom enabled | 7 ACTIVE". A new toast replaces the old one. */
 public class ModNotificationManager {
-    private static final int DISPLAY_DURATION = 2500;
-    private static final int SLIDE_DURATION = 200;
-    private static final int NOTIFICATION_HEIGHT_DP = 70;
-    private static final int NOTIFICATION_SPACING_DP = 8;
-    private static final int BASE_MARGIN_DP = 16;
-    private static final int BOTTOM_OFFSET_DP = 60;
+    private static final int DISPLAY_DURATION = 2200;
+    private static final int ANIM_DURATION = 180;
 
     private final Activity activity;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final WindowManager windowManager;
-    private final List<NotificationEntry> activeNotifications = new ArrayList<>();
     private final float density;
-
-    private static class NotificationEntry {
-        View view;
-        WindowManager.LayoutParams params;
-        Runnable dismissRunnable;
-        int index;
-    }
+    private View current;
+    private Runnable dismissRunnable;
 
     public ModNotificationManager(Activity activity) {
         this.activity = activity;
@@ -48,136 +34,83 @@ public class ModNotificationManager {
     }
 
     public void show(String modName, String modId) {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
-        handler.post(() -> showInternal(modName, modId));
+        show(modName, modId, true, -1);
     }
 
-    private void showInternal(String modName, String modId) {
+    public void show(String modName, String modId, boolean enabled, int activeCount) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
+        handler.post(() -> showInternal(modName, modId, enabled, activeCount));
+    }
 
-        shiftNotificationsUp();
-
+    private void showInternal(String modName, String modId, boolean enabled, int activeCount) {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        removeCurrent();
         try {
-            View notificationView = LayoutInflater.from(activity).inflate(R.layout.overlay_mod_notification, null);
-            setupViews(notificationView, modName, modId);
+            View view = LayoutInflater.from(activity).inflate(R.layout.overlay_mod_notification, null);
+            ImageView icon = view.findViewById(R.id.notification_icon);
+            TextView title = view.findViewById(R.id.notification_title);
+            TextView message = view.findViewById(R.id.notification_message);
+            icon.setImageResource(ModIconHelper.getModIcon(modId));
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+            title.setText(activity.getString(
+                    enabled ? R.string.mod_menu_toast_enabled : R.string.mod_menu_toast_disabled, modName));
+            if (activeCount >= 0) {
+                message.setText(activity.getString(R.string.mod_menu_toast_active, activeCount));
+            } else {
+                message.setVisibility(View.GONE);
+            }
 
-            int margin = (int) (BASE_MARGIN_DP * density);
-            int bottomOffset = (int) (BOTTOM_OFFSET_DP * density);
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                    PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            lp.y = (int) (12 * density);
+            lp.token = activity.getWindow().getDecorView().getWindowToken();
 
-            WindowManager.LayoutParams wmParams = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_APPLICATION_PANEL,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                PixelFormat.TRANSLUCENT
-            );
-            wmParams.gravity = Gravity.BOTTOM | Gravity.END;
-            wmParams.x = margin;
-            wmParams.y = margin + bottomOffset;
-            wmParams.token = activity.getWindow().getDecorView().getWindowToken();
+            windowManager.addView(view, lp);
+            current = view;
+            view.setAlpha(0f);
+            view.setTranslationY(-12 * density);
+            view.animate().alpha(1f).translationY(0f).setDuration(ANIM_DURATION)
+                    .setInterpolator(new DecelerateInterpolator()).start();
 
-            NotificationEntry entry = new NotificationEntry();
-            entry.view = notificationView;
-            entry.params = wmParams;
-            entry.index = 0;
-
-            windowManager.addView(notificationView, wmParams);
-            activeNotifications.add(0, entry);
-
-            animateIn(notificationView);
-            startProgressAnimation(notificationView);
-
-            entry.dismissRunnable = () -> dismissNotification(entry);
-            handler.postDelayed(entry.dismissRunnable, DISPLAY_DURATION);
+            dismissRunnable = this::dismissCurrent;
+            handler.postDelayed(dismissRunnable, DISPLAY_DURATION);
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    private void shiftNotificationsUp() {
-        int shiftAmount = (int) ((NOTIFICATION_HEIGHT_DP + NOTIFICATION_SPACING_DP) * density);
-        for (NotificationEntry entry : activeNotifications) {
-            entry.index++;
-            entry.params.y += shiftAmount;
+    private void dismissCurrent() {
+        final View view = current;
+        if (view == null) return;
+        view.animate().alpha(0f).translationY(-10 * density).setDuration(ANIM_DURATION)
+                .setInterpolator(new AccelerateInterpolator())
+                .withEndAction(() -> {
+                    if (current == view) removeCurrent();
+                }).start();
+    }
+
+    private void removeCurrent() {
+        if (dismissRunnable != null) {
+            handler.removeCallbacks(dismissRunnable);
+            dismissRunnable = null;
+        }
+        if (current != null) {
             try {
-                entry.view.animate()
-                    .translationY(-shiftAmount)
-                    .setDuration(150)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .withEndAction(() -> {
-                        entry.view.setTranslationY(0);
-                        try {
-                            windowManager.updateViewLayout(entry.view, entry.params);
-                        } catch (Exception ignored) {}
-                    })
-                    .start();
+                current.animate().cancel();
+                windowManager.removeView(current);
             } catch (Exception ignored) {}
+            current = null;
         }
     }
 
-    private void setupViews(View notificationView, String modName, String modId) {
-        ImageView icon = notificationView.findViewById(R.id.notification_icon);
-        TextView title = notificationView.findViewById(R.id.notification_title);
-        TextView message = notificationView.findViewById(R.id.notification_message);
-
-        icon.setImageResource(ModIconHelper.getModIcon(modId));
-        icon.setImageTintList(null);
-        icon.setColorFilter(null);
-        title.setText(modName);
-        message.setText(activity.getString(R.string.mod_status_enabled));
-    }
-
-    private void animateIn(View view) {
-        view.setTranslationX(300);
-        view.setAlpha(0f);
-        view.animate()
-            .translationX(0)
-            .alpha(1f)
-            .setDuration(SLIDE_DURATION)
-            .setInterpolator(new DecelerateInterpolator())
-            .start();
-    }
-
-    private void dismissNotification(NotificationEntry entry) {
-        if (!activeNotifications.contains(entry)) return;
-
-        entry.view.animate()
-            .translationX(300)
-            .alpha(0f)
-            .setDuration(SLIDE_DURATION)
-            .setInterpolator(new AccelerateInterpolator())
-            .withEndAction(() -> removeNotification(entry))
-            .start();
-    }
-
-    private void removeNotification(NotificationEntry entry) {
-        try {
-            windowManager.removeView(entry.view);
-        } catch (Exception ignored) {}
-        activeNotifications.remove(entry);
-    }
-
-    private void startProgressAnimation(View notificationView) {
-        ProgressBar progress = notificationView.findViewById(R.id.notification_progress);
-        ObjectAnimator animator = ObjectAnimator.ofInt(progress, "progress", 100, 0);
-        animator.setDuration(DISPLAY_DURATION);
-        animator.setInterpolator(new AccelerateInterpolator(0.5f));
-        animator.start();
-    }
-
-
     public void hideAll() {
-        handler.post(() -> {
-            for (NotificationEntry entry : new ArrayList<>(activeNotifications)) {
-                if (entry.dismissRunnable != null) {
-                    handler.removeCallbacks(entry.dismissRunnable);
-                }
-                try {
-                    windowManager.removeView(entry.view);
-                } catch (Exception ignored) {}
-            }
-            activeNotifications.clear();
-        });
+        handler.post(this::removeCurrent);
     }
 }

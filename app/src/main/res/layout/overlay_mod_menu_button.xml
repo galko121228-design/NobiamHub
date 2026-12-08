@@ -1,16 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="50dp"
-    android:layout_height="50dp"
-    android:padding="2dp">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mod_menu_fab"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_handle"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="7dp"
+    android:paddingBottom="6dp">
 
-    <ImageButton
-        android:id="@+id/mod_menu_fab"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/bg_mod_menu_fab"
-        android:src="@mipmap/ic_launcher_round"
-        android:padding="8dp"
-        android:scaleType="fitCenter" />
+    <TextView
+        android:id="@+id/handle_logo"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:background="@drawable/bg_pill_on"
+        android:gravity="center"
+        android:text="N"
+        android:textColor="@color/overlay_on_accent"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 
-</FrameLayout>
+    <TextView
+        android:id="@+id/handle_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="monospace"
+        android:includeFontPadding="false"
+        android:textColor="@color/overlay_text"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/handle_on"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.1"
+        android:text="@string/mod_menu_handle_on"
+        android:textColor="@color/overlay_text_muted"
+        android:textSize="7sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/handle_chevron"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginTop="3dp"
+        android:src="@drawable/ic_hud_chev_l"
+        android:tint="@color/overlay_text_secondary" />
+</LinearLayout>

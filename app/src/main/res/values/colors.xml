@@ -45,22 +45,26 @@
     <color name="levi_bg">#EDF0EA</color>
 
     <!-- In-game overlay uses a separate midnight / electric-cyan palette in every app theme. -->
-    <color name="overlay_scrim">#38060D08</color>
-    <color name="overlay_accent">#8CC866</color>
-    <color name="overlay_surface">#E40B130D</color>
-    <color name="overlay_rail">#E8080F09</color>
-    <color name="overlay_topbar">#CC15241B</color>
-    <color name="overlay_action_bar">#B8142318</color>
-    <color name="overlay_card">#BF16251B</color>
-    <color name="overlay_panel">#C41B2B20</color>
-    <color name="overlay_input">#B8101C14</color>
-    <color name="overlay_text">#F1F7EC</color>
-    <color name="overlay_text_secondary">#BCCDB6</color>
-    <color name="overlay_text_muted">#859A82</color>
+    <color name="overlay_scrim">#40060810</color>
+    <color name="overlay_accent">#7C6CFF</color>
+    <color name="overlay_surface">#EB0F1218</color>
+    <color name="overlay_rail">#F00B0E14</color>
+    <color name="overlay_topbar">#CC141824</color>
+    <color name="overlay_action_bar">#B8141824</color>
+    <color name="overlay_card">#BF1A1F2C</color>
+    <color name="overlay_panel">#C41A1F2C</color>
+    <color name="overlay_input">#B80F121A</color>
+    <color name="overlay_text">#F2F4FA</color>
+    <color name="overlay_text_secondary">#B5BBCC</color>
+    <color name="overlay_text_muted">#7C8396</color>
+    <color name="overlay_accent2">#B4AAFF</color>
+    <color name="overlay_live">#3EE6A0</color>
+    <color name="overlay_danger">#FF6B7A</color>
+    <color name="overlay_glass_stroke">#24FFFFFF</color>
     <color name="net_good">#66D17A</color>
     <color name="net_warn">#FFC857</color>
     <color name="net_bad">#FF5A52</color>
-    <color name="overlay_divider">#4D6B8A5E</color>
+    <color name="overlay_divider">#26FFFFFF</color>
 
     <!-- Home hero card + launch button -->
     <color name="hero_start">#E4F1D8</color>
@@ -72,9 +76,9 @@
     <color name="launch_end">#5FA03E</color>
     <color name="launch_edge">#55FFFFFF</color>
     <color name="hero_glow_end">#007DB85A</color>
-    <color name="overlay_violet">#E3B15C</color>
-    <color name="overlay_card_on">#D02B4A2C</color>
-    <color name="overlay_on_accent">#0E2008</color>
+    <color name="overlay_violet">#FFB547</color>
+    <color name="overlay_card_on">#D0292760</color>
+    <color name="overlay_on_accent">#FFFFFF</color>
     <color name="ql_store_bg">#F7E8C4</color>
     <color name="ql_store_fg">#6A4708</color>
     <color name="ql_net_bg">#D2ECE7</color>

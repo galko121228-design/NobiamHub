@@ -177,7 +177,7 @@ public class CpsDisplayOverlay {
         try {
             overlayView = LayoutInflater.from(activity).inflate(R.layout.overlay_stats_display, null);
             statsText = overlayView.findViewById(R.id.stats_text);
-            statsText.setText(activity.getString(R.string.mod_overlay_cps_value, 0));
+            statsText.setText(StatChip.compose("CPS", "0"));
 
             wmParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -214,7 +214,7 @@ public class CpsDisplayOverlay {
 
         overlayView = LayoutInflater.from(activity).inflate(R.layout.overlay_stats_display, null);
         statsText = overlayView.findViewById(R.id.stats_text);
-        statsText.setText(activity.getString(R.string.mod_overlay_cps_value, 0));
+        statsText.setText(StatChip.compose("CPS", "0"));
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -238,7 +238,7 @@ public class CpsDisplayOverlay {
 
     private void updateDisplay() {
         if (statsText != null) {
-            statsText.setText(activity.getString(R.string.mod_overlay_cps_value, getCps()));
+            statsText.setText(StatChip.compose("CPS", String.valueOf(getCps())));
             clampCurrentPosition(false);
         }
     }
@@ -285,7 +285,7 @@ public class CpsDisplayOverlay {
                 android.graphics.drawable.GradientDrawable editorBackground =
                         new android.graphics.drawable.GradientDrawable();
                 editorBackground.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                editorBackground.setColor(0xD8386B3A);
+                editorBackground.setColor(0xD8453CB0);
                 editorBackground.setCornerRadius(9f * density);
                 editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
                         androidx.core.content.ContextCompat.getColor(activity, R.color.overlay_accent));

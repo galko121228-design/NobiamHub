@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_rail"
+    android:elevation="10dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <ImageButton
+        android:id="@+id/rail_collapse"
+        android:layout_width="40dp"
+        android:layout_height="26dp"
+        android:background="@android:color/transparent"
+        android:padding="5dp"
+        android:src="@drawable/ic_hud_chev_r"
+        android:tint="@color/overlay_text_secondary" />
+
+    <ScrollView
+        android:id="@+id/rail_scroll"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/rail_items"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/rail_empty"
+        android:layout_width="92dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="6dp"
+        android:text="@string/mod_menu_favorites_empty_rail"
+        android:textColor="@color/overlay_text_muted"
+        android:textSize="9sp"
+        android:visibility="gone" />
+
+    <View
+        android:layout_width="24dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="5dp"
+        android:background="@color/overlay_divider" />
+
+    <ImageButton
+        android:id="@+id/rail_menu"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_rail_btn_off"
+        android:contentDescription="@string/mod_menu_modules"
+        android:padding="10dp"
+        android:src="@drawable/ic_hud_grid"
+        android:tint="@color/overlay_accent2" />
+</LinearLayout>

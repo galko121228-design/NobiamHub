@@ -661,6 +661,37 @@ public class InbuiltOverlayManager {
         }
     }
 
+    public String getSelectedHudEditorKey() {
+        return selectedHudEditorOverlay != null ? selectedHudEditorOverlay.getOverlayConfigKey() : null;
+    }
+
+    /** Toggles the position lock of the selected HUD editor widget; returns the new state or null if none is selected. */
+    public Boolean toggleSelectedHudEditorLock() {
+        if (selectedHudEditorOverlay == null) return null;
+        boolean locked = !selectedHudEditorOverlay.isOverlayPositionLocked();
+        selectedHudEditorOverlay.setOverlayPositionLocked(locked);
+        return locked;
+    }
+
+    public boolean isSelectedHudEditorLocked() {
+        return selectedHudEditorOverlay != null && selectedHudEditorOverlay.isOverlayPositionLocked();
+    }
+
+    public int countActiveModules() {
+        int count = 0;
+        try {
+            for (org.levimc.launcher.core.mods.inbuilt.UnifiedMod mod :
+                    org.levimc.launcher.core.mods.inbuilt.InbuiltModuleProvider.load(activity)) {
+                if (mod.isEnabled()) count++;
+            }
+            for (org.levimc.launcher.core.mods.inbuilt.UnifiedMod mod :
+                    org.levimc.launcher.core.mods.inbuilt.ExternalModuleProvider.load(activity)) {
+                if (mod.isEnabled()) count++;
+            }
+        } catch (Exception ignored) {}
+        return count;
+    }
+
     public int getSelectedHudEditorButtonSize() {
         if (selectedHudEditorOverlay != null) {
             return selectedHudEditorOverlay.getCurrentButtonSizeDp();

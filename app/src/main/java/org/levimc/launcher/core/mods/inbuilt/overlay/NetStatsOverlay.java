@@ -108,7 +108,7 @@ public class NetStatsOverlay {
         try {
             overlayView = LayoutInflater.from(activity).inflate(R.layout.overlay_stats_display, null);
             statsText = overlayView.findViewById(R.id.stats_text);
-            statsText.setText(activity.getString(R.string.mod_overlay_net_idle));
+            statsText.setText(StatChip.compose("PING", "--"));
 
             wmParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -145,7 +145,7 @@ public class NetStatsOverlay {
 
         overlayView = LayoutInflater.from(activity).inflate(R.layout.overlay_stats_display, null);
         statsText = overlayView.findViewById(R.id.stats_text);
-        statsText.setText(activity.getString(R.string.mod_overlay_net_idle));
+        statsText.setText(StatChip.compose("PING", "--"));
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -171,9 +171,10 @@ public class NetStatsOverlay {
         if (statsText == null) return;
         if (initialized && NetStatsMod.nativeIsInitialized()) {
             int state = NetStatsMod.nativeFillStats(stats);
-            statsText.setText(buildText(state));
+            statsText.setText(state == NetStatsMod.STATE_STALLED || state == NetStatsMod.STATE_LOST
+                    ? buildText(state) : StatChip.compose("PING", buildText(state)));
         } else {
-            statsText.setText(activity.getString(R.string.mod_overlay_net_idle));
+            statsText.setText(StatChip.compose("PING", "--"));
         }
         clampCurrentPosition(false);
     }
@@ -259,7 +260,7 @@ public class NetStatsOverlay {
                 android.graphics.drawable.GradientDrawable editorBackground =
                         new android.graphics.drawable.GradientDrawable();
                 editorBackground.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-                editorBackground.setColor(0xD8386B3A);
+                editorBackground.setColor(0xD8453CB0);
                 editorBackground.setCornerRadius(9f * density);
                 editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
                         androidx.core.content.ContextCompat.getColor(activity, R.color.overlay_accent));

@@ -243,6 +243,24 @@ public abstract class BaseOverlayButton {
         refreshHudEditorBackground();
     }
 
+    /** Snaps an editor drag coordinate to an 8dp grid when "Snap" is enabled in the HUD editor. */
+    private int snapEditorCoord(float value) {
+        if (!isHudEditorMode || !InbuiltModManager.getInstance(activity).isHudSnapEnabled()) {
+            return (int) value;
+        }
+        int grid = Math.max(1, Math.round(8f * activity.getResources().getDisplayMetrics().density));
+        return Math.round(value / grid) * grid;
+    }
+
+    public boolean isOverlayPositionLocked() {
+        return isLocked;
+    }
+
+    public void setOverlayPositionLocked(boolean locked) {
+        isLocked = locked;
+        InbuiltModManager.getInstance(activity).setOverlayLocked(getModId(), locked);
+    }
+
     public String getOverlayConfigKey() {
         return getModId();
     }
@@ -259,9 +277,9 @@ public abstract class BaseOverlayButton {
             int accent = ContextCompat.getColor(activity, R.color.overlay_accent);
             GradientDrawable editorBackground = new GradientDrawable();
             editorBackground.setShape(GradientDrawable.OVAL);
-            editorBackground.setColor(isHudEditorSelected ? 0xD8386B3A : 0xB9172A1E);
+            editorBackground.setColor(isHudEditorSelected ? 0xD8453CB0 : 0xB9141824);
             editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
-                    isHudEditorSelected ? accent : 0xAA8CC866);
+                    isHudEditorSelected ? accent : 0xAAB4AAFF);
             overlayView.setBackground(editorBackground);
         } else if (normalBackground != null) {
             Drawable.ConstantState state = normalBackground.getConstantState();
@@ -334,7 +352,7 @@ public abstract class BaseOverlayButton {
                 }
                 if (isDragging && isHudEditorMode && windowManager != null && overlayView != null) {
                     OverlayBounds.Position position = OverlayBounds.clampPosition(
-                        activity, overlayView, (int) (initialX + dx), (int) (initialY + dy));
+                        activity, overlayView, snapEditorCoord(initialX + dx), snapEditorCoord(initialY + dy));
                     wmParams.x = position.x;
                     wmParams.y = position.y;
                     windowManager.updateViewLayout(overlayView, wmParams);
@@ -426,7 +444,7 @@ public abstract class BaseOverlayButton {
                 }
                 if (isDragging && (!isLocked || isHudEditorMode)) {
                     OverlayBounds.Position position = OverlayBounds.clampPosition(
-                        activity, overlayView, (int) (initialX + dx), (int) (initialY + dy));
+                        activity, overlayView, snapEditorCoord(initialX + dx), snapEditorCoord(initialY + dy));
                     params.leftMargin = position.x;
                     params.topMargin = position.y;
                     overlayView.setLayoutParams(params);
@@ -594,9 +612,9 @@ public abstract class BaseOverlayButton {
         container.setPadding((int)(12*density), (int)(12*density), (int)(12*density), (int)(12*density));
         
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#E629332D"));
+        bg.setColor(Color.parseColor("#E6191D2A"));
         bg.setCornerRadius(14 * density);
-        bg.setStroke(Math.max(1, (int) (density)), Color.parseColor("#66809870"));
+        bg.setStroke(Math.max(1, (int) (density)), Color.parseColor("#33FFFFFF"));
         scrollView.setBackground(bg);
 
         InbuiltModManager manager = InbuiltModManager.getInstance(activity);
