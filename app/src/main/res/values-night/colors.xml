@@ -53,7 +53,7 @@
     <color name="launch_end">#6FB04A</color>
     <color name="launch_edge">#40FFFFFF</color>
     <color name="hero_glow_end">#0098C97A</color>
-    <color name="overlay_scrim">#38060D08</color>
+    <color name="overlay_scrim">#20060D08</color>
     <color name="overlay_accent">#8CC866</color>
     <color name="overlay_surface">#E40B130D</color>
     <color name="overlay_rail">#E8080F09</color>
@@ -93,4 +93,7 @@
     <color name="rail_text_idle">#A9BBA0</color>
     <color name="rail_text_active">#CDE8B8</color>
     <color name="rail_avatar_ring">#98C97A</color>
+
+    <color name="hud_accent_soft">#338CC866</color>
+    <color name="hud_accent_line">#998CC866</color>
 </resources>

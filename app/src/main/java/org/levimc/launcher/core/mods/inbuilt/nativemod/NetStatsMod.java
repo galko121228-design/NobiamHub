@@ -1,7 +1,7 @@
 package org.levimc.launcher.core.mods.inbuilt.nativemod;
 
 /**
- * Live ping / packet-loss readout for the current Bedrock server connection.
+ * Live ping readout for the current Bedrock server connection.
  * The native side watches the game's UDP traffic (read-only); see netstats_core.h.
  */
 public class NetStatsMod {
@@ -13,11 +13,8 @@ public class NetStatsMod {
     public static final int IDX_STATE = 0;
     public static final int IDX_PING = 1;
     public static final int IDX_JITTER = 2;
-    public static final int IDX_LOSS_IN = 3;
-    public static final int IDX_LOSS_OUT = 4;
-    public static final int IDX_LOSS_TOTAL = 5;
-    public static final int IDX_MS_SINCE_RECV = 6;
-    public static final int STATS_SIZE = 7;
+    public static final int IDX_MS_SINCE_RECV = 3;
+    public static final int STATS_SIZE = 4;
 
     public static boolean init() {
         if (!InbuiltModsNative.loadLibrary()) {

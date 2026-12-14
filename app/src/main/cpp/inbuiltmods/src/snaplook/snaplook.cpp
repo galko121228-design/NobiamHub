@@ -1,4 +1,5 @@
 #include <android/log.h>
+#include <atomic>
 #include <cinttypes>
 #include <cstdint>
 #include <jni.h>
@@ -11,19 +12,25 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 static bool g_initialized = false;
-static bool g_snaplookActive = false;
+static std::atomic<bool> g_snaplookActive{false};
+static std::atomic<int> g_targetPerspective{2}; // 1 = сзади, 2 = спереди
 
 static int (*g_VanillaCameraAPI_getPlayerViewPerspectiveOption_orig)(void *) =
     nullptr;
 
 static int VanillaCameraAPI_getPlayerViewPerspectiveOption_hook(void *thisPtr) {
-  if (g_snaplookActive) {
-    return 2;
+  if (!g_VanillaCameraAPI_getPlayerViewPerspectiveOption_orig) {
+    return 0;
   }
-  if (g_VanillaCameraAPI_getPlayerViewPerspectiveOption_orig) {
-    return g_VanillaCameraAPI_getPlayerViewPerspectiveOption_orig(thisPtr);
+  const int original =
+      g_VanillaCameraAPI_getPlayerViewPerspectiveOption_orig(thisPtr);
+  // Пока удерживается Snaplook, временно принудительно включаем выбранный
+  // ракурс. Это работает и из первого лица, и из любого режима третьего лица.
+  // После отпускания возвращается исходное значение самой игры.
+  if (g_snaplookActive.load(std::memory_order_relaxed)) {
+    return g_targetPerspective.load(std::memory_order_relaxed);
   }
-  return 0;
+  return original;
 }
 
 static bool findAndHookVanillaCameraAPI() {
@@ -89,10 +96,16 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_SnaplookMod_nativeOnKeyUp(
   g_snaplookActive = false;
 }
 
+JNIEXPORT void JNICALL
+Java_org_levimc_launcher_core_mods_inbuilt_nativemod_SnaplookMod_nativeSetPerspective(
+    JNIEnv *env, jclass clazz, jint perspective) {
+  g_targetPerspective = (perspective == 2) ? 2 : 1;
+}
+
 JNIEXPORT jboolean JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_SnaplookMod_nativeIsActive(
     JNIEnv *env, jclass clazz) {
-  return g_snaplookActive ? JNI_TRUE : JNI_FALSE;
+  return g_snaplookActive.load() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL

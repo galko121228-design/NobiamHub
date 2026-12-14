@@ -1,43 +1,24 @@
-# 从源码构建
-
-本页面向想构建 LeviLaunchroid 本体的贡献者。Native mod 的构建说明位于 [Native Mod 快速开始](/zh-CN/guide/developer)。
+# 从源码构建 Nobiam Hub
 
 ## 前置要求
 
-- Git。
-- Android Studio。
-- JDK 21 或更高版本。
-- API 28 或更高版本的 Android SDK。
-- 构建 native 代码时，需要通过 Android Studio 安装 Android NDK 和 CMake 组件。
+- Git 与 JDK 21。
+- Android SDK Platform 36、Build Tools 36.0.0、NDK 28.2.13676358 和 CMake 3.22.1。
+- 用于测试的 ARM64 Android 9+ 设备，并安装官方 Minecraft。
 
-## 打开项目
+## 获取源码并构建
 
 ```bash
-git clone https://github.com/LiteLDev/LeviLaunchroid.git
-cd LeviLaunchroid
+git clone --recurse-submodules https://github.com/galko121228-design/NobiamHub.git
+cd NobiamHub
 ```
 
-用 Android Studio 打开项目目录，并等待 Gradle sync 完成。Gradle 设置里的项目名是 `levilauncher`，仓库名仍然是 `LeviLaunchroid`。
+如果已克隆仓库，请运行 `git submodule update --init --recursive`。源码 ZIP 不包含子模块。运行 `sh scripts/fetch-native-deps.sh`（Windows 使用 Git Bash）从 GitHub 下载指定版本的 `libHttpClient` 和 `preloader-android`。构建前按 `preloader_patch_pl_runtime/README.txt` 应用 Preloader 补丁；Android CI 会自动完成此步骤。
 
-## 构建并运行
-
-1. 连接 Android 设备，或启动符合支持基线的模拟器。
-2. 选择 `app` 运行配置。
-3. 在 Android Studio 中构建并运行。
-4. 测试启动器流程前，先在测试设备上安装官方 Minecraft。
-
-## 命令行构建
+Gradle 需要 `app/google-services.json`。发布时请使用自己的 Firebase 配置；本地测试可参考 `.github/workflows/android.yml` 中的占位配置。
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Windows：
-
-```powershell
-.\gradlew.bat assembleDebug
-```
-
-## 贡献者检查
-
-提交启动器改动前，请构建应用并在设备上测试受影响流程。纯文档改动至少应在 `docs/` 下通过 VitePress 构建。
+Windows 下运行 `gradlew.bat assembleDebug`。发布前请使用 Nobiam Hub 发布签名密钥，并在真机测试导入、启动和升级。

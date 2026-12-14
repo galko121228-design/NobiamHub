@@ -45,7 +45,19 @@ object MinecraftRuntimePreparer {
         listener.onProgress(4, "Checking selected version")
         val version = resolveGameVersion(launchIntent)
             ?: throw IllegalArgumentException("No Minecraft version specified")
+        MinecraftVersionCompatibility.setCurrentVersion(version.versionCode)
         listener.onLog("Using ${version.directoryName} (${version.versionCode})")
+        val menuHookStatus = if (MinecraftVersionCompatibility.hasPreloaderMenuHookProfile(version.versionCode)) {
+            "version profile available"
+        } else {
+            "global Mod Menu fallback"
+        }
+        val cameraHookStatus = if (MinecraftVersionCompatibility.hasCameraApiVtableProfile(version.versionCode)) {
+            "1.26.52.x profile allowed"
+        } else {
+            "native camera hooks disabled for safety"
+        }
+        listener.onLog("Compatibility: menu hooks=$menuHookStatus; camera hooks=$cameraHookStatus")
         trace.mark("Minecraft version resolved", "${version.directoryName} ${version.versionCode}")
 
         listener.onProgress(12, "Preparing game files")
@@ -362,21 +374,6 @@ object MinecraftRuntimePreparer {
     }
 
     private fun isVersionAtLeast(currentVersion: String, targetVersion: String): Boolean {
-        return try {
-            val current = currentVersion.replace(Regex("[^0-9.]"), "").split(".")
-            val target = targetVersion.split(".")
-            val maxLength = maxOf(current.size, target.size)
-
-            for (i in 0 until maxLength) {
-                val currentPart = current.getOrNull(i)?.toIntOrNull() ?: 0
-                val targetPart = target.getOrNull(i)?.toIntOrNull() ?: 0
-
-                if (currentPart > targetPart) return true
-                if (currentPart < targetPart) return false
-            }
-            true
-        } catch (_: Exception) {
-            false
-        }
+        return MinecraftVersionCompatibility.isAtLeast(currentVersion, targetVersion)
     }
 }

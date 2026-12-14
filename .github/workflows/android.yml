@@ -40,6 +40,23 @@ jobs:
           done
           [ "$ok" = "1" ]
 
+      - name: Apply version-aware Preloader runtime patch
+        run: |
+          runtime_dir="app/src/main/cpp/preloader/src/pl/runtime"
+          if [ ! -d "$runtime_dir" ]; then
+            echo "::error::Preloader runtime source directory is missing: $runtime_dir"
+            exit 1
+          fi
+          for file in GameHookRules.h GameHookRules.cpp GameHooks.h GameHooks.cpp InputBridge.h InputBridge.cpp InputJni.cpp; do
+            source_file="preloader_patch_pl_runtime/$file"
+            if [ ! -f "$source_file" ]; then
+              echo "::error::Required runtime patch file is missing: $source_file"
+              exit 1
+            fi
+            cp "$source_file" "$runtime_dir/$file"
+          done
+          echo "Applied version-aware runtime hook sources to Preloader"
+
       - name: Provide google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}

@@ -15,6 +15,7 @@ import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -54,13 +55,15 @@ public class BaseActivity extends AppCompatActivity {
     private int appliedThemeGeneration = -1;
     private int appliedPersonalizationGeneration = -1;
     private boolean navBarInjected = false;
+    private boolean personalizationPreDrawScheduled = false;
+    private boolean personalizationAppliedBeforeFirstDraw = false;
     private final OkHttpClient navAvatarClient = new OkHttpClient();
     private final ExecutorService navAccountExecutor = Executors.newSingleThreadExecutor();
     private ActivityResultLauncher<Intent> navAccountLoginLauncher;
     private LoadingDialog navAccountLoadingDialog;
 
     private static final int[] NAV_TAB_IDS = {
-            R.id.nav_tab_launch, R.id.nav_tab_instances, R.id.nav_tab_mods,
+            R.id.nav_tab_launch, R.id.nav_tab_instances,
             R.id.nav_tab_settings, R.id.nav_tab_about
     };
     /**
@@ -95,6 +98,7 @@ public class BaseActivity extends AppCompatActivity {
         navAccountLoginLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> handleNavAccountLoginResult(result.getResultCode(), result.getData()));
+        registerTopLevelBackHandler();
         hideSystemUI();
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(
                 visibility -> getWindow().getDecorView().post(this::hideSystemUI));
@@ -119,7 +123,7 @@ public class BaseActivity extends AppCompatActivity {
     private void wrapWithNavBar(View contentView) {
         if (shouldSkipNavBar()) {
             super.setContentView(contentView);
-            applyPersonalization();
+            applyPersonalizationBeforeFirstDraw();
             return;
         }
 
@@ -139,16 +143,15 @@ public class BaseActivity extends AppCompatActivity {
         contentView.setLayoutParams(contentParams);
         wrapper.addView(contentView);
 
-        // Windows are laid out under display cutouts (shortEdges); in landscape the cutout sits
-        // on the left or right edge, so keep the rail and content clear of it.
-        // This is the ONLY place that positions the rail: every screen (home, settings, about,
-        // quick launch, instances, ...) gets exactly the same inset, so the rail never jumps
-        // between screens. Do not special-case individual screens here.
+        // Keep the right-side cutout clear, but do not apply the left safe inset to the whole
+        // launcher: it created an oversized empty strip before the navigation rail. The rail
+        // and every screen already have their own measured inner spacing in nav_bar.xml and the
+        // shared screen_pad_* dimensions. Applying the inset here moves the rail AND content as
+        // one grid, so all top-level screens stay aligned without screen-specific offsets.
         wrapper.setOnApplyWindowInsetsListener((v, insets) -> {
             android.view.DisplayCutout cutout = insets.getDisplayCutout();
-            int left = cutout != null ? cutout.getSafeInsetLeft() : 0;
             int right = cutout != null ? cutout.getSafeInsetRight() : 0;
-            v.setPadding(left, 0, right, 0);
+            v.setPadding(0, 0, right, 0);
             return insets;
         });
 
@@ -156,8 +159,47 @@ public class BaseActivity extends AppCompatActivity {
         navBarInjected = true;
         setupBaseNavBar();
 
-        applyPersonalization();
+        // Apply the user's accent immediately before the first content frame is drawn. This
+        // prevents the palette's XML defaults from flashing on screen during Activity startup.
+        applyPersonalizationBeforeFirstDraw();
+    }
 
+    private void applyPersonalizationBeforeFirstDraw() {
+        if (personalizationAppliedBeforeFirstDraw) {
+            applyPersonalization();
+            return;
+        }
+        if (personalizationPreDrawScheduled) return;
+
+        View root = findViewById(android.R.id.content);
+        if (root == null) {
+            applyPersonalization();
+            return;
+        }
+
+        ViewTreeObserver observer = root.getViewTreeObserver();
+        if (!observer.isAlive()) {
+            applyPersonalization();
+            personalizationAppliedBeforeFirstDraw = true;
+            return;
+        }
+
+        personalizationPreDrawScheduled = true;
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                ViewTreeObserver currentObserver = root.getViewTreeObserver();
+                if (currentObserver.isAlive()) {
+                    currentObserver.removeOnPreDrawListener(this);
+                }
+                personalizationPreDrawScheduled = false;
+                personalizationAppliedBeforeFirstDraw = true;
+                if (!isFinishing() && !isDestroyed()) {
+                    applyPersonalization();
+                }
+                return true;
+            }
+        });
     }
 
     private void applyPersonalization() {
@@ -214,7 +256,6 @@ public class BaseActivity extends AppCompatActivity {
 
         bindNavTab(R.id.nav_tab_launch, MainActivity.class);
         bindNavTab(R.id.nav_tab_instances, InstancesActivity.class);
-        bindNavTab(R.id.nav_tab_mods, ModsFullscreenActivity.class);
         bindNavTab(R.id.nav_tab_settings, SettingsActivity.class);
         bindNavTab(R.id.nav_tab_about, AboutActivity.class);
 
@@ -226,15 +267,49 @@ public class BaseActivity extends AppCompatActivity {
         View tab = findViewById(tabId);
         if (tab == null) return;
         tab.setOnClickListener(v -> {
-            if (!target.isInstance(this)) openTopLevelScreen(target);
+            if (target.isInstance(this)) return;
+            openTopLevelScreen(target);
+            // A sub-screen (e.g. instance settings) is left behind when the user jumps via the rail.
+            if (!isRailRoot()) finish();
         });
     }
 
-    /** Reuse an existing top-level screen instead of stacking duplicate launcher pages. */
+    /** True for the four screens that are rail destinations themselves, not screens opened from one. */
+    private boolean isRailRoot() {
+        return this instanceof MainActivity
+                || this instanceof InstancesActivity
+                || this instanceof SettingsActivity
+                || this instanceof AboutActivity;
+    }
+
+    /**
+     * Switch to a rail destination. A visited screen is brought back to the front as it is
+     * (REORDER_TO_FRONT) instead of being destroyed and re-inflated (CLEAR_TOP), so returning to a
+     * tab is instant and keeps its scroll position. Each destination exists at most once.
+     */
     private void openTopLevelScreen(Class<? extends android.app.Activity> target) {
         Intent intent = new Intent(this, target);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(intent);
+    }
+
+    /**
+     * Back on a rail destination other than Home goes to Home, like a tab bar. Home keeps its own
+     * back handling; sub-screens opened from a destination keep the default behaviour (return to it).
+     */
+    private void registerTopLevelBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (navBarInjected && isRailRoot() && !(BaseActivity.this instanceof MainActivity)) {
+                    openTopLevelScreen(MainActivity.class);
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 
     private void refreshNavAccountUI() {
@@ -515,8 +590,8 @@ public class BaseActivity extends AppCompatActivity {
             tile.setRotation(-120f);
             tile.animate().rotation(0f).setStartDelay(60).setDuration(520)
                     .setInterpolator(new OvershootInterpolator(1.4f)).start();
-        } else if (id == R.id.nav_tab_launch || id == R.id.nav_tab_instances || id == R.id.nav_tab_mods) {
-            // Home, layers and the puzzle piece hop up into place.
+        } else if (id == R.id.nav_tab_launch || id == R.id.nav_tab_instances) {
+            // Home and layers hop up into place.
             tile.setScaleX(0.7f);
             tile.setScaleY(0.7f);
             tile.animate().scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(440)
@@ -559,13 +634,19 @@ public class BaseActivity extends AppCompatActivity {
         super.onResume();
         int currentGen = ThemeManager.getThemeChangeGeneration();
         int currentPGen = PersonalizationManager.getChangeGeneration();
-        if (appliedThemeGeneration != currentGen || appliedPersonalizationGeneration != currentPGen) {
+        // A light/dark theme switch changes resource qualifiers, so that still needs a
+        // recreation. Accent and wallpaper changes do not: repaint the existing view tree
+        // in place instead of rebuilding the whole screen when returning from Settings.
+        if (appliedThemeGeneration != currentGen) {
             appliedThemeGeneration = currentGen;
             appliedPersonalizationGeneration = currentPGen;
             recreate();
             return;
         }
-        getDelegate().applyDayNight();
+        if (appliedPersonalizationGeneration != currentPGen) {
+            appliedPersonalizationGeneration = currentPGen;
+            applyPersonalization();
+        }
         hideSystemUI();
         refreshNavAccountUI();
         // Coming back to this screen (e.g. via Back): glide the pill home if another screen moved it.

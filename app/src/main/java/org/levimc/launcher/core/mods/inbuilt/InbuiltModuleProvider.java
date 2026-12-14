@@ -24,7 +24,6 @@ public final class InbuiltModuleProvider {
     private static final String CFG_ZOOM_LEVEL = "zoom_level";
     private static final String CFG_ZOOM_TRANSITION = "zoom_transition";
     private static final String CFG_ZOOM_KEYBIND = "zoom_keybind";
-    private static final String CFG_NET_STATS_DETAILED = "net_stats_detailed";
 
     private InbuiltModuleProvider() {
     }
@@ -47,9 +46,6 @@ public final class InbuiltModuleProvider {
         mods.add(create(activity, manager, overlayManager, ModIds.AUTO_SPRINT,
                 R.string.inbuilt_mod_autosprint, R.string.inbuilt_mod_autosprint_desc,
                 groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.CHICK_PET,
-                R.string.inbuilt_mod_chick_pet, R.string.inbuilt_mod_chick_pet_desc,
-                groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.ZOOM,
                 R.string.inbuilt_mod_zoom, R.string.inbuilt_mod_zoom_desc,
                 groupName));
@@ -58,6 +54,9 @@ public final class InbuiltModuleProvider {
                 groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.CPS_DISPLAY,
                 R.string.inbuilt_mod_cps_display, R.string.inbuilt_mod_cps_display_desc,
+                groupName));
+        mods.add(create(activity, manager, overlayManager, ModIds.KEYSTROKES,
+                R.string.inbuilt_mod_keystrokes, R.string.inbuilt_mod_keystrokes_desc,
                 groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.NET_STATS,
                 R.string.inbuilt_mod_net_stats, R.string.inbuilt_mod_net_stats_desc,
@@ -101,7 +100,7 @@ public final class InbuiltModuleProvider {
                                                               InbuiltModManager manager,
                                                               String modId) {
         List<UnifiedMod.ConfigEntry> configs = new ArrayList<>();
-        if (!ModIds.CHICK_PET.equals(modId) && !ModIds.FPS_UNLOCK.equals(modId)) {
+        if (!ModIds.FPS_UNLOCK.equals(modId)) {
             configs.add(config(CFG_OVERLAY_SIZE,
                     context.getString(R.string.mod_config_overlay_button_size_dp),
                     UnifiedMod.ConfigType.SLIDER_INT,
@@ -117,11 +116,13 @@ public final class InbuiltModuleProvider {
                     UnifiedMod.ConfigType.TOGGLE,
                     "false", "", "",
                     String.valueOf(manager.isOverlayLocked(modId))));
-            configs.add(config(CFG_OVERLAY_SHOW_EVERYWHERE,
-                    context.getString(R.string.mod_config_overlay_show_everywhere),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isOverlayShowEverywhere(modId))));
+            if (!ModIds.QUICK_DROP.equals(modId)) {
+                configs.add(config(CFG_OVERLAY_SHOW_EVERYWHERE,
+                        context.getString(R.string.mod_config_overlay_show_everywhere),
+                        UnifiedMod.ConfigType.TOGGLE,
+                        "false", "", "",
+                        String.valueOf(manager.isOverlayShowEverywhere(modId))));
+            }
         }
 
         if (ModIds.AUTO_SPRINT.equals(modId)) {
@@ -136,12 +137,6 @@ public final class InbuiltModuleProvider {
                     UnifiedMod.ConfigType.SLIDER_INT,
                     "120", "10", "200",
                     String.valueOf(manager.getCursorSensitivity())));
-        } else if (ModIds.NET_STATS.equals(modId)) {
-            configs.add(config(CFG_NET_STATS_DETAILED,
-                    context.getString(R.string.mod_config_net_stats_detailed),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isNetStatsDetailed())));
         } else if (ModIds.ZOOM.equals(modId)) {
             configs.add(config(CFG_ZOOM_LEVEL,
                     context.getString(R.string.mod_config_zoom_level_percent),
@@ -173,7 +168,13 @@ public final class InbuiltModuleProvider {
     }
 
     private static void setEnabled(InbuiltModManager manager, UnifiedMod mod, boolean enabled) {
-        manager.setInbuiltModEnabled(mod.getId(), enabled);
+        if (ModIds.FPS_UNLOCK.equals(mod.getId())) {
+            manager.setFpsUnlockFromMenu(enabled);
+        } else if (ModIds.QUICK_DROP.equals(mod.getId())) {
+            manager.setQuickDropFromMenu(enabled);
+        } else {
+            manager.setInbuiltModEnabled(mod.getId(), enabled);
+        }
         InbuiltOverlayManager overlayManager = InbuiltOverlayManager.getInstance();
         if (overlayManager != null) {
             overlayManager.handleModToggle(mod.getId(), enabled);
@@ -209,9 +210,6 @@ public final class InbuiltModuleProvider {
                 break;
             case CFG_ZOOM_KEYBIND:
                 manager.setZoomKeybind(parseInt(value, manager.getZoomKeybind()));
-                break;
-            case CFG_NET_STATS_DETAILED:
-                manager.setNetStatsDetailed(parseBoolean(value));
                 break;
             default:
                 break;

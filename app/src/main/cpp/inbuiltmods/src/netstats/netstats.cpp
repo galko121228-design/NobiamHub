@@ -1,8 +1,16 @@
-// Live ping / packet-loss monitor for the in-game HUD.
+// Live ping monitor for the in-game HUD (ping only, no packet-loss tracking).
 //
-// Hooks the libc UDP send/receive functions inside the game process and feeds every datagram
-// (read-only) to netstats::Monitor, which follows RakNet's own sequence/ACK/NAK bookkeeping.
+// Hooks the libc UDP send/receive functions inside the game process and feeds every RakNet-looking
+// datagram (read-only) to netstats::Monitor, which follows RakNet's own sequence/ACK bookkeeping.
 // See netstats_core.h for the algorithm. No packet is ever created, delayed or modified.
+//
+// Safety notes (the hooks run on the game's own network threads):
+//   * only sendto/recvfrom/sendmsg/recvmsg are hooked; the batch variants (sendmmsg/recvmmsg) are
+//     left alone: they are tiny libc syscall stubs that the DNS resolver uses too, and RakNet does not
+//     need them;
+//   * hooks are installed at most once per process, even if the first attempt only half-worked
+//     (installing a second hook on top of a hook is a classic crash);
+//   * the observer never blocks: if the stats lock is busy the sample is simply skipped.
 #include <jni.h>
 #include <android/log.h>
 #include <arpa/inet.h>
@@ -26,14 +34,15 @@ using namespace netstats;
 
 std::atomic<bool> g_enabled{false};
 std::atomic<bool> g_initialized{false};
+std::atomic<bool> g_installAttempted{false};  // hooks are installed at most once per process
 std::atomic<unsigned> g_seenSend{0};   // number of observed datagrams, for logcat diagnostics
 std::atomic<unsigned> g_seenRecv{0};
 
 std::mutex g_mutex;
 Monitor g_monitor;  // guarded by g_mutex
 
-// connected-UDP sockets pass no address to send()/recv(): remember getpeername() per fd
-struct FdEntry { int fd = -1; uint8_t kind = 0; uint64_t expiryMs = 0; PeerKey key; };  // kind: 1 = UDP w/ peer, 2 = ignore
+// Cache the socket type briefly; look up the peer only when the call didn't supply an address.
+struct FdEntry { int fd = -1; bool udp = false; uint64_t expiryMs = 0; };
 FdEntry g_fdCache[128];                                                                   // guarded by g_mutex
 
 uint64_t nowMs() {
@@ -43,7 +52,7 @@ uint64_t nowMs() {
 }
 
 bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
-    if (!sa) return false;
+    if (!sa || len < sizeof(sa_family_t)) return false;
     if (sa->sa_family == AF_INET && len >= sizeof(sockaddr_in)) {
         const auto* in = reinterpret_cast<const sockaddr_in*>(sa);
         key = PeerKey();
@@ -57,6 +66,7 @@ bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
         key = PeerKey();
         key.family = AF_INET6;
         key.port = ntohs(in6->sin6_port);
+        key.scope = in6->sin6_scope_id;
         std::memcpy(key.addr, &in6->sin6_addr, 16);
         return true;
     }
@@ -64,26 +74,21 @@ bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
 }
 
 // Caller holds g_mutex.
-bool keyFromFd(int fd, uint64_t now, PeerKey& key) {
+bool isDatagramSocket(int fd, uint64_t now) {
     FdEntry& e = g_fdCache[(unsigned)fd & 127u];
-    if (e.fd == fd && now < e.expiryMs) {
-        if (e.kind != 1) return false;
-        key = e.key;
-        return true;
-    }
-    e.fd = fd;
-    e.expiryMs = now + 3000;
-    e.kind = 2;
+    if (e.fd == fd && now < e.expiryMs) return e.udp;
     int type = 0;
     socklen_t tl = sizeof(type);
-    if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) != 0 || type != SOCK_DGRAM) return false;
-    sockaddr_storage ss;
+    const bool udp = getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) == 0 && type == SOCK_DGRAM;
+    e = {fd, udp, now + 1000};
+    return udp;
+}
+
+bool connectedPeer(int fd, PeerKey& key) {
+    sockaddr_storage ss{};
     socklen_t sl = sizeof(ss);
-    if (getpeername(fd, reinterpret_cast<sockaddr*>(&ss), &sl) != 0) return false;
-    if (!keyFromSockaddr(reinterpret_cast<sockaddr*>(&ss), sl, e.key)) return false;
-    e.kind = 1;
-    key = e.key;
-    return true;
+    return getpeername(fd, reinterpret_cast<sockaddr*>(&ss), &sl) == 0
+            && keyFromSockaddr(reinterpret_cast<sockaddr*>(&ss), sl, key);
 }
 
 void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* sa, socklen_t sl) {
@@ -93,8 +98,11 @@ void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* s
 
     const uint64_t now = nowMs();
     PeerKey key;
-    std::lock_guard<std::mutex> lock(g_mutex);
-    if (!keyFromSockaddr(sa, sl, key) && !keyFromFd(fd, now, key)) return;
+    // Never block the game's network thread: if the UI thread is reading stats right now, skip this sample.
+    std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
+    if (!lock.owns_lock() || !g_enabled.load(std::memory_order_relaxed) || !isDatagramSocket(fd, now)) return;
+    if (!keyFromSockaddr(sa, sl, key) && !connectedPeer(fd, key)) return;
+    key.socketFd = fd;
     (outgoing ? g_seenSend : g_seenRecv).fetch_add(1, std::memory_order_relaxed);
     g_monitor.onPacket(outgoing, key, d, n, now);
 }
@@ -104,8 +112,6 @@ ssize_t (*o_sendto)(int, const void*, size_t, int, const sockaddr*, socklen_t) =
 ssize_t (*o_recvfrom)(int, void*, size_t, int, sockaddr*, socklen_t*) = nullptr;
 ssize_t (*o_sendmsg)(int, const msghdr*, int) = nullptr;
 ssize_t (*o_recvmsg)(int, msghdr*, int) = nullptr;
-int (*o_sendmmsg)(int, mmsghdr*, unsigned, int) = nullptr;
-int (*o_recvmmsg)(int, mmsghdr*, unsigned, int, timespec*) = nullptr;
 
 void observeMsg(bool outgoing, int fd, const msghdr* m, size_t bytes) {
     if (!m || !m->msg_iov || m->msg_iovlen != 1) return;  // RakNet uses one buffer per datagram
@@ -123,8 +129,15 @@ ssize_t h_sendto(int fd, const void* buf, size_t len, int flags, const sockaddr*
 
 ssize_t h_recvfrom(int fd, void* buf, size_t len, int flags, sockaddr* addr, socklen_t* alen) {
     if (!o_recvfrom) { errno = ENOSYS; return -1; }
+    const bool observeRecv = (flags & MSG_PEEK) == 0 && g_enabled.load(std::memory_order_relaxed);
+    const socklen_t capacity = observeRecv && addr && alen ? *alen : 0;
     ssize_t r = o_recvfrom(fd, buf, len, flags, addr, alen);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) { int e = errno; observe(false, fd, buf, (size_t)r, addr, alen ? *alen : 0); errno = e; }
+    if (observeRecv && r > 0 && (size_t)r < len) {  // a full receive buffer might have been truncated
+        int e = errno;
+        const socklen_t safe = capacity > 0 && *alen <= capacity ? *alen : 0;
+        observe(false, fd, buf, (size_t)r, addr, safe);
+        errno = e;
+    }
     return r;
 }
 
@@ -137,28 +150,14 @@ ssize_t h_sendmsg(int fd, const msghdr* msg, int flags) {
 
 ssize_t h_recvmsg(int fd, msghdr* msg, int flags) {
     if (!o_recvmsg) { errno = ENOSYS; return -1; }
+    const bool observeRecv = (flags & MSG_PEEK) == 0 && g_enabled.load(std::memory_order_relaxed);
+    const socklen_t capacity = observeRecv && msg ? msg->msg_namelen : 0;
     ssize_t r = o_recvmsg(fd, msg, flags);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) { int e = errno; observeMsg(false, fd, msg, (size_t)r); errno = e; }
-    return r;
-}
-
-int h_sendmmsg(int fd, mmsghdr* msgs, unsigned vlen, int flags) {
-    if (!o_sendmmsg) { errno = ENOSYS; return -1; }
-    int r = o_sendmmsg(fd, msgs, vlen, flags);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) {
+    if (observeRecv && r > 0 && msg && !(msg->msg_flags & MSG_TRUNC)) {
         int e = errno;
-        for (int i = 0; i < r; ++i) observeMsg(true, fd, &msgs[i].msg_hdr, msgs[i].msg_len);
-        errno = e;
-    }
-    return r;
-}
-
-int h_recvmmsg(int fd, mmsghdr* msgs, unsigned vlen, int flags, timespec* timeout) {
-    if (!o_recvmmsg) { errno = ENOSYS; return -1; }
-    int r = o_recvmmsg(fd, msgs, vlen, flags, timeout);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) {
-        int e = errno;
-        for (int i = 0; i < r; ++i) observeMsg(false, fd, &msgs[i].msg_hdr, msgs[i].msg_len);
+        msghdr safe = *msg;
+        if (safe.msg_namelen > capacity) safe.msg_namelen = 0;
+        observeMsg(false, fd, &safe, (size_t)r);
         errno = e;
     }
     return r;
@@ -166,6 +165,7 @@ int h_recvmmsg(int fd, mmsghdr* msgs, unsigned vlen, int flags, timespec* timeou
 
 template <typename Fn>
 bool hookLibc(GHandle libc, const char* name, void* replacement, Fn* original) {
+    if (*original) return true;  // already hooked
     void* target = (void*)GlossSymbol(libc, name, nullptr);
     if (!target) { LOGE("symbol not found: %s", name); return false; }
     if (!GlossHook(target, replacement, (void**)original)) { LOGE("hook failed: %s", name); return false; }
@@ -180,10 +180,8 @@ bool installHooks() {
     // Each hook is independent: whichever calls the game's RakNet really uses will deliver data.
     bool tx = hookLibc(libc, "sendto", (void*)h_sendto, &o_sendto);
     tx |= hookLibc(libc, "sendmsg", (void*)h_sendmsg, &o_sendmsg);
-    tx |= hookLibc(libc, "sendmmsg", (void*)h_sendmmsg, &o_sendmmsg);
     bool rx = hookLibc(libc, "recvfrom", (void*)h_recvfrom, &o_recvfrom);
     rx |= hookLibc(libc, "recvmsg", (void*)h_recvmsg, &o_recvmsg);
-    rx |= hookLibc(libc, "recvmmsg", (void*)h_recvmmsg, &o_recvmmsg);
     return tx && rx;
 }
 
@@ -197,6 +195,11 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeInit(JNIE
         g_enabled = true;
         return JNI_TRUE;
     }
+    if (g_installAttempted.exchange(true)) {
+        // An earlier attempt already patched (some of) the functions; never patch them twice.
+        LOGE("network hooks were already attempted and are incomplete");
+        return JNI_FALSE;
+    }
     if (!installHooks()) {
         LOGE("network hooks could not be installed");
         return JNI_FALSE;
@@ -209,7 +212,13 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeInit(JNIE
 
 JNIEXPORT void JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeSetEnabled(JNIEnv*, jclass, jboolean enabled) {
-    g_enabled = enabled == JNI_TRUE;
+    if (enabled == JNI_TRUE) {
+        if (g_initialized.load()) g_enabled = true;
+        return;
+    }
+    g_enabled = false;
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_monitor.reset();
 }
 
 JNIEXPORT jboolean JNICALL
@@ -217,18 +226,17 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeIsInitial
     return g_initialized.load() ? JNI_TRUE : JNI_FALSE;
 }
 
-// out[0]=state, [1]=ping ms, [2]=jitter ms, [3]=loss in %, [4]=loss out %, [5]=loss total %, [6]=ms since last packet
-// (-1 means "unknown"). Returns the state.
+// out[0]=state, [1]=ping ms, [2]=jitter ms, [3]=ms since last packet (-1 means "unknown"). Returns the state.
 JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeFillStats(JNIEnv* env, jclass, jfloatArray out) {
     Snapshot s;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
-        s = g_monitor.snapshot(nowMs());
+        if (g_enabled.load(std::memory_order_relaxed)) s = g_monitor.snapshot(nowMs());
     }
-    if (out && env->GetArrayLength(out) >= 7) {
-        const jfloat v[7] = {(jfloat)s.state, s.pingMs, s.jitterMs, s.lossIn, s.lossOut, s.lossTotal, (jfloat)s.msSinceRecv};
-        env->SetFloatArrayRegion(out, 0, 7, v);
+    if (out && env->GetArrayLength(out) >= 4) {
+        const jfloat v[4] = {(jfloat)s.state, s.pingMs, s.jitterMs, (jfloat)s.msSinceRecv};
+        env->SetFloatArrayRegion(out, 0, 4, v);
     }
     return s.state;
 }

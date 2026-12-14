@@ -11,11 +11,6 @@
     <string name="current_instance">Instância Atual</string>
 
     <!-- Mods -->
-    <string name="mods_title">Mods (%d)</string>
-    <string name="mods_section_title">Mods</string>
-    <string name="external_mods_label">Mods Externos</string>
-    <string name="inbuilt_mods_label">Mods Integrados</string>
-    <string name="manage_mods">Gerenciar Mods</string>
     <string name="no_mods_found">Nenhum Mod Encontrado</string>
     <string name="mod_load_order">Ordem de carregamento: %d</string>
     <string name="drag_to_reorder">Arraste para reordenar</string>
@@ -25,7 +20,7 @@
     <string name="about_title">☕ Sobre</string>
     <string name="copyright">©2024–2026 LeviMC. Todos os direitos reservados.</string>
     <string name="font_license">Este aplicativo usa a fonte Misans.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">Ações Rápidas</string>
     <string name="content_mgmt_section_title">Gerenciamento de Conteúdo</string>
     <string name="misc_section_title">Diversos</string>
@@ -387,13 +382,7 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="genuine_badge_label">Licença não verificada</string>
     <string name="invalid_license_detected_toast">Minecraft não original detectado. Verifique a sua versão da Play Store.</string>
 
-    <string name="full_mods_title">Mods </string>
-    <string name="total_mods">Total de Mods:</string>
-    <string name="enabled_mods">Ativados:</string>
-    <string name="add_mod">Adicionar Mod</string>
 
-    <string name="mod_detail_title">Detalhes do Mod</string>
-    <string name="delete_mod">Excluir Mod</string>
     <string name="error_loading_mod">Erro ao carregar detalhes</string>
     <string name="mod_enabled">Mod ativado</string>
     <string name="mod_disabled">Mod desativado</string>
@@ -403,7 +392,7 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="game_version_select_title">Selecione a Versão do Jogo</string>
     <string name="back">Voltar</string>
 
-    <string name="splash_logo_desc">Logo da folha</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Iniciando Minecraft</string>
     <string name="minecraft_loading_subtitle">Preparando bibliotecas nativas e mods ativados</string>
     <string name="minecraft_loading_status_preparing">Preparando runtime</string>
@@ -496,8 +485,6 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="inbuilt_mod_hud_desc">Ocultar a barra e interface</string>
     <string name="inbuilt_mod_autosprint">Auto Sprint</string>
     <string name="inbuilt_mod_autosprint_desc">Ligar/desligar a corrida automática</string>
-    <string name="inbuilt_mod_chick_pet">Pintinho de Estimação</string>
-    <string name="inbuilt_mod_chick_pet_desc">Um pintinho pixelado que anda e corre ao ser tocado!</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Segure para dar zoom, estilo OptiFine</string>
     <string name="zoom_level_label">Nível de Zoom:</string>
@@ -648,12 +635,12 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="about_authors_title">👥 Autores e Colaboradores</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Autor</string>
-    <string name="about_author_role">Autores do Nobiam</string>
+    <string name="about_author_role">Autor do launcher original</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Código Fonte e Open Source</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">Veja LICENSE no repositório para detalhes.</string>
     <string name="about_contribute_title">Contribuir</string>
     <string name="about_contribute_desc">Contribuições via Issues ou Pull Requests são bem-vindas.</string>
@@ -677,7 +664,7 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="clear">Limpar</string>
 
     <string name="unsupported_version_title">Versão não suportada</string>
-    <string name="unsupported_version_msg">Este lançador não suporta versões do Minecraft anteriores a 1.21.80.</string>
+    <string name="unsupported_version_msg">Este lançador suporta Minecraft de 1.21.80 a 1.26.x e o novo esquema de versões 26.x.</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">por %s</string>
     <string name="mod_version_chip">Versão %s</string>
@@ -721,8 +708,6 @@ A migração deve ser concluída antes que o Nobiam continue.</string>
     <string name="mod_menu_unfavorite">Remover dos favoritos</string>
     <string name="mod_menu_hud_editor">Editor de HUD</string>
     <string name="mod_menu_filter_enabled">Ativados</string>
-    <string name="mod_menu_filter_inbuilt">Integrados</string>
-    <string name="mod_menu_filter_external">Externos</string>
     <string name="mod_menu_no_favorites">Ainda não há mods favoritos</string>
     <string name="mod_menu_no_matches">Nenhum mod correspondente</string>
     <string name="mod_menu_group_inbuilt">Recursos integrados</string>

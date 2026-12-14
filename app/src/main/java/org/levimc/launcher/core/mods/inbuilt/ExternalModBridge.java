@@ -2,6 +2,8 @@ package org.levimc.launcher.core.mods.inbuilt;
 
 import android.util.Log;
 
+import java.util.Objects;
+
 import org.levimc.launcher.core.mods.ModManager;
 
 public class ExternalModBridge {
@@ -205,46 +207,108 @@ public class ExternalModBridge {
         public String imageId;
     }
 
-    public static DrawCommand[] getDrawCommands() {
-        if (!ModManager.ensurePreloaderLoaded()) return new DrawCommand[0];
-        try {
-            Object[] arrays = nativeGetDrawCommands();
-            if (arrays == null || arrays.length < 8) return new DrawCommand[0];
+    private static final DrawCommand[] EMPTY_COMMANDS = new DrawCommand[0];
+    private static volatile boolean drawCommandsAvailable = true;
 
-            int[] types = (int[]) arrays[0];
-            float[] rects = (float[]) arrays[1];
-            int[] colors = (int[]) arrays[2];
-            float[] sizes = (float[]) arrays[3];
+    private static Object[] readDrawArrays() {
+        if (!drawCommandsAvailable || !ModManager.ensurePreloaderLoaded()) return null;
+        try {
+            return nativeGetDrawCommands();
+        } catch (UnsatisfiedLinkError error) {
+            // Older preloaders may not export this method. Do not allocate and log an error every poll.
+            drawCommandsAvailable = false;
+            Log.w(TAG, "nativeGetDrawCommands not available", error);
+            return null;
+        }
+    }
+
+    public static DrawCommand[] getDrawCommands() {
+        DrawSnapshot snapshot = new DrawSnapshot();
+        snapshot.refresh();
+        return snapshot.getCommands();
+    }
+
+    /** Caller-owned buffer. Refresh, draw and hit-test it on the same thread. */
+    public static final class DrawSnapshot {
+        private DrawCommand[] commands = EMPTY_COMMANDS;
+
+        public DrawCommand[] getCommands() { return commands; }
+
+        public boolean clear() {
+            if (commands.length == 0) return false;
+            commands = EMPTY_COMMANDS;
+            return true;
+        }
+
+        public boolean refresh() { return update(readDrawArrays()); }
+
+        boolean update(Object[] arrays) {
+            if (arrays == null || arrays.length < 8
+                    || !(arrays[0] instanceof int[] types) || !(arrays[1] instanceof float[] rects)
+                    || !(arrays[2] instanceof int[] colors) || !(arrays[3] instanceof float[] sizes)) {
+                return clear();
+            }
+            int n = types.length;
+            if (n == 0 || rects.length / 6 < n || colors.length < n || sizes.length < n
+                    || !validStrings(arrays[4], n) || !validStrings(arrays[5], n)
+                    || !validStrings(arrays[6], n) || !validStrings(arrays[7], n)) {
+                return clear();
+            }
             String[] texts = (String[]) arrays[4];
             String[] moduleIds = (String[]) arrays[5];
             String[] fontIds = (String[]) arrays[6];
             String[] imageIds = (String[]) arrays[7];
 
-            if (types == null) return new DrawCommand[0];
-
-            int n = types.length;
-            DrawCommand[] cmds = new DrawCommand[n];
+            boolean resized = n != commands.length;
+            if (resized) {
+                DrawCommand[] next = new DrawCommand[n];
+                int retained = Math.min(n, commands.length);
+                System.arraycopy(commands, 0, next, 0, retained);
+                for (int i = retained; i < n; i++) next[i] = new DrawCommand();
+                commands = next;
+            }
+            boolean changed = resized;
             for (int i = 0; i < n; i++) {
-                DrawCommand cmd = new DrawCommand();
+                DrawCommand cmd = commands[i];
+                int r = i * 6;
+                String text = texts == null ? null : texts[i];
+                String module = moduleIds == null ? null : moduleIds[i];
+                String font = fontIds == null ? null : fontIds[i];
+                String image = imageIds == null ? null : imageIds[i];
+                if (!changed) {
+                    changed = cmd.type != types[i] || cmd.color != colors[i]
+                            || bitsDiffer(cmd.x, rects[r]) || bitsDiffer(cmd.y, rects[r + 1])
+                            || bitsDiffer(cmd.w, rects[r + 2]) || bitsDiffer(cmd.h, rects[r + 3])
+                            || bitsDiffer(cmd.x3, rects[r + 4]) || bitsDiffer(cmd.y3, rects[r + 5])
+                            || bitsDiffer(cmd.size, sizes[i]) || !Objects.equals(cmd.text, text)
+                            || !Objects.equals(cmd.moduleId, module) || !Objects.equals(cmd.fontId, font)
+                            || !Objects.equals(cmd.imageId, image);
+                    if (!changed) continue;
+                }
                 cmd.type = types[i];
-                cmd.x = rects[i * 6 + 0];
-                cmd.y = rects[i * 6 + 1];
-                cmd.w = rects[i * 6 + 2];
-                cmd.h = rects[i * 6 + 3];
-                cmd.x3 = rects[i * 6 + 4];
-                cmd.y3 = rects[i * 6 + 5];
+                cmd.x = rects[r];
+                cmd.y = rects[r + 1];
+                cmd.w = rects[r + 2];
+                cmd.h = rects[r + 3];
+                cmd.x3 = rects[r + 4];
+                cmd.y3 = rects[r + 5];
                 cmd.color = colors[i];
                 cmd.size = sizes[i];
-                cmd.text = texts != null ? texts[i] : null;
-                cmd.moduleId = moduleIds != null ? moduleIds[i] : null;
-                cmd.fontId = fontIds != null ? fontIds[i] : null;
-                cmd.imageId = imageIds != null ? imageIds[i] : null;
-                cmds[i] = cmd;
+                cmd.text = text;
+                cmd.moduleId = module;
+                cmd.fontId = font;
+                cmd.imageId = image;
             }
-            return cmds;
-        } catch (UnsatisfiedLinkError e) {
-            Log.e(TAG, "nativeGetDrawCommands not available", e);
-            return new DrawCommand[0];
+            return changed;
+        }
+
+        private static boolean validStrings(Object value, int size) {
+            return value == null || (value instanceof String[] strings && strings.length >= size);
+        }
+
+        private static boolean bitsDiffer(float a, float b) {
+            // x3 can carry packed ARGB, including floats with different NaN bit patterns.
+            return Float.floatToRawIntBits(a) != Float.floatToRawIntBits(b);
         }
     }
 }

@@ -382,22 +382,7 @@ class GamePackageManager private constructor(
     }
 
     private fun isVersionAtLeast(currentVersion: String, targetVersion: String): Boolean {
-        return try {
-            val current = currentVersion.replace(Regex("[^0-9.]"), "").split(".")
-            val target = targetVersion.split(".")
-            val maxLength = maxOf(current.size, target.size)
-
-            for (i in 0 until maxLength) {
-                val currentPart = current.getOrNull(i)?.toIntOrNull() ?: 0
-                val targetPart = target.getOrNull(i)?.toIntOrNull() ?: 0
-
-                if (currentPart > targetPart) return true
-                if (currentPart < targetPart) return false
-            }
-            true
-        } catch (_: Exception) {
-            false
-        }
+        return MinecraftVersionCompatibility.isAtLeast(currentVersion, targetVersion)
     }
 
     private fun logFileOperation(action: String, lib: String, extra: String? = null, e: Exception? = null) {

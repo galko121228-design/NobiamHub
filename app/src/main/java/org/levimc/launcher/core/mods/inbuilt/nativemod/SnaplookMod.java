@@ -12,4 +12,6 @@ public class SnaplookMod {
     public static native boolean nativeInit();
     public static native void nativeOnKeyDown();
     public static native void nativeOnKeyUp();
+    /** 1 = вид сзади, 2 = вид спереди */
+    public static native void nativeSetPerspective(int perspective);
 }

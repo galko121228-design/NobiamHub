@@ -48,9 +48,9 @@ public class SplashActivity extends BaseActivity {
 
         applySplashTheme();
 
-        binding.imgLeaf.setAlpha(0f);
-        binding.imgLeaf.setScaleX(0.8f);
-        binding.imgLeaf.setScaleY(0.8f);
+        binding.imgLogo.setAlpha(0f);
+        binding.imgLogo.setScaleX(0.8f);
+        binding.imgLogo.setScaleY(0.8f);
         binding.logoTile.setAlpha(0f);
         binding.logoTile.setScaleX(0.8f);
         binding.logoTile.setScaleY(0.8f);
@@ -116,7 +116,7 @@ public class SplashActivity extends BaseActivity {
             .setInterpolator(new LinearOutSlowInInterpolator())
             .start();
 
-        binding.imgLeaf.animate()
+        binding.imgLogo.animate()
             .alpha(1f)
             .scaleX(1f)
             .scaleY(1f)

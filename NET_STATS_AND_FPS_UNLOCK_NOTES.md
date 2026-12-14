@@ -1,49 +1,26 @@
-# Ping / packet-loss HUD and FPS Unlock
+# How the Ping and FPS overlays measure
 
-Two new inbuilt modules (Mod menu -> Inbuilt): **Ping & Packet Loss** (`net_stats`) and **FPS Unlock** (`fps_unlock`).
+## Ping (`net_stats`)
 
-## Ping & Packet Loss
+The HUD shows a smoothed **RakNet datagram RTT**: elapsed monotonic time from an observed successful send to a matching acknowledgment. A sample stays valid only for the current live session and expires without fresh observations. The output is an estimate of transport RTT (including ACK scheduling), not ICMP, server tick time, or necessarily the exact figure the Bedrock menu reports. No packets are generated. If the monitor cannot recognize a live server or sample its traffic, it shows `--`. A period of socket silence is not proof of disconnection.
 
-HUD element, draggable in the HUD editor like the FPS counter. Text: `● 42 ms  0.4%`.
+`netstats.cpp` passively observes the supported `sendto`, `recvfrom`, `sendmsg` and `recvmsg` paths. The tracker separates the socket and endpoint, validates complete RakNet ACKs including the optional arrival-rate field, excludes ambiguous repeated sequence numbers, and forgets the old measurement on reconnect. It uses a try-lock on the networking path and skips observations it cannot safely inspect. Other transports and layouts are not inferred from arbitrary traffic. `LeviNet` logs supported hooks.
 
-| | green | yellow | red |
-|---|---|---|---|
-| ping | < 80 ms | 80-150 ms | > 150 ms |
-| loss | < 1 % | 1-5 % | >= 5 % |
+## FPS (`fps_display`)
 
-The dot shows the worse of the two. States: `Ping: --` (no server session), yellow `No data for N s` (stalled),
-red `Connection lost` (silent for 5 s+). The module's config has a toggle to show incoming (down arrow) and outgoing
-(up arrow) loss separately.
+Counts successful plain, KHR, and EXT EGL swaps for an EGL surface linked to Minecraft's Android window, without counting nested calls twice. Measures intervals over at least one second and rounds to the nearest frame per second. It does not use a same-size offscreen surface as evidence. Unknown surface, stalled submissions, unsupported drivers/call paths, and Vulkan without EGL swaps yield `--`. This is frame **submission** rate, not Android compositor presentation rate or the display refresh rate.
 
-How it works (`app/src/main/cpp/inbuiltmods/src/netstats/`):
+## FPS Unlock (`fps_unlock`)
 
-* `netstats.cpp` hooks libc `sendto/recvfrom/sendmsg/recvmsg/sendmmsg/recvmmsg` (same Gloss mechanism as the FPS counter)
-  and passes every UDP payload, read-only, to the tracker. Nothing is sent, delayed or modified.
-* `netstats_core.h` follows RakNet's own datagram bookkeeping (data seq numbers, ACK, NAK):
-  ping = send time of datagram N -> ACK for N; outgoing loss = NAK'd or never ACK'd; incoming loss = sequence gaps that
-  are never filled. 10 s sliding window. A peer only counts as a server after 8 consecutive plausible datagrams.
-* Host-side unit test of the algorithm: `app/src/main/cpp/inbuiltmods/tests/netstats_core_test.cpp`
-  (`g++ -std=c++17 -Isrc tests/netstats_core_test.cpp -o /tmp/t && /tmp/t`).
+Separate from monitoring. Enable explicitly in the mod menu; restart Minecraft to apply or restore the Bedrock options. See `PERFORMANCE_AND_FPS_RU.md` for supported paths, restoration behavior, and limitations.
 
-Diagnostics: logcat tag `LeviNet` lists which libc functions were hooked; `NetStatsOverlay` logs
-`RakNet datagrams seen: tx=.. rx=..` 15 s after start. `tx=0` or `rx=0` means the game uses a call that is not hooked yet.
+## Host checks
 
-## FPS Unlock
+From the `app/src/main/cpp/inbuiltmods` directory:
 
-Three independent limits are lifted:
+```sh
+g++ -std=c++20 -Isrc tests/netstats_core_test.cpp -o /tmp/netstats && /tmp/netstats
+g++ -std=c++20 -Isrc tests/fps_meter_test.cpp -o /tmp/fps-meter && /tmp/fps-meter
+```
 
-1. **vsync / swap interval** - `eglSwapInterval` is forced to 0 (hook + re-applied on every new surface); turning the mod
-   off restores whatever the game last requested. `ANativeWindow_setFrameRate*` calls (Android 11+) are neutralised.
-2. **The game's own cap** - before launch `GameFramerate` sets `gfx_max_framerate:999` and `gfx_vsync:0` in options.txt,
-   only on lines that already exist, remembers the old values and restores them when the mod is switched off
-   (unless the user changed them in the meantime).
-3. **Display mode** - the window requests the panel's highest refresh rate at the current resolution.
-
-Limits that cannot be removed: the screen cannot show more frames than its refresh rate (extra FPS only lowers latency),
-and the OS/thermal governor can still throttle the device.
-
-## Not verified here
-
-No Android toolchain / Gradle / network was available, so the APK was not built or run. Done instead: native files
-syntax-checked against stub headers, RakNet tracker unit-tested on the host, `GameFramerate` text logic mirrored and checked,
-Java/Kotlin brace-checked. Run `./gradlew :app:assembleDebug` and test on a device against a real server.
+Real Android EGL paths, network captures and touch behavior still require device verification.

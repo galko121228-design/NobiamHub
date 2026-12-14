@@ -11,11 +11,6 @@
     <string name="current_instance">वर्तमान इंस्टेंस</string>
 
     <!-- Mods -->
-    <string name="mods_title">मॉड्स (%d)</string>
-    <string name="mods_section_title">मॉड्स</string>
-    <string name="external_mods_label">बाहरी मॉड्स</string>
-    <string name="inbuilt_mods_label">अंतर्निर्मित मॉड्स</string>
-    <string name="manage_mods">मॉड्स प्रबंधित करें</string>
     <string name="no_mods_found">कोई मॉड्स नहीं मिले</string>
     <string name="mod_load_order">लोड क्रम: %d</string>
     <string name="drag_to_reorder">क्रम बदलने के लिए खींचें</string>
@@ -25,7 +20,7 @@
     <string name="about_title">☕ बारे में</string>
     <string name="copyright">©2024–2026 LeviMC. सर्वाधिकार सुरक्षित।</string>
     <string name="font_license">यह ऐप Misans फ़ॉन्ट का उपयोग करता है।</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">त्वरित कार्य</string>
     <string name="content_mgmt_section_title">सामग्री प्रबंधन</string>
     <string name="misc_section_title">विविध</string>
@@ -396,14 +391,8 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="genuine_badge_label">लाइसेंस सत्यापित नहीं है</string>
     <string name="invalid_license_detected_toast">गैर-वास्तविक Minecraft का पता चला। सुनिश्चित करें कि Minecraft Google Play Store से है</string>
 
-    <string name="full_mods_title">मॉड्स </string>
-    <string name="total_mods">कुल मॉड्स:</string>
-    <string name="enabled_mods">सक्षम:</string>
-    <string name="add_mod">मॉड जोड़ें</string>
 
     <!-- Mod Detail -->
-    <string name="mod_detail_title">मॉड विवरण</string>
-    <string name="delete_mod">मॉड हटाएं</string>
     <string name="error_loading_mod">मॉड विवरण लोड करने में त्रुटि</string>
     <string name="mod_enabled">मॉड सक्षम</string>
     <string name="mod_disabled">मॉड अक्षम</string>
@@ -415,7 +404,7 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="back">पीछे</string>
 
     <!-- Splash -->
-    <string name="splash_logo_desc">पत्ती का लोगो</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Minecraft शुरू हो रहा है</string>
     <string name="minecraft_loading_subtitle">नेटिव लाइब्रेरी और सक्षम मॉड तैयार हो रहे हैं</string>
     <string name="minecraft_loading_status_preparing">रनटाइम तैयार हो रहा है</string>
@@ -513,8 +502,6 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="inbuilt_mod_hud_desc">हॉटबार और UI को छिपाएं</string>
     <string name="inbuilt_mod_autosprint">ऑटो स्प्रिंट</string>
     <string name="inbuilt_mod_autosprint_desc">स्प्रिंट चालू/बंद टॉगल करें</string>
-    <string name="inbuilt_mod_chick_pet">चूजा पालतू</string>
-    <string name="inbuilt_mod_chick_pet_desc">एक प्यारा पिक्सेल चूजा जो चलता है, सोता है, और छूने पर भागता है!</string>
     <string name="inbuilt_mod_zoom">ज़ूम</string>
     <string name="inbuilt_mod_zoom_desc">ज़ूम इन करने के लिए दबाए रखें, OptiFine ज़ूम की तरह</string>
     <string name="zoom_level_label">ज़ूम स्तर:</string>
@@ -675,12 +662,12 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="about_authors_title">👥 लेखक और मेंटेनर</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">लेखक</string>
-    <string name="about_author_role">Nobiam के लेखक</string>
+    <string name="about_author_role">मूल लॉन्चर के लेखक</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">सोर्स कोड और ओपन सोर्स</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">लाइसेंस विवरण के लिए रिपॉजिटरी में LICENSE देखें।</string>
     <string name="about_contribute_title">योगदान करें</string>
     <string name="about_contribute_desc">Nobiam को बेहतर बनाने के लिए Issues या Pull Requests के माध्यम से योगदान का स्वागत है।</string>
@@ -704,7 +691,7 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="clear">साफ़ करें</string>
 
     <string name="unsupported_version_title">असमर्थित संस्करण</string>
-    <string name="unsupported_version_msg">यह लॉन्चर 1.21.80 से पुराने Minecraft संस्करणों का समर्थन नहीं करता है।</string>
+    <string name="unsupported_version_msg">यह लॉन्चर Minecraft 1.21.80 से 1.26.x तक और नए 26.x संस्करण प्रारूप का समर्थन करता है।</string>
     <!-- Mod Config -->
     <string name="mod_author_byline">%s द्वारा</string>
     <string name="mod_version_chip">संस्करण %s</string>
@@ -748,8 +735,6 @@ Nobiam जारी रखने से पहले माइग्रेशन
     <string name="mod_menu_unfavorite">पसंदीदा से हटाएं</string>
     <string name="mod_menu_hud_editor">HUD एडिटर</string>
     <string name="mod_menu_filter_enabled">सक्षम</string>
-    <string name="mod_menu_filter_inbuilt">अंतर्निर्मित</string>
-    <string name="mod_menu_filter_external">बाहरी</string>
     <string name="mod_menu_no_favorites">अभी कोई पसंदीदा मॉड नहीं</string>
     <string name="mod_menu_no_matches">कोई मेल खाता मॉड नहीं</string>
     <string name="mod_menu_group_inbuilt">अंतर्निहित सुविधाएँ</string>

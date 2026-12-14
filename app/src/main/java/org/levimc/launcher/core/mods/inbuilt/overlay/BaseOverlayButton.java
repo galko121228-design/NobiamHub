@@ -15,6 +15,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -37,7 +38,11 @@ public abstract class BaseOverlayButton {
     private float initialTouchX, initialTouchY;
     private boolean isDragging = false;
     private boolean isLocked = false;
-    private long touchDownTime = 0;
+    private final OverlayTap tap = new OverlayTap();
+    private final int tapSlop;
+    private final Runnable dispatchTap = () -> {
+        if (isTapAllowed()) onButtonClick();
+    };
     private static final long TAP_TIMEOUT = 200;
     private static final long LONG_PRESS_TIMEOUT = 500;
     private static final long SLIDER_HIDE_DELAY = 2000;
@@ -45,6 +50,7 @@ public abstract class BaseOverlayButton {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean isShowing = false;
     private boolean isHiding = false;
+    private boolean buttonPressActive = false;
     private Runnable pendingShowRunnable;
     private boolean isHudEditorSelected = false;
     
@@ -57,6 +63,7 @@ public abstract class BaseOverlayButton {
 
     public BaseOverlayButton(Activity activity) {
         this.activity = activity;
+        this.tapSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
         this.windowManager = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);
     }
 
@@ -198,6 +205,8 @@ public abstract class BaseOverlayButton {
     }
 
     public void hide() {
+        cancelTap();
+        endButtonPress();
         if (pendingShowRunnable != null) {
             handler.removeCallbacks(pendingShowRunnable);
             pendingShowRunnable = null;
@@ -226,6 +235,10 @@ public abstract class BaseOverlayButton {
     private boolean isHudEditorMode = false;
     
     public void setHudEditorMode(boolean active) {
+        if (isHudEditorMode != active) cancelTap();
+        if (active) {
+            endButtonPress();
+        }
         this.isHudEditorMode = active;
         if (!active) {
             isHudEditorSelected = false;
@@ -236,6 +249,24 @@ public abstract class BaseOverlayButton {
     public void setHudEditorSelected(boolean selected) {
         isHudEditorSelected = selected;
         refreshHudEditorBackground();
+    }
+
+    /** Snaps an editor drag coordinate to an 8dp grid when "Snap" is enabled in the HUD editor. */
+    private int snapEditorCoord(float value) {
+        if (!isHudEditorMode || !InbuiltModManager.getInstance(activity).isHudSnapEnabled()) {
+            return (int) value;
+        }
+        int grid = Math.max(1, Math.round(8f * activity.getResources().getDisplayMetrics().density));
+        return Math.round(value / grid) * grid;
+    }
+
+    public boolean isOverlayPositionLocked() {
+        return isLocked;
+    }
+
+    public void setOverlayPositionLocked(boolean locked) {
+        isLocked = locked;
+        InbuiltModManager.getInstance(activity).setOverlayLocked(getModId(), locked);
     }
 
     public String getOverlayConfigKey() {
@@ -251,12 +282,12 @@ public abstract class BaseOverlayButton {
 
         if (isHudEditorMode) {
             float density = activity.getResources().getDisplayMetrics().density;
-            int accent = ContextCompat.getColor(activity, R.color.overlay_accent);
             GradientDrawable editorBackground = new GradientDrawable();
-            editorBackground.setShape(GradientDrawable.OVAL);
-            editorBackground.setColor(isHudEditorSelected ? 0xD8386B3A : 0xB9172A1E);
+            editorBackground.setShape(GradientDrawable.RECTANGLE);
+            editorBackground.setCornerRadius(12f * density);
+            editorBackground.setColor(isHudEditorSelected ? 0xD82A2F38 : 0xB9141824);
             editorBackground.setStroke(Math.max(1, Math.round(2f * density)),
-                    isHudEditorSelected ? accent : 0xAA8CC866);
+                    isHudEditorSelected ? 0x00FFFFFF : 0x66FFFFFF);
             overlayView.setBackground(editorBackground);
         } else if (normalBackground != null) {
             Drawable.ConstantState state = normalBackground.getConstantState();
@@ -285,6 +316,44 @@ public abstract class BaseOverlayButton {
         }
     }
 
+    private boolean isTapAllowed() {
+        return isShowing && overlayView != null && overlayView.isShown()
+                && !isHudEditorMode && !isHoldButton() && canTap();
+    }
+
+    protected boolean canTap() { return true; }
+
+    private void cancelTap() {
+        tap.cancel();
+        handler.removeCallbacks(dispatchTap);
+        if (longPressRunnable != null) handler.removeCallbacks(longPressRunnable);
+    }
+
+    private static boolean contains(View v, float x, float y) {
+        return x >= 0f && x < v.getWidth() && y >= 0f && y < v.getHeight();
+    }
+
+    private void observeTapMove(View v, MotionEvent event) {
+        if (event.getPointerCount() != 1) {
+            tap.cancel();
+            return;
+        }
+        int id = event.getPointerId(0);
+        for (int i = 0; i < event.getHistorySize(); ++i) {
+            float x = event.getHistoricalX(i), y = event.getHistoricalY(i);
+            tap.move(id, x, y, tapSlop, contains(v, x, y));
+        }
+        float x = event.getX(), y = event.getY();
+        tap.move(id, x, y, tapSlop, contains(v, x, y));
+    }
+
+    private boolean finishTap(View v, MotionEvent event) {
+        float x = event.getX(), y = event.getY();
+        return tap.release(event.getPointerId(0), x, y, event.getEventTime(), tapSlop, TAP_TIMEOUT,
+                event.getPointerCount() == 1 && (event.getFlags() & MotionEvent.FLAG_CANCELED) == 0
+                        && contains(v, x, y)) && isTapAllowed();
+    }
+
     private boolean handleTouch(View v, MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -299,28 +368,35 @@ public abstract class BaseOverlayButton {
                 initialTouchX = event.getRawX();
                 initialTouchY = event.getRawY();
                 isDragging = false;
-                touchDownTime = SystemClock.uptimeMillis();
+                tap.start(event.getPointerId(0), event.getX(), event.getY(), event.getEventTime(),
+                        isTapAllowed() && contains(v, event.getX(), event.getY()));
                 v.getParent().requestDisallowInterceptTouchEvent(!isLocked || isHudEditorMode);
                 if (!isHudEditorMode) {
-                    onButtonPressStart();
+                    beginButtonPress();
                 }
                 
                 if (longPressRunnable != null) {
                     handler.removeCallbacks(longPressRunnable);
                 }
                 longPressRunnable = () -> {
-                    if (!isDragging && isShowing && !isHudEditorMode) {
+                    if (!isDragging && isShowing && !isHudEditorMode && !isHoldButton()) {
                         showSliderOverlay();
                     }
                 };
                 handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT);
                 return true;
 
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_POINTER_UP:
+                cancelTap();
+                return true;
+
             case MotionEvent.ACTION_MOVE:
+                observeTapMove(v, event);
                 float dx = event.getRawX() - initialTouchX;
                 float dy = event.getRawY() - initialTouchY;
                 if (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD) {
-                    if (isHudEditorMode) {
+                    if (isHudEditorMode && !isLocked) {
                         isDragging = true;
                     }
                     if (longPressRunnable != null) {
@@ -329,7 +405,7 @@ public abstract class BaseOverlayButton {
                 }
                 if (isDragging && isHudEditorMode && windowManager != null && overlayView != null) {
                     OverlayBounds.Position position = OverlayBounds.clampPosition(
-                        activity, overlayView, (int) (initialX + dx), (int) (initialY + dy));
+                        activity, overlayView, snapEditorCoord(initialX + dx), snapEditorCoord(initialY + dy));
                     wmParams.x = position.x;
                     wmParams.y = position.y;
                     windowManager.updateViewLayout(overlayView, wmParams);
@@ -340,18 +416,13 @@ public abstract class BaseOverlayButton {
                 if (longPressRunnable != null) {
                     handler.removeCallbacks(longPressRunnable);
                 }
-                long elapsed = SystemClock.uptimeMillis() - touchDownTime;
-                float totalDx = event.getRawX() - initialTouchX;
-                float totalDy = event.getRawY() - initialTouchY;
-                boolean wasDragging = Math.abs(totalDx) > DRAG_THRESHOLD || Math.abs(totalDy) > DRAG_THRESHOLD;
-
-                if (!wasDragging && elapsed < TAP_TIMEOUT && !isHudEditorMode) {
-                    handler.post(this::onButtonClick);
+                if (finishTap(v, event)) {
+                    handler.post(dispatchTap);
                 } else if (isDragging && isHudEditorMode) {
                     savePosition(wmParams.x, wmParams.y);
                 }
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -359,11 +430,9 @@ public abstract class BaseOverlayButton {
 
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_OUTSIDE:
-                if (longPressRunnable != null) {
-                    handler.removeCallbacks(longPressRunnable);
-                }
+                cancelTap();
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -391,28 +460,35 @@ public abstract class BaseOverlayButton {
                 initialTouchX = event.getRawX();
                 initialTouchY = event.getRawY();
                 isDragging = false;
-                touchDownTime = SystemClock.uptimeMillis();
+                tap.start(event.getPointerId(0), event.getX(), event.getY(), event.getEventTime(),
+                        isTapAllowed() && contains(v, event.getX(), event.getY()));
                 v.getParent().requestDisallowInterceptTouchEvent(!isLocked || isHudEditorMode);
                 if (!isHudEditorMode) {
-                    onButtonPressStart();
+                    beginButtonPress();
                 }
                 
                 if (longPressRunnable != null) {
                     handler.removeCallbacks(longPressRunnable);
                 }
                 longPressRunnable = () -> {
-                    if (!isDragging && isShowing && !isHudEditorMode) {
+                    if (!isDragging && isShowing && !isHudEditorMode && !isHoldButton()) {
                         showSliderOverlay();
                     }
                 };
                 handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT);
                 return true;
 
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_POINTER_UP:
+                cancelTap();
+                return true;
+
             case MotionEvent.ACTION_MOVE:
+                observeTapMove(v, event);
                 float dx = event.getRawX() - initialTouchX;
                 float dy = event.getRawY() - initialTouchY;
                 if (Math.abs(dx) > DRAG_THRESHOLD || Math.abs(dy) > DRAG_THRESHOLD) {
-                    if (!isLocked || isHudEditorMode) {
+                    if (!isLocked) {
                         isDragging = true;
                     }
                     if (longPressRunnable != null) {
@@ -421,7 +497,7 @@ public abstract class BaseOverlayButton {
                 }
                 if (isDragging && (!isLocked || isHudEditorMode)) {
                     OverlayBounds.Position position = OverlayBounds.clampPosition(
-                        activity, overlayView, (int) (initialX + dx), (int) (initialY + dy));
+                        activity, overlayView, snapEditorCoord(initialX + dx), snapEditorCoord(initialY + dy));
                     params.leftMargin = position.x;
                     params.topMargin = position.y;
                     overlayView.setLayoutParams(params);
@@ -432,29 +508,23 @@ public abstract class BaseOverlayButton {
                 if (longPressRunnable != null) {
                     handler.removeCallbacks(longPressRunnable);
                 }
-                long elapsed = SystemClock.uptimeMillis() - touchDownTime;
-                float totalDx = event.getRawX() - initialTouchX;
-                float totalDy = event.getRawY() - initialTouchY;
-                boolean wasDragging = Math.abs(totalDx) > DRAG_THRESHOLD || Math.abs(totalDy) > DRAG_THRESHOLD;
-
-                if (!wasDragging && elapsed < TAP_TIMEOUT && !isHudEditorMode) {
-                    handler.post(this::onButtonClick);
+                if (finishTap(v, event)) {
+                    handler.post(dispatchTap);
                 } else if (isDragging && (!isLocked || isHudEditorMode)) {
                     savePosition(params.leftMargin, params.topMargin);
                 }
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
                 return true;
 
             case MotionEvent.ACTION_CANCEL:
-                if (longPressRunnable != null) {
-                    handler.removeCallbacks(longPressRunnable);
-                }
+            case MotionEvent.ACTION_OUTSIDE:
+                cancelTap();
                 if (!isHudEditorMode) {
-                    onButtonPressEnd();
+                    endButtonPress();
                 }
                 isDragging = false;
                 v.getParent().requestDisallowInterceptTouchEvent(false);
@@ -464,13 +534,15 @@ public abstract class BaseOverlayButton {
     }
 
     protected void sendKey(int keyCode) {
-        handler.post(() -> {
-            long time = SystemClock.uptimeMillis();
-            KeyEvent down = new KeyEvent(time, time, KeyEvent.ACTION_DOWN, keyCode, 0, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD);
-            KeyEvent up = new KeyEvent(time, time + 10, KeyEvent.ACTION_UP, keyCode, 0, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD);
-            activity.dispatchKeyEvent(down);
-            activity.dispatchKeyEvent(up);
-        });
+        handler.post(() -> { if (isTapAllowed()) dispatchKeyTap(keyCode); });
+    }
+
+    protected final void dispatchKeyTap(int keyCode) {
+        long time = SystemClock.uptimeMillis();
+        activity.dispatchKeyEvent(new KeyEvent(time, time, KeyEvent.ACTION_DOWN, keyCode,
+                0, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD));
+        activity.dispatchKeyEvent(new KeyEvent(time, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, keyCode,
+                0, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD));
     }
 
     protected void sendKeyDown(int keyCode) {
@@ -492,6 +564,29 @@ public abstract class BaseOverlayButton {
     protected abstract int getIconResource();
     protected abstract void onButtonClick();
 
+    private void beginButtonPress() {
+        if (buttonPressActive) return;
+        buttonPressActive = true;
+        onButtonPressStart();
+    }
+
+    private void endButtonPress() {
+        if (!buttonPressActive) return;
+        buttonPressActive = false;
+        onButtonPressEnd();
+    }
+
+    /** Changes visibility and safely releases any held action before hiding the control. */
+    public void setVisibility(int visibility) {
+        if (visibility != View.VISIBLE) {
+            cancelTap();
+            endButtonPress();
+        }
+        if (overlayView != null && overlayView.getVisibility() != visibility) {
+            overlayView.setVisibility(visibility);
+        }
+    }
+
     protected void configureOverlayView(View view) {
         if (view instanceof ImageButton) {
             ImageButton button = (ImageButton) view;
@@ -501,6 +596,9 @@ public abstract class BaseOverlayButton {
             button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
         }
     }
+
+    /** true: кнопка работает как «удерживать» (нажал — активно, отпустил — выключено), без тапа и без слайдера. */
+    protected boolean isHoldButton() { return false; }
 
     protected void onButtonPressStart() {}
 
@@ -564,9 +662,9 @@ public abstract class BaseOverlayButton {
         container.setPadding((int)(12*density), (int)(12*density), (int)(12*density), (int)(12*density));
         
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#E629332D"));
+        bg.setColor(Color.parseColor("#E6191D2A"));
         bg.setCornerRadius(14 * density);
-        bg.setStroke(Math.max(1, (int) (density)), Color.parseColor("#66809870"));
+        bg.setStroke(Math.max(1, (int) (density)), Color.parseColor("#33FFFFFF"));
         scrollView.setBackground(bg);
 
         InbuiltModManager manager = InbuiltModManager.getInstance(activity);
@@ -785,4 +883,23 @@ public abstract class BaseOverlayButton {
     }
 
     protected void onButtonSizeChanged() {}
+
+    View getEditorView() {
+        return overlayView;
+    }
+
+    void persistEditorPosition() {
+        if (isShowing && wmParams != null) savePosition(wmParams.x, wmParams.y);
+    }
+
+    void reloadFromSettings() {
+        updateLockState();
+        applyConfigurationChanges();
+        if (overlayView == null || wmParams == null) return;
+        InbuiltModManager manager = InbuiltModManager.getInstance(activity);
+        int x = manager.getOverlayPositionX(getModId(), wmParams.x);
+        int y = manager.getOverlayPositionY(getModId(), wmParams.y);
+        // After the size change has been laid out, so clamping uses the restored size.
+        overlayView.post(() -> updatePosition(x, y));
+    }
 }

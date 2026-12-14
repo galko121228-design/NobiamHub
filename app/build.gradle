@@ -147,7 +147,7 @@ android {
                 mappingFileUploadEnabled false
                 nativeSymbolUploadEnabled crashlyticsUpload
             }
-            resValue "string", "app_name", "LeviLauncher Beta"
+            resValue "string", "app_name", "Nobiam Hub Beta"
             buildConfigField "boolean", "IS_BETA", "true"
             matchingFallbacks = ["release"]
             ndk {

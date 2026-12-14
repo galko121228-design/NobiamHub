@@ -8,6 +8,7 @@
     android:scaleType="fitCenter"
     android:adjustViewBounds="true"
     android:padding="8dp"
+    android:tint="#F2F4FA"
     android:alpha="0.96"
     android:contentDescription="@string/inbuilt_mods"
     tools:ignore="TouchTargetSizeCheck" />

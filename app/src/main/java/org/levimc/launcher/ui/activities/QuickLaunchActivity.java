@@ -288,13 +288,13 @@ public class QuickLaunchActivity extends BaseActivity {
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_connect_server))
                 .setCustomView(withHeader(QuickLaunchAdapter.ActionType.CONNECT_SERVER, R.string.quick_launch_connect_server_desc, dialogView))
-                .setPositiveButton(getString(R.string.connect), v -> {
+                .setPositiveButtonWithResult(getString(R.string.connect), v -> {
                     String ip = serverIpEdit.getText().toString().trim();
                     String portStr = serverPortEdit.getText().toString().trim();
                     
                     if (TextUtils.isEmpty(ip)) {
                         Toast.makeText(this, R.string.server_ip_required, Toast.LENGTH_SHORT).show();
-                        return;
+                        return false;
                     }
                     
                     int port = 19132;
@@ -303,11 +303,16 @@ public class QuickLaunchActivity extends BaseActivity {
                             port = Integer.parseInt(portStr);
                         } catch (NumberFormatException e) {
                             Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
-                            return;
+                            return false;
                         }
+                    }
+                    if (port < 1 || port > 65535) {
+                        Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
+                        return false;
                     }
                     
                     launchWithUri(MinecraftUriHandler.buildConnectServer(ip, port));
+                    return true;
                 })
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show();
@@ -323,14 +328,14 @@ public class QuickLaunchActivity extends BaseActivity {
         new org.levimc.launcher.ui.dialogs.CustomAlertDialog(this)
                 .setTitleText(getString(R.string.quick_launch_add_server))
                 .setCustomView(withHeader(QuickLaunchAdapter.ActionType.ADD_SERVER, R.string.quick_launch_add_server_desc, dialogView))
-                .setPositiveButton(getString(R.string.add), v -> {
+                .setPositiveButtonWithResult(getString(R.string.add), v -> {
                     String name = serverNameEdit.getText().toString().trim();
                     String ip = serverIpEdit.getText().toString().trim();
                     String portStr = serverPortEdit.getText().toString().trim();
                     
                     if (TextUtils.isEmpty(name) || TextUtils.isEmpty(ip)) {
                         Toast.makeText(this, R.string.server_details_required, Toast.LENGTH_SHORT).show();
-                        return;
+                        return false;
                     }
                     
                     int port = 19132;
@@ -339,11 +344,16 @@ public class QuickLaunchActivity extends BaseActivity {
                             port = Integer.parseInt(portStr);
                         } catch (NumberFormatException e) {
                             Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
-                            return;
+                            return false;
                         }
+                    }
+                    if (port < 1 || port > 65535) {
+                        Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
+                        return false;
                     }
                     
                     launchWithUri(MinecraftUriHandler.buildAddExternalServer(name, ip, port));
+                    return true;
                 })
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show();

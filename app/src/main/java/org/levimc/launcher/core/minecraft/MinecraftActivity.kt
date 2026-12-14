@@ -2,12 +2,14 @@ package org.levimc.launcher.core.minecraft
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.AssetManager
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -18,7 +20,11 @@ import androidx.appcompat.widget.AppCompatEditText
 import com.mojang.minecraftpe.MainActivity
 import org.levimc.launcher.core.crash.CrashReporter
 import org.levimc.launcher.core.mods.ModManager
+import org.levimc.launcher.core.mods.inbuilt.FpsUnlock
+import org.levimc.launcher.core.mods.inbuilt.nativemod.FpsMod
+import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager
 import org.levimc.launcher.core.mods.inbuilt.overlay.InbuiltOverlayManager
+import org.levimc.launcher.core.mods.inbuilt.overlay.VirtualCursorMod
 import org.levimc.launcher.preloader.PreloaderInput
 import java.io.File
 
@@ -26,6 +32,10 @@ class MinecraftActivity : MainActivity() {
 
     private lateinit var gameManager: GamePackageManager
     private lateinit var trace: LaunchTrace
+    private val fpsUnlock = FpsUnlock(this)
+    private val modMenuListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == InbuiltModManager.KEY_MOD_MENU_ENABLED || key == null) refreshModMenu()
+    }
     private var overlayManager: InbuiltOverlayManager? = null
     private var normalExitPrepared = false
     private var normalExitRestartScheduled = false
@@ -81,6 +91,7 @@ class MinecraftActivity : MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         trace = LaunchTrace.ensure(intent)
+        MinecraftVersionCompatibility.setCurrentVersion(intent.getStringExtra("MINECRAFT_VERSION"))
         trace.mark("MinecraftActivity onCreate entered")
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(resolveLaunchBackgroundColor()))
 
@@ -105,6 +116,9 @@ class MinecraftActivity : MainActivity() {
         trace.mark("Native mod enable started")
         ModManager.enableLoadedMods()
         trace.mark("Native mod enable finished")
+        // Identify the exact game window before EGL creates it, even when the HUD is enabled later.
+        if (InbuiltModManager.getInstance(this).isModMenuEnabled) FpsMod.init()
+        fpsUnlock.setEnabled(GameFramerate.isEnabled(applicationContext), null)
         trace.mark("Mojang MainActivity super.onCreate starting")
         try {
             gameRuntimeStarted = true
@@ -159,6 +173,7 @@ class MinecraftActivity : MainActivity() {
 
     override fun onNewIntent(intent: Intent) {
         setIntent(intent)
+        MinecraftVersionCompatibility.setCurrentVersion(intent.getStringExtra("MINECRAFT_VERSION"))
         super.onNewIntent(intent)
     }
 
@@ -170,12 +185,52 @@ class MinecraftActivity : MainActivity() {
         }
         MinecraftActivityState.onResumed(this)
 
-        if (overlayManager == null) {
-            startInbuiltModServices()
+        if (gameRuntimeStarted && !isFinishing) {
+            InbuiltModManager.getInstance(this).registerPreferenceListener(modMenuListener)
+            refreshModMenu()
         }
     }
 
+    private fun refreshModMenu() {
+        if (!gameRuntimeStarted || isFinishing || isDestroyed) return
+        applyFpsUnlockPreference()
+        if (InbuiltModManager.getInstance(this).isModMenuEnabled) {
+            if (overlayManager == null) startInbuiltModServices()
+            overlayManager?.setResumed(true)
+        } else {
+            stopInbuiltModServices()
+        }
+    }
+
+    fun applyFpsUnlockPreference() {
+        if (isFinishing || isDestroyed) return
+        val holder = mSurfaceView?.holder
+        fpsUnlock.setEnabled(GameFramerate.isEnabled(applicationContext), holder)
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        val frame = holder.surfaceFrame
+        fpsUnlock.onSurfaceChanged(holder, frame.width(), frame.height())
+        super.surfaceCreated(holder)
+    }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        fpsUnlock.onSurfaceChanged(holder, width, height)
+        super.surfaceChanged(holder, format, width, height)
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        fpsUnlock.onSurfaceDestroyed()
+        super.surfaceDestroyed(holder)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Клавиши зума / быстрого взгляда обрабатываем первыми, чтобы игра их не «съела»
+        overlayManager?.let { manager ->
+            if (manager.handleKeyEvent(event.keyCode, event.action)) {
+                return true
+            }
+        }
         val unicodeChar = event.unicodeChar
         if (event.action == KeyEvent.ACTION_UP) {
             if (org.levimc.launcher.preloader.PreloaderInput.onKeyEvent(event.keyCode, unicodeChar, false)) {
@@ -189,11 +244,6 @@ class MinecraftActivity : MainActivity() {
             }
         }
 
-        overlayManager?.let { manager ->
-            if (manager.handleKeyEvent(event.keyCode, event.action)) {
-                return true
-            }
-        }
         return super.dispatchKeyEvent(event)
     }
 
@@ -205,13 +255,14 @@ class MinecraftActivity : MainActivity() {
                 event.getX(actionIndex),
                 event.getY(actionIndex)
             )) {
+            VirtualCursorMod.cancelPendingTap()
             return true
         }
 
         overlayManager?.handleTouchEvent(event)
 
-        if (org.levimc.launcher.core.mods.inbuilt.overlay.VirtualCursorMod.isActive()) {
-            org.levimc.launcher.core.mods.inbuilt.overlay.VirtualCursorMod.processTouchEvent(event, this)
+        if (VirtualCursorMod.isActive()) {
+            VirtualCursorMod.processTouchEvent(event, this)
             return true
         }
 
@@ -231,11 +282,11 @@ class MinecraftActivity : MainActivity() {
             event.actionMasked == MotionEvent.ACTION_BUTTON_RELEASE) {
             
             val isDown = event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS
+            // Observe physical mouse input before the game preloader can consume it.
+            overlayManager?.handleMouseEvent(event)
             if (org.levimc.launcher.preloader.PreloaderInput.onMouse(event.actionButton, isDown)) {
                 return true
             }
-            
-            overlayManager?.handleMouseEvent(event)
         }
 
         if (event.action == MotionEvent.ACTION_SCROLL) {
@@ -252,6 +303,12 @@ class MinecraftActivity : MainActivity() {
     }
 
     override fun onPause() {
+        VirtualCursorMod.cancelPendingTap()
+        if (gameRuntimeStarted) {
+            InbuiltModManager.getInstance(this).unregisterPreferenceListener(modMenuListener)
+        }
+        fpsUnlock.setEnabled(false, mSurfaceView?.holder)
+        overlayManager?.setResumed(false)
         val shouldRestartAfterNormalExit = shouldRestartAfterNormalExit()
         if (shouldRestartAfterNormalExit) {
             ModManager.disableAndUnloadLoadedMods()
@@ -276,6 +333,7 @@ class MinecraftActivity : MainActivity() {
         MinecraftActivityState.onDestroyed(this)
         MinecraftLaunchSession.clear()
         stopInbuiltModServices()
+        fpsUnlock.close(mSurfaceView?.holder)
 
         try {
             super.onDestroy()
@@ -312,11 +370,6 @@ class MinecraftActivity : MainActivity() {
 
     override fun getFilesDir(): File {
         return resolveStorageDir(MinecraftLauncher.EXTRA_STORAGE_FILES_DIR, super.getFilesDir())
-    }
-
-    override fun tick() {
-        super.tick()
-        overlayManager?.tick()
     }
 
     override fun getDataDir(): File {
@@ -383,7 +436,8 @@ class MinecraftActivity : MainActivity() {
             alpha = 0f
             visibility = View.GONE
         }
-        findViewById<ViewGroup>(android.R.id.content).addView(
+        val root = findViewById<ViewGroup>(android.R.id.content) ?: return
+        root.addView(
             input,
             ViewGroup.LayoutParams(1, 1)
         )

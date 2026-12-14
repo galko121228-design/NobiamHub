@@ -9,12 +9,16 @@ import android.widget.ImageButton;
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager;
 import org.levimc.launcher.core.mods.inbuilt.model.ModIds;
+import org.levimc.launcher.core.minecraft.MinecraftVersionCompatibility;
 import org.levimc.launcher.core.mods.inbuilt.nativemod.ZoomMod;
 
 public class ZoomOverlay extends BaseOverlayButton {
     private static final String TAG = "ZoomOverlay";
     private boolean isZooming = false;
     private boolean initialized = false;
+    private boolean compatibilityWarningLogged = false;
+    private boolean touchHeld = false;
+    private boolean keyboardHeld = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     public ZoomOverlay(Activity activity) {
@@ -45,23 +49,47 @@ public class ZoomOverlay extends BaseOverlayButton {
         }
     }
 
+    private boolean initScheduled = false;
+    private int initAttempts = 0;
+
     private void initializeNative() {
+        if (initScheduled || initialized) return;
+        if (!MinecraftVersionCompatibility.hasCurrentCameraApiVtableProfile()) {
+            if (!compatibilityWarningLogged) {
+                compatibilityWarningLogged = true;
+                Log.w(TAG, "CameraAPI vtable profile is not available for Minecraft "
+                        + MinecraftVersionCompatibility.getCurrentVersion()
+                        + "; native zoom initialization was skipped to avoid an unsafe hook");
+            }
+            return;
+        }
+        initScheduled = true;
         handler.postDelayed(() -> {
+            initScheduled = false;
+            if (initialized) return;
+            initAttempts++;
             if (ZoomMod.init()) {
                 initialized = true;
                 applyZoomLevel();
                 Log.i(TAG, "Zoom native initialized successfully");
+                updateHeldState();
             } else {
-                Log.e(TAG, "Failed to initialize zoom native");
+                Log.e(TAG, "Failed to initialize zoom native, attempt " + initAttempts);
+                if (initAttempts < 8) {
+                    initializeNative(); // игра могла ещё не догрузить libminecraftpe
+                }
             }
-        }, 1000);
+        }, initAttempts == 0 ? 1000 : 3000);
     }
 
     private void applyZoomLevel() {
-        int zoomPercent = InbuiltModManager.getInstance(activity).getZoomLevel();
+        int zoomPercent = Math.max(-20, Math.min(100,
+                InbuiltModManager.getInstance(activity).getZoomLevel()));
+        // CameraAPI FOV is a Q32.32 fixed-point radian value. Map 0..100%
+        // to 1x..4x zoom; negative values provide a small zoom-out range.
         long normalFov = 5360000000L;
-        long zoomDifference = 250000000L;
-        long zoomLevel = normalFov - (long)(zoomDifference * (zoomPercent / 100.0));
+        double fovMultiplier = 1.0 - (zoomPercent * 0.0075);
+        long zoomLevel = Math.round(normalFov * fovMultiplier);
         ZoomMod.nativeSetZoomLevel(zoomLevel);
         
         int transitionDuration = InbuiltModManager.getInstance(activity).getZoomTransitionDuration();
@@ -69,47 +97,56 @@ public class ZoomOverlay extends BaseOverlayButton {
     }
 
     @Override
+    protected boolean isHoldButton() {
+        return true;
+    }
+
+    @Override
+    protected void onButtonPressStart() {
+        touchHeld = true;
+        updateHeldState();
+    }
+
+    @Override
+    protected void onButtonPressEnd() {
+        touchHeld = false;
+        updateHeldState();
+    }
+
+    @Override
     protected void onButtonClick() {
-        toggleZoom();
+        // зум работает только пока кнопка удерживается
     }
 
     public void onKeyDown() {
-        if (!initialized) {
-            Log.w(TAG, "Zoom not initialized yet");
-            return;
-        }
-        if (isZooming) return;
-        
-        isZooming = true;
-        applyZoomLevel();
-        ZoomMod.nativeOnKeyDown();
-        updateButtonState(true);
+        keyboardHeld = true;
+        updateHeldState();
     }
 
     public void onKeyUp() {
-        if (!initialized || !isZooming) return;
-        
-        isZooming = false;
-        ZoomMod.nativeOnKeyUp();
-        updateButtonState(false);
+        keyboardHeld = false;
+        updateHeldState();
     }
 
-    private void toggleZoom() {
+    private void updateHeldState() {
+        boolean shouldBeZooming = touchHeld || keyboardHeld;
         if (!initialized) {
-            Log.w(TAG, "Zoom not initialized yet");
+            if (shouldBeZooming) {
+                Log.w(TAG, "Zoom is still initializing; keeping the press pending");
+                initializeNative();
+            }
             return;
         }
+        if (shouldBeZooming == isZooming) return;
 
-        isZooming = !isZooming;
-
+        isZooming = shouldBeZooming;
         if (isZooming) {
             applyZoomLevel();
             ZoomMod.nativeOnKeyDown();
-            updateButtonState(true);
         } else {
             ZoomMod.nativeOnKeyUp();
-            updateButtonState(false);
         }
+        updateButtonState(isZooming);
     }
 
     private void updateButtonState(boolean active) {
@@ -129,9 +166,12 @@ public class ZoomOverlay extends BaseOverlayButton {
 
     @Override
     public void hide() {
+        touchHeld = false;
+        keyboardHeld = false;
         if (isZooming && initialized) {
             ZoomMod.nativeOnKeyUp();
             isZooming = false;
+            updateButtonState(false);
         }
         super.hide();
     }

@@ -25,12 +25,18 @@ import org.levimc.launcher.ui.animation.DynamicAnim;
 
 public class CustomAlertDialog extends Dialog {
 
+    /** Returns true when the dialog may close, or false to keep it open after validation. */
+    public interface PositiveButtonCallback {
+        boolean onClick(View view);
+    }
+
     private String mTitle;
     private String mMessage;
     private String mPositiveText;
     private String mNegativeText;
     private String mNeutralText;
     private View.OnClickListener mPositiveListener;
+    private PositiveButtonCallback mPositiveButtonCallback;
     private View.OnClickListener mNegativeListener;
     private View.OnClickListener mNeutralListener;
     private Button mPositiveButton;
@@ -60,6 +66,15 @@ public class CustomAlertDialog extends Dialog {
     public CustomAlertDialog setPositiveButton(String text, View.OnClickListener listener) {
         this.mPositiveText = text;
         this.mPositiveListener = listener;
+        this.mPositiveButtonCallback = null;
+        return this;
+    }
+
+    /** Sets a positive action that can keep the dialog open when validation fails. */
+    public CustomAlertDialog setPositiveButtonWithResult(String text, PositiveButtonCallback callback) {
+        this.mPositiveText = text;
+        this.mPositiveListener = null;
+        this.mPositiveButtonCallback = callback;
         return this;
     }
 
@@ -137,19 +152,25 @@ public class CustomAlertDialog extends Dialog {
         }
         tvMessage.setText(mMessage != null ? mMessage : "");
 
-        RecyclerView itemsRecyclerView = findViewById(R.id.items_recycler_view);
-        View messageScrollView = findViewById(R.id.message_scroll_view);
+        MaxHeightRecyclerView itemsRecyclerView = findViewById(R.id.items_recycler_view);
+        MaxHeightScrollView messageScrollView = findViewById(R.id.message_scroll_view);
+        MaxHeightScrollView customViewScroll = findViewById(R.id.custom_view_scroll);
         LinearLayout customViewContainer = findViewById(R.id.custom_view_container);
-        
+        int maxBodyHeight = getMaxBodyHeight();
+        messageScrollView.setMaxHeight(maxBodyHeight);
+        itemsRecyclerView.setMaxHeight(maxBodyHeight);
+        customViewScroll.setMaxHeight(maxBodyHeight);
+
         if (mCustomView != null) {
             messageScrollView.setVisibility(View.GONE);
             itemsRecyclerView.setVisibility(View.GONE);
+            customViewScroll.setVisibility(View.VISIBLE);
             if (customViewContainer != null) {
-                customViewContainer.setVisibility(View.VISIBLE);
                 customViewContainer.addView(mCustomView);
             }
         } else if (mItems != null && mItems.length > 0) {
             messageScrollView.setVisibility(View.GONE);
+            customViewScroll.setVisibility(View.GONE);
             itemsRecyclerView.setVisibility(View.VISIBLE);
             itemsRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
             itemsRecyclerView.setAdapter(new ItemsAdapter(mItems, (position) -> {
@@ -160,6 +181,7 @@ public class CustomAlertDialog extends Dialog {
             }));
         } else {
             itemsRecyclerView.setVisibility(View.GONE);
+            customViewScroll.setVisibility(View.GONE);
         }
 
         boolean hasThreeButtons = mPositiveText != null && mNegativeText != null && mNeutralText != null;
@@ -216,8 +238,12 @@ public class CustomAlertDialog extends Dialog {
         }
 
         btnPositive.setOnClickListener(v -> {
-            if (mPositiveListener != null) mPositiveListener.onClick(v);
-            dismiss();
+            if (mPositiveButtonCallback != null) {
+                if (mPositiveButtonCallback.onClick(v)) dismiss();
+            } else {
+                if (mPositiveListener != null) mPositiveListener.onClick(v);
+                dismiss();
+            }
         });
 
         btnNegative.setOnClickListener(v -> {
@@ -238,6 +264,7 @@ public class CustomAlertDialog extends Dialog {
             int maxWidth = (int) (400 * density);
             int dialogWidth = Math.min((int) (screenWidth * 0.9), maxWidth);
             window.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
 
             if (mBlurBackground) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -265,6 +292,17 @@ public class CustomAlertDialog extends Dialog {
             // Everything else the dialog shows (progress, chips, icons) follows the accent as well.
             if (getWindow() != null) pm.applyAccentToView(getWindow().getDecorView(), getContext());
         } catch (Exception ignored) {}
+    }
+
+    private int getMaxBodyHeight() {
+        float density = getContext().getResources().getDisplayMetrics().density;
+        int screenHeight = getContext().getResources().getDisplayMetrics().heightPixels;
+        // Reserve room for the title, dialog padding and the fixed action row, even in landscape.
+        int fixedReserve = 190;
+        if (mPositiveText != null && mNegativeText != null && mNeutralText != null) {
+            fixedReserve += 110; // Three actions are stacked vertically.
+        }
+        return Math.max((int) (72 * density), (int) (screenHeight * 0.82f) - (int) (fixedReserve * density));
     }
 
     @Override

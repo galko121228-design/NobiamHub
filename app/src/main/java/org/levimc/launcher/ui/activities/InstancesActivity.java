@@ -37,6 +37,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.versions.GameVersion;
+import org.levimc.launcher.core.minecraft.MinecraftVersionCompatibility;
 import org.levimc.launcher.util.PersonalizationManager;
 import org.levimc.launcher.core.versions.VersionManager;
 import org.levimc.launcher.ui.animation.DynamicAnim;
@@ -310,15 +311,20 @@ public class InstancesActivity extends BaseActivity {
     private static int compareVersionCodes(String a, String b) {
         if (a == null) a = "";
         if (b == null) b = "";
-        String[] pa = a.split("[^0-9]+");
-        String[] pb = b.split("[^0-9]+");
-        int n = Math.max(pa.length, pb.length);
-        for (int i = 0; i < n; i++) {
-            long x = parseNumber(i < pa.length ? pa[i] : "");
-            long y = parseNumber(i < pb.length ? pb[i] : "");
-            if (x != y) return Long.compare(x, y);
+        try {
+            return MinecraftVersionCompatibility.compareVersions(a, b);
+        } catch (IllegalArgumentException ignored) {
+            // Non-Minecraft labels are still sorted with the legacy fallback.
+            String[] pa = a.split("[^0-9]+");
+            String[] pb = b.split("[^0-9]+");
+            int n = Math.max(pa.length, pb.length);
+            for (int i = 0; i < n; i++) {
+                long x = parseNumber(i < pa.length ? pa[i] : "");
+                long y = parseNumber(i < pb.length ? pb[i] : "");
+                if (x != y) return Long.compare(x, y);
+            }
+            return a.compareToIgnoreCase(b);
         }
-        return a.compareToIgnoreCase(b);
     }
 
     private static long parseNumber(String s) {
