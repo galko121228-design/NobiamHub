@@ -150,6 +150,45 @@ int main() {
           if (i % 1000 == 0) (void)m.snapshot(t);
       } }
 
+    // Live ACKs are liveness even with no inbound payload; old RTT must not survive silence.
+    { Monitor m; PeerKey k; k.family = 2; k.socketFd = 3; k.port = 19132;
+      for (uint32_t i = 0; i < 12; ++i) { auto d = dataDatagram(800 + i); m.onPacket(false, k, d.data(), d.size(), 1000 + i * 20); }
+      auto d = dataDatagram(200);
+      m.onPacket(true, k, d.data(), d.size(), 3400);
+      auto a = ackOf({200});
+      a[0] = 0xe0; a.insert(a.begin() + 1, 4, 0); // optional RakNet arrival-rate field
+      m.onPacket(false, k, a.data(), a.size(), 3467);
+      Snapshot s = m.snapshot(3467);
+      CHECK(s.state == kConnected && s.pingMs == 67, "live ACK with rate field: %.1f", s.pingMs);
+      CHECK(m.snapshot(5000).state == kStalled && m.snapshot(5000).pingMs < 0, "silence hides old RTT");
+      d = dataDatagram(812); m.onPacket(false, k, d.data(), d.size(), 7000);
+      CHECK(m.snapshot(7000).state == kConnected && m.snapshot(7000).pingMs < 0, "inbound game packets alone cannot keep RTT fresh");
+      d = dataDatagram(201); m.onPacket(true, k, d.data(), d.size(), 7130);
+      a = ackOf({201}); m.onPacket(false, k, a.data(), a.size(), 7240);
+      CHECK(m.snapshot(7240).pingMs == 110, "first fresh sample is not blended with a stale ping");
+      uint8_t open[] = {5, 0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78, 11};
+      m.onPacket(true, k, open, sizeof(open), 7250);
+      CHECK(m.snapshot(7250).state == kIdle && m.snapshot(7250).pingMs < 0, "reconnect to the same address clears old RTT"); }
+
+    // No matching across sockets, no partial ACK parsing, and no duplicate/retry RTT samples.
+    { Monitor m; PeerKey k; k.family = 2; k.socketFd = 3; k.port = 19132;
+      for (uint32_t i = 0; i < 12; ++i) { auto d = dataDatagram(800 + i); m.onPacket(false, k, d.data(), d.size(), 1000 + i * 20); }
+      auto d = dataDatagram(50); m.onPacket(true, k, d.data(), d.size(), 1300);
+      auto a = ackOf({50});
+      PeerKey other = k; other.socketFd = 4;
+      m.onPacket(false, other, a.data(), a.size(), 1330);
+      CHECK(m.snapshot(1330).pingMs < 0, "ACK from another socket cannot confirm this send");
+      auto truncated = ackOf({50, 53}); truncated.pop_back();
+      m.onPacket(false, k, truncated.data(), truncated.size(), 1340);
+      CHECK(m.snapshot(1340).pingMs < 0, "partial ACK never contributes a sample");
+      m.onPacket(false, k, a.data(), a.size(), 1370);
+      CHECK(m.snapshot(1370).pingMs == 70, "malformed ACK did not consume pending sequence");
+      d = dataDatagram(51); m.onPacket(true, k, d.data(), d.size(), 1400);
+      m.onPacket(true, k, d.data(), d.size(), 1450);
+      a = ackOf({51}); m.onPacket(false, k, a.data(), a.size(), 1470);
+      CHECK(m.snapshot(1470).pingMs == 70, "ambiguous retransmission cannot change the result");
+      m.reset(); CHECK(m.snapshot(1500).state == kIdle, "disable clears data"); }
+
     std::printf(g_fail ? "\n%d check(s) FAILED\n" : "\nALL OK\n", g_fail);
     return g_fail ? 1 : 0;
 }

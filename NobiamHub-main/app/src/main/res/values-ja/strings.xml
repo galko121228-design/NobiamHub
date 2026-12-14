@@ -11,11 +11,6 @@
     <string name="current_instance">現在のインスタンス</string>
 
     <!-- Mods -->
-    <string name="mods_title">モッド (%d)</string>
-    <string name="mods_section_title">モッド</string>
-    <string name="external_mods_label">外部モッド</string>
-    <string name="inbuilt_mods_label">内蔵モッド</string>
-    <string name="manage_mods">モッドの管理</string>
     <string name="no_mods_found">モッドが見つかりません</string>
     <string name="mod_load_order">ロード順: %d</string>
     <string name="drag_to_reorder">ドラッグして並べ替え</string>
@@ -25,7 +20,7 @@
     <string name="about_title">☕ アプリについて</string>
     <string name="copyright">©2024–2026 LeviMC. All rights reserved.</string>
     <string name="font_license">このアプリは Misans フォントを使用しています。</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">クイックアクション</string>
     <string name="content_mgmt_section_title">コンテンツ管理</string>
     <string name="misc_section_title">その他</string>
@@ -387,13 +382,7 @@ Nobiam を続行するには移行を完了する必要があります。</strin
     <string name="genuine_badge_label">ライセンス未確認</string>
     <string name="invalid_license_detected_toast">非正規品が検出されました。Play ストアからの Minecraft であることを確認してください。</string>
 
-    <string name="full_mods_title">モッド </string>
-    <string name="total_mods">合計モッド数:</string>
-    <string name="enabled_mods">有効化:</string>
-    <string name="add_mod">モッドを追加</string>
 
-    <string name="mod_detail_title">モッドの詳細</string>
-    <string name="delete_mod">モッドを削除</string>
     <string name="error_loading_mod">モッドの詳細の読み込みエラー</string>
     <string name="mod_enabled">モッドが有効です</string>
     <string name="mod_disabled">モッドが無効です</string>
@@ -403,7 +392,7 @@ Nobiam を続行するには移行を完了する必要があります。</strin
     <string name="game_version_select_title">ゲームのバージョンを選択</string>
     <string name="back">戻る</string>
 
-    <string name="splash_logo_desc">葉のロゴ</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Minecraft を起動中</string>
     <string name="minecraft_loading_subtitle">ネイティブライブラリと有効な Mod を準備しています</string>
     <string name="minecraft_loading_status_preparing">ランタイムを準備中</string>
@@ -496,8 +485,6 @@ Nobiam を続行するには移行を完了する必要があります。</strin
     <string name="inbuilt_mod_hud_desc">ホットバーと UI を非表示にする</string>
     <string name="inbuilt_mod_autosprint">オートスプリント</string>
     <string name="inbuilt_mod_autosprint_desc">スプリントのオン/オフを切り替える</string>
-    <string name="inbuilt_mod_chick_pet">ひよこペット</string>
-    <string name="inbuilt_mod_chick_pet_desc">歩き回り、眠り、触ると走る可愛いピクセルひよこ！</string>
     <string name="inbuilt_mod_zoom">ズーム</string>
     <string name="inbuilt_mod_zoom_desc">長押しでズームイン (OptiFine風)</string>
     <string name="zoom_level_label">ズームレベル:</string>
@@ -648,12 +635,12 @@ Nobiam を続行するには移行を完了する必要があります。</strin
     <string name="about_authors_title">👥 開発者 &amp; メンテナー</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">開発者</string>
-    <string name="about_author_role">Nobiam 開発者</string>
+    <string name="about_author_role">元のランチャーの作者</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">ソースコード &amp; オープンソース</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">ライセンスの詳細はリポジトリの LICENSE をご覧ください。</string>
     <string name="about_contribute_title">貢献</string>
     <string name="about_contribute_desc">Issues や Pull Requests を通じた貢献を歓迎します。</string>
@@ -718,8 +705,6 @@ Nobiam を続行するには移行を完了する必要があります。</strin
     <string name="mod_menu_unfavorite">お気に入りから削除</string>
     <string name="mod_menu_hud_editor">HUD エディター</string>
     <string name="mod_menu_filter_enabled">有効</string>
-    <string name="mod_menu_filter_inbuilt">内蔵</string>
-    <string name="mod_menu_filter_external">外部</string>
     <string name="mod_menu_no_favorites">お気に入りのModはまだありません</string>
     <string name="mod_menu_no_matches">一致するModがありません</string>
     <string name="mod_menu_group_inbuilt">内蔵機能</string>

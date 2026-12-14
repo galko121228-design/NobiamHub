@@ -22,10 +22,7 @@
             android:paddingTop="16dp"
             android:paddingBottom="12dp"
             android:background="@drawable/bg_rounded_card"
-            android:layout_marginStart="@dimen/screen_pad_start"
-            android:layout_marginTop="@dimen/screen_pad_top"
-            android:layout_marginEnd="@dimen/screen_pad_end"
-            android:layout_marginBottom="8dp"
+            android:layout_margin="8dp"
             android:elevation="4dp"
             app:layout_scrollFlags="scroll">
 
@@ -107,10 +104,7 @@
             android:id="@+id/mods_recycler"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:paddingStart="@dimen/screen_pad_start"
-            android:paddingEnd="@dimen/screen_pad_end"
-            android:paddingTop="8dp"
-            android:paddingBottom="@dimen/screen_pad_bottom"
+            android:padding="8dp"
             android:clipToPadding="false"/>
 
         <ProgressBar

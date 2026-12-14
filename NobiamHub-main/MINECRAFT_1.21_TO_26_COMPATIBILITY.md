@@ -27,11 +27,16 @@ launch behavior; they are not evidence that the version works.
 ## Known profile behavior
 
 - 1.26.52.x: local pinned rule includes LocalPlayer::swing and the menu/HUD signatures.
-- 1.26.60 and newer: tries the current upstream menu/HUD signature family; missing signatures trigger the safe global-menu fallback.
+- 1.26.60 and newer: tries the bundled menu/HUD signature family; missing signatures trigger the safe global-menu fallback.
 - 1.26.50+: uses the 1.26.50 menu/HUD signatures and ClientInstance vtable index 151 until a newer minimum-version rule takes precedence.
 - 1.26.40+: uses the 1.26.40 menu/HUD signatures and ClientInstance vtable index 150 until a newer rule takes precedence.
 - 1.26.30+: uses the 1.26.30 signature-based menu-state rule until a newer rule takes precedence.
 - 1.21.x and 26.x builds below 26.30: no private menu-state profile is bundled; the global Mod Menu fallback is used. Input-based overlays remain available.
+
+The launcher refreshes Preloader rules from the Nobiam Hub GitHub repository in the
+background. A failed download leaves the last valid cache intact. The launcher
+keeps bundled pinned profiles and still uses newer bundled ranges when the file
+on GitHub is older. Without a valid download it uses the bundled rules.
 
 ## Build and testing notes
 

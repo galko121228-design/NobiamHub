@@ -7,11 +7,6 @@
     <string name="debug_badge">Debug</string>
 
     <!-- Mods -->
-    <string name="mods_title">Mods (%d)</string>
-    <string name="mods_section_title">Mods</string>
-    <string name="external_mods_label">Mods Eksternal</string>
-    <string name="inbuilt_mods_label">Mods Bawaan</string>
-    <string name="manage_mods">Kelola Mods</string>
     <string name="no_mods_found">Tidak Ada Mods Yang ditemukan</string>
     <string name="mod_load_order">Urutan pemuatan: %d</string>
     <string name="drag_to_reorder">Seret untuk mengubah urutan</string>
@@ -21,7 +16,7 @@
     <string name="about_title">☕ Tentang</string>
     <string name="copyright">©2024–2026 LeviMC. All rights reserved.</string>
     <string name="font_license">Aplikasi ini menggunakan font Misans..</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">Tindakan Cepat</string>
     <string name="content_management_subtitle">Kelola Dunia, Paket Sumber Daya and Paket Perilaku</string>
     <string name="import_apk_subtitle">Install Minecraft Dari APK Atau APKS file</string>
@@ -344,14 +339,8 @@ Migrasi harus selesai sebelum Nobiam dapat melanjutkan.</string>
     <string name="genuine_badge_label">Lisensi tidak ter-verifikasi</string>
     <string name="invalid_license_detected_toast">Minecraft palsu terdeteksi. Pastikan Minecraft Anda berasal dari Google Play Store.</string>
 
-    <string name="full_mods_title">Mods </string>
-    <string name="total_mods">Total Mods:</string>
-    <string name="enabled_mods">Aktif:</string>
-    <string name="add_mod">Tambahkan Mod</string>
 
     <!-- Mod Detail -->
-    <string name="mod_detail_title">Detail Mod</string>
-    <string name="delete_mod">Hapus Mod</string>
     <string name="error_loading_mod">Terjadi kesalahan saat memuat detail mod.</string>
     <string name="mod_enabled">Mod diaktifkan</string>
     <string name="mod_disabled">Mod dinonaktifkan</string>
@@ -363,7 +352,7 @@ Migrasi harus selesai sebelum Nobiam dapat melanjutkan.</string>
     <string name="back">Kembali</string>
 
     <!-- Splash -->
-    <string name="splash_logo_desc">Logo daun</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Memulai Minecraft</string>
     <string name="minecraft_loading_subtitle">Menyiapkan library native dan mod yang aktif</string>
     <string name="minecraft_loading_status_preparing">Menyiapkan runtime</string>
@@ -461,8 +450,6 @@ Migrasi harus selesai sebelum Nobiam dapat melanjutkan.</string>
     <string name="inbuilt_mod_hud_desc">Sembunyikan hotbar dan UI</string>
     <string name="inbuilt_mod_autosprint">Auto Sprint</string>
     <string name="inbuilt_mod_autosprint_desc">Aktifkan/nonaktifkan lari cepat</string>
-    <string name="inbuilt_mod_chick_pet">Chick Pet</string>
-    <string name="inbuilt_mod_chick_pet_desc">Seekor anak ayam piksel yang lucu yang bisa berjalan, tidur, dan berlari saat disentuh!</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Tahan untuk memperbesar, seperti zoom OptiFine</string>
     <string name="zoom_level_label">Tingkat Zoom:</string>
@@ -673,12 +660,12 @@ Migrasi harus selesai sebelum Nobiam dapat melanjutkan.</string>
     <string name="about_authors_title">👥 Penulis &amp; Pemelihara</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Penulis</string>
-    <string name="about_author_role">Penulis Nobiam</string>
+    <string name="about_author_role">Penulis peluncur asli</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Kode Sumber &amp; Open Source</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">Lihat LICENSE di repositori untuk detail lisensi.</string>
     <string name="about_contribute_title">Berkontribusi</string>
     <string name="about_contribute_desc">Kontribusi melalui Issues atau Pull Requests dipersilakan untuk meningkatkan Nobiam.</string>
@@ -744,8 +731,6 @@ Migrasi harus selesai sebelum Nobiam dapat melanjutkan.</string>
     <string name="mod_menu_unfavorite">Hapus dari favorit</string>
     <string name="mod_menu_hud_editor">Editor HUD</string>
     <string name="mod_menu_filter_enabled">Aktif</string>
-    <string name="mod_menu_filter_inbuilt">Bawaan</string>
-    <string name="mod_menu_filter_external">Eksternal</string>
     <string name="mod_menu_no_favorites">Belum ada mod favorit</string>
     <string name="mod_menu_no_matches">Tidak ada mod yang cocok</string>
     <string name="mod_menu_group_inbuilt">Fitur Bawaan</string>

@@ -50,7 +50,6 @@ import org.levimc.launcher.ui.dialogs.PlayStoreValidationDialog;
 import org.levimc.launcher.ui.views.MainViewModel;
 import org.levimc.launcher.ui.views.MainViewModelFactory;
 import org.levimc.launcher.util.ApkImportManager;
-import org.levimc.launcher.util.GithubReleaseUpdater;
 import org.levimc.launcher.util.LanguageManager;
 import org.levimc.launcher.util.LauncherStorage;
 import org.levimc.launcher.util.PermissionsHandler;
@@ -164,7 +163,6 @@ import okhttp3.OkHttpClient;
         closeLauncherRestartAfterFirstDraw();
         setupNavBar();
         setupManagersAndHandlers();
-        new GithubReleaseUpdater(this, "LiteLDev", "LeviLaunchroid", permissionResultLauncher).checkUpdateOnLaunch();
         showEulaIfNeeded();
         setupOnBackPressedCallback();
 
@@ -950,8 +948,7 @@ import okhttp3.OkHttpClient;
     private void showEulaDialog() {
         CustomAlertDialog dia = new CustomAlertDialog(this)
                 .setTitleText(getString(R.string.eula_title))
-                .setIconRes(R.drawable.ic_hero_info)
-                .setMessage(getText(R.string.eula_message))
+                .setMessage(getString(R.string.eula_message))
                 .setUseBorderedBackground(true)
                 .setBlurBackground(true)
                 .setPositiveButton(getString(R.string.eula_agree), v -> {
@@ -1105,11 +1102,6 @@ import okhttp3.OkHttpClient;
     private void initMiscellaneousSection() {
         binding.miscAccountsRow.setOnClickListener(v -> startActivity(new Intent(this, AccountsActivity.class)));
         binding.miscQuickLaunchRow.setOnClickListener(v -> startActivity(new Intent(this, QuickLaunchActivity.class)));
-    }
-
-    private void openModsFullscreen() {
-        Intent intent = new Intent(this, ModsFullscreenActivity.class);
-        startActivity(intent);
     }
 
 

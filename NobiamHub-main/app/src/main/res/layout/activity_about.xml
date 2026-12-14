@@ -166,21 +166,6 @@
                         android:drawablePadding="7dp"
                         android:clickable="true"
                         android:focusable="true" />
-
-                    <TextView
-                        android:id="@+id/btn_upstream"
-                        android:layout_width="wrap_content"
-                        android:layout_height="32dp"
-                        android:layout_marginTop="6dp"
-                        android:paddingHorizontal="12dp"
-                        android:gravity="center"
-                        android:text="@string/about_upstream_button"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="10sp"
-                        android:fontFamily="@font/misans"
-                        android:background="@drawable/bg_tab_unselected"
-                        android:clickable="true"
-                        android:focusable="true" />
                 </LinearLayout>
 
                 <LinearLayout

@@ -15,10 +15,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_rounded_card"
-            android:layout_marginStart="@dimen/screen_pad_start"
-            android:layout_marginTop="@dimen/screen_pad_top"
-            android:layout_marginEnd="@dimen/screen_pad_end"
-            android:layout_marginBottom="8dp"
+            android:layout_margin="8dp"
             android:elevation="4dp"
             android:padding="16dp"
             android:orientation="vertical"
@@ -55,20 +52,16 @@
             </LinearLayout>
 
             <TextView
-                android:id="@+id/content_type_help"
+                android:id="@+id/behavior_packs_info"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="-4dp"
                 android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_hero_pill"
-                android:drawableStart="@drawable/ic_hero_info"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/accent_text"
                 android:fontFamily="@font/misans"
-                android:gravity="center_vertical"
-                android:lineSpacingExtra="2dp"
-                android:padding="10dp"
+                android:text="@string/behavior_packs_info"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
+                android:lineSpacingExtra="2dp"
                 android:visibility="gone" />
 
             <EditText
@@ -101,10 +94,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingStart="@dimen/screen_pad_start"
-            android:paddingEnd="@dimen/screen_pad_end"
-            android:paddingTop="8dp"
-            android:paddingBottom="@dimen/screen_pad_bottom" />
+            android:padding="8dp" />
 
         <FrameLayout
             android:id="@+id/loading_overlay"

@@ -1,6 +1,6 @@
 import { defineConfig, type DefaultTheme } from "vitepress";
 
-const repo = "https://github.com/LiteLDev/LeviLaunchroid";
+const repo = "https://github.com/galko121228-design/NobiamHub";
 const releases = `${repo}/releases`;
 const base = process.env.VITEPRESS_BASE ?? "/";
 
@@ -102,12 +102,11 @@ function buildChineseNav(): DefaultTheme.NavItem[] {
 }
 
 export default defineConfig({
-  title: "LeviLauncher",
-  description: "Documentation for the LeviLaunchroid Android Minecraft Bedrock launcher.",
+  title: "Nobiam Hub",
+  description: "Documentation for the Nobiam Hub Android Minecraft Bedrock launcher.",
   lang: "en-US",
   base,
   cleanUrls: true,
-  lastUpdated: true,
   head: [
     ["link", { rel: "icon", href: `${base}appicon.png` }],
     ["meta", { name: "theme-color", content: "#16a34a" }],
@@ -119,7 +118,8 @@ export default defineConfig({
     },
     socialLinks: [{ icon: "github", link: repo }],
     footer: {
-      copyright: "Copyright © 2024-2026 LeviMC",
+      message: "Apache-2.0 · See NOTICE for upstream attribution.",
+      copyright: "Nobiam Hub documentation",
     },
   },
   locales: {
@@ -172,8 +172,5 @@ export default defineConfig({
   },
   markdown: {
     lineNumbers: true,
-  },
-  sitemap: {
-    hostname: "https://levilaunchroid.levimc.org/",
   },
 });

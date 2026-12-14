@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Quick Launch tile: keep a consistent minimum size while allowing localized text to wrap. -->
+<!-- Quick Launch tile: same bento tile + tonal icon tile as the Home rows. Fixed height so the
+     grid rows stay even whatever the translation length is. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -11,8 +12,7 @@
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="12dp">
+    android:paddingHorizontal="12dp">
 
     <FrameLayout
         android:id="@+id/qa_icon_tile"
@@ -52,12 +52,10 @@
             android:id="@+id/title_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:autoSizeMaxTextSize="14sp"
-            android:autoSizeMinTextSize="11sp"
-            android:autoSizeStepGranularity="0.5sp"
-            android:autoSizeTextType="uniform"
             android:fontFamily="@font/misans"
             android:maxLines="2"
+            android:breakStrategy="high_quality"
+            android:hyphenationFrequency="normal"
             android:layout_marginTop="1dp"
             android:textColor="@color/on_surface"
             android:textSize="14sp"
@@ -68,12 +66,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:autoSizeMaxTextSize="11.5sp"
-            android:autoSizeMinTextSize="9.5sp"
-            android:autoSizeStepGranularity="0.5sp"
-            android:autoSizeTextType="uniform"
             android:fontFamily="@font/misans"
             android:maxLines="3"
+            android:breakStrategy="high_quality"
+            android:hyphenationFrequency="normal"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="11.5sp"
+            android:autoSizeStepGranularity="0.5sp"
             android:textColor="@color/text_secondary"
             android:textSize="11.5sp" />
     </LinearLayout>

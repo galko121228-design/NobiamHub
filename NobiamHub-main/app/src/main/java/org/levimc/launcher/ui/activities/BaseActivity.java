@@ -15,6 +15,7 @@ import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -54,13 +55,15 @@ public class BaseActivity extends AppCompatActivity {
     private int appliedThemeGeneration = -1;
     private int appliedPersonalizationGeneration = -1;
     private boolean navBarInjected = false;
+    private boolean personalizationPreDrawScheduled = false;
+    private boolean personalizationAppliedBeforeFirstDraw = false;
     private final OkHttpClient navAvatarClient = new OkHttpClient();
     private final ExecutorService navAccountExecutor = Executors.newSingleThreadExecutor();
     private ActivityResultLauncher<Intent> navAccountLoginLauncher;
     private LoadingDialog navAccountLoadingDialog;
 
     private static final int[] NAV_TAB_IDS = {
-            R.id.nav_tab_launch, R.id.nav_tab_instances, R.id.nav_tab_mods,
+            R.id.nav_tab_launch, R.id.nav_tab_instances,
             R.id.nav_tab_settings, R.id.nav_tab_about
     };
     /**
@@ -71,7 +74,6 @@ public class BaseActivity extends AppCompatActivity {
     private static int sNavShownTabId = 0;
     private int activeNavTabId = 0;
     private int navSyncedTarget = -1;
-    private boolean navResumedOnce;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -96,6 +98,7 @@ public class BaseActivity extends AppCompatActivity {
         navAccountLoginLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> handleNavAccountLoginResult(result.getResultCode(), result.getData()));
+        registerTopLevelBackHandler();
         hideSystemUI();
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(
                 visibility -> getWindow().getDecorView().post(this::hideSystemUI));
@@ -120,7 +123,7 @@ public class BaseActivity extends AppCompatActivity {
     private void wrapWithNavBar(View contentView) {
         if (shouldSkipNavBar()) {
             super.setContentView(contentView);
-            applyPersonalization();
+            applyPersonalizationBeforeFirstDraw();
             return;
         }
 
@@ -140,15 +143,15 @@ public class BaseActivity extends AppCompatActivity {
         contentView.setLayoutParams(contentParams);
         wrapper.addView(contentView);
 
-        // Windows are laid out under display cutouts (shortEdges). The rail sits flush to the screen
-        // edge and only steps aside by the part of the REAL camera hole that would cover it
-        // (see railCutoutClearance), so there is no blanket cutout gap any more.
-        // This is the ONLY place that positions the rail: every screen (home, settings, about,
-        // quick launch, instances, ...) gets exactly the same clearance, and the content (weight 1)
-        // stretches into whatever the rail frees. Do not special-case individual screens here.
+        // Keep the right-side cutout clear, but do not apply the left safe inset to the whole
+        // launcher: it created an oversized empty strip before the navigation rail. The rail
+        // and every screen already have their own measured inner spacing in nav_bar.xml and the
+        // shared screen_pad_* dimensions. Applying the inset here moves the rail AND content as
+        // one grid, so all top-level screens stay aligned without screen-specific offsets.
         wrapper.setOnApplyWindowInsetsListener((v, insets) -> {
-            int[] clearance = railCutoutClearance(insets.getDisplayCutout());
-            v.setPadding(clearance[0], 0, clearance[1], 0);
+            android.view.DisplayCutout cutout = insets.getDisplayCutout();
+            int right = cutout != null ? cutout.getSafeInsetRight() : 0;
+            v.setPadding(0, 0, right, 0);
             return insets;
         });
 
@@ -156,45 +159,47 @@ public class BaseActivity extends AppCompatActivity {
         navBarInjected = true;
         setupBaseNavBar();
 
-        applyPersonalization();
-
+        // Apply the user's accent immediately before the first content frame is drawn. This
+        // prevents the palette's XML defaults from flashing on screen during Activity startup.
+        applyPersonalizationBeforeFirstDraw();
     }
 
-    /**
-     * Extra space (px) to keep free on the left / right so the camera hole never covers a control.
-     * Uses the real hole shape (cutout path, API 31+; bounding rects before that) instead of the
-     * whole safe-inset strip, ignores holes that are not level with the content, and lets the hole
-     * overlap the blank margin around the rail (card margin + tab padding) or the content margin.
-     */
-    private int[] railCutoutClearance(android.view.DisplayCutout cutout) {
-        int[] out = {0, 0};
-        if (cutout == null) return out;
-        final android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        final float density = dm.density;
-        final float freeLeft = 13f * density; // rail margin 7dp + tab padding 6dp: nothing is drawn here
-        final float freeRight = getResources().getDimension(R.dimen.screen_pad_end);
-        final float gap = 4f * density;
-        final float contentTop = getResources().getDimension(R.dimen.screen_pad_top);
-        final float contentBottom = dm.heightPixels - getResources().getDimension(R.dimen.screen_pad_bottom);
+    private void applyPersonalizationBeforeFirstDraw() {
+        if (personalizationAppliedBeforeFirstDraw) {
+            applyPersonalization();
+            return;
+        }
+        if (personalizationPreDrawScheduled) return;
 
-        java.util.List<android.graphics.RectF> holes = new java.util.ArrayList<>();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && cutout.getCutoutPath() != null) {
-            android.graphics.RectF bounds = new android.graphics.RectF();
-            cutout.getCutoutPath().computeBounds(bounds, true);
-            if (!bounds.isEmpty()) holes.add(bounds);
+        View root = findViewById(android.R.id.content);
+        if (root == null) {
+            applyPersonalization();
+            return;
         }
-        if (holes.isEmpty()) {
-            for (android.graphics.Rect r : cutout.getBoundingRects()) holes.add(new android.graphics.RectF(r));
+
+        ViewTreeObserver observer = root.getViewTreeObserver();
+        if (!observer.isAlive()) {
+            applyPersonalization();
+            personalizationAppliedBeforeFirstDraw = true;
+            return;
         }
-        for (android.graphics.RectF h : holes) {
-            if (h.bottom <= contentTop || h.top >= contentBottom) continue;
-            if (h.left < dm.widthPixels * 0.2f) {
-                out[0] = Math.max(out[0], Math.round(h.right + gap - freeLeft));
-            } else if (h.right > dm.widthPixels * 0.8f) {
-                out[1] = Math.max(out[1], Math.round(dm.widthPixels - h.left + gap - freeRight));
+
+        personalizationPreDrawScheduled = true;
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                ViewTreeObserver currentObserver = root.getViewTreeObserver();
+                if (currentObserver.isAlive()) {
+                    currentObserver.removeOnPreDrawListener(this);
+                }
+                personalizationPreDrawScheduled = false;
+                personalizationAppliedBeforeFirstDraw = true;
+                if (!isFinishing() && !isDestroyed()) {
+                    applyPersonalization();
+                }
+                return true;
             }
-        }
-        return out;
+        });
     }
 
     private void applyPersonalization() {
@@ -251,7 +256,6 @@ public class BaseActivity extends AppCompatActivity {
 
         bindNavTab(R.id.nav_tab_launch, MainActivity.class);
         bindNavTab(R.id.nav_tab_instances, InstancesActivity.class);
-        bindNavTab(R.id.nav_tab_mods, ModsFullscreenActivity.class);
         bindNavTab(R.id.nav_tab_settings, SettingsActivity.class);
         bindNavTab(R.id.nav_tab_about, AboutActivity.class);
 
@@ -263,15 +267,49 @@ public class BaseActivity extends AppCompatActivity {
         View tab = findViewById(tabId);
         if (tab == null) return;
         tab.setOnClickListener(v -> {
-            if (!target.isInstance(this)) openTopLevelScreen(target);
+            if (target.isInstance(this)) return;
+            openTopLevelScreen(target);
+            // A sub-screen (e.g. instance settings) is left behind when the user jumps via the rail.
+            if (!isRailRoot()) finish();
         });
     }
 
-    /** Reuse an existing top-level screen instead of stacking duplicate launcher pages. */
+    /** True for the four screens that are rail destinations themselves, not screens opened from one. */
+    private boolean isRailRoot() {
+        return this instanceof MainActivity
+                || this instanceof InstancesActivity
+                || this instanceof SettingsActivity
+                || this instanceof AboutActivity;
+    }
+
+    /**
+     * Switch to a rail destination. A visited screen is brought back to the front as it is
+     * (REORDER_TO_FRONT) instead of being destroyed and re-inflated (CLEAR_TOP), so returning to a
+     * tab is instant and keeps its scroll position. Each destination exists at most once.
+     */
     private void openTopLevelScreen(Class<? extends android.app.Activity> target) {
         Intent intent = new Intent(this, target);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(intent);
+    }
+
+    /**
+     * Back on a rail destination other than Home goes to Home, like a tab bar. Home keeps its own
+     * back handling; sub-screens opened from a destination keep the default behaviour (return to it).
+     */
+    private void registerTopLevelBackHandler() {
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (navBarInjected && isRailRoot() && !(BaseActivity.this instanceof MainActivity)) {
+                    openTopLevelScreen(MainActivity.class);
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 
     private void refreshNavAccountUI() {
@@ -552,8 +590,8 @@ public class BaseActivity extends AppCompatActivity {
             tile.setRotation(-120f);
             tile.animate().rotation(0f).setStartDelay(60).setDuration(520)
                     .setInterpolator(new OvershootInterpolator(1.4f)).start();
-        } else if (id == R.id.nav_tab_launch || id == R.id.nav_tab_instances || id == R.id.nav_tab_mods) {
-            // Home, layers and the puzzle piece hop up into place.
+        } else if (id == R.id.nav_tab_launch || id == R.id.nav_tab_instances) {
+            // Home and layers hop up into place.
             tile.setScaleX(0.7f);
             tile.setScaleY(0.7f);
             tile.animate().scaleX(1f).scaleY(1f).setStartDelay(60).setDuration(440)
@@ -591,38 +629,26 @@ public class BaseActivity extends AppCompatActivity {
         ThemeCrossfade.playIfPending(this);
     }
 
-    /** True when the theme or accent changed on another screen after this one was built. */
-    private boolean isLookStale() {
-        return appliedThemeGeneration != ThemeManager.getThemeChangeGeneration()
-                || appliedPersonalizationGeneration != PersonalizationManager.getChangeGeneration();
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        // A screen waiting in the back stack still wears the old accent. It is rebuilt in onResume,
-        // but the window would already be drawing by then: keep it off the first frame so the old
-        // colour never flashes, and the fresh instance shows up straight in the new one.
-        if (isLookStale()) {
-            getWindow().getDecorView().setVisibility(View.INVISIBLE);
-        }
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
-        if (isLookStale()) {
-            appliedThemeGeneration = ThemeManager.getThemeChangeGeneration();
-            appliedPersonalizationGeneration = PersonalizationManager.getChangeGeneration();
+        int currentGen = ThemeManager.getThemeChangeGeneration();
+        int currentPGen = PersonalizationManager.getChangeGeneration();
+        // A light/dark theme switch changes resource qualifiers, so that still needs a
+        // recreation. Accent and wallpaper changes do not: repaint the existing view tree
+        // in place instead of rebuilding the whole screen when returning from Settings.
+        if (appliedThemeGeneration != currentGen) {
+            appliedThemeGeneration = currentGen;
+            appliedPersonalizationGeneration = currentPGen;
             recreate();
             return;
         }
-        getDelegate().applyDayNight();
+        if (appliedPersonalizationGeneration != currentPGen) {
+            appliedPersonalizationGeneration = currentPGen;
+            applyPersonalization();
+        }
         hideSystemUI();
-        // The account row was just filled in while the screen was built; only re-read it
-        // (a disk read) when coming back to the screen, e.g. from the accounts page.
-        if (navResumedOnce) refreshNavAccountUI();
-        navResumedOnce = true;
+        refreshNavAccountUI();
         // Coming back to this screen (e.g. via Back): glide the pill home if another screen moved it.
         if (navBarInjected && activeNavTabId != 0) syncNavIndicator();
     }

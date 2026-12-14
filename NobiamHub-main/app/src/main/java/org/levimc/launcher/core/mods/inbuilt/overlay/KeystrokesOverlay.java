@@ -46,10 +46,11 @@ public final class KeystrokesOverlay {
     private final ArrayDeque<Long> rightClicks = new ArrayDeque<>();
     private final Object clickLock = new Object();
 
-    private KeystrokesView overlayView;
+    private volatile KeystrokesView overlayView;
     private WindowManager.LayoutParams wmParams;
     private FrameLayout fallbackRoot;
     private boolean isShowing;
+    private volatile boolean visible;
     private boolean isHudEditorMode;
     private boolean isLocked;
     private boolean leftMouseDown;
@@ -72,9 +73,12 @@ public final class KeystrokesOverlay {
     private final Runnable refreshRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isShowing || overlayView == null) return;
+            if (!isShowing || !visible || overlayView == null) return;
             refreshNativeHook();
-            overlayView.invalidate();
+            if (nativeLeftClickPulseUntil != 0 || clicksNeedRefresh() || overlayView.animatingKeys) {
+                if (SystemClock.uptimeMillis() >= nativeLeftClickPulseUntil) nativeLeftClickPulseUntil = 0;
+                overlayView.invalidate();
+            }
             handler.postDelayed(this, REFRESH_INTERVAL_MS);
         }
     };
@@ -123,10 +127,9 @@ public final class KeystrokesOverlay {
         }
 
         if (isShowing) {
-            refreshNativeHook();
+            overlayView.setVisibility(visible ? View.VISIBLE : View.GONE);
             updateVisualConfiguration();
-            handler.removeCallbacks(refreshRunnable);
-            handler.post(refreshRunnable);
+            if (visible) handler.post(refreshRunnable);
         }
     }
 
@@ -165,18 +168,15 @@ public final class KeystrokesOverlay {
     }
 
     public void onKeyEvent(int keyCode, int action) {
-        if (!isShowing || overlayView == null) return;
-        if (action == KeyEvent.ACTION_DOWN) {
-            heldKeys.add(keyCode);
-        } else if (action == KeyEvent.ACTION_UP) {
-            heldKeys.remove(keyCode);
-        }
-        overlayView.invalidate();
+        if (!isShowing || !visible || overlayView == null) return;
+        boolean changed = action == KeyEvent.ACTION_DOWN ? heldKeys.add(keyCode)
+                : action == KeyEvent.ACTION_UP && heldKeys.remove(keyCode);
+        if (changed) overlayView.invalidate();
     }
 
     /** Updates physical mouse state and per-button CPS without consuming the game event. */
     public boolean handleMouseEvent(MotionEvent event) {
-        if (!isShowing || event == null) return false;
+        if (!isShowing || !visible || event == null) return false;
         refreshNativeHook();
         int action = event.getActionMasked();
         long now = SystemClock.uptimeMillis();
@@ -231,17 +231,27 @@ public final class KeystrokesOverlay {
     }
 
     private void onNativeAttack() {
-        if (!isShowing || overlayView == null || overlayView.getVisibility() != View.VISIBLE) return;
+        KeystrokesView target = overlayView;
+        if (!visible || target == null) return;
         long now = SystemClock.uptimeMillis();
         recordClick(leftClicks, now);
         nativeLeftClickPulseUntil = now + 120L;
-        overlayView.postInvalidate();
+        target.postInvalidate();
     }
 
     private void recordClick(ArrayDeque<Long> clicks, long now) {
         synchronized (clickLock) {
+            if (!visible) return;
             clicks.addLast(now);
             trimClicksLocked(now);
+        }
+    }
+
+    private boolean clicksNeedRefresh() {
+        synchronized (clickLock) {
+            long cutoff = SystemClock.uptimeMillis() - CPS_WINDOW_MS;
+            return (!leftClicks.isEmpty() && leftClicks.peekFirst() < cutoff)
+                    || (!rightClicks.isEmpty() && rightClicks.peekFirst() < cutoff);
         }
     }
 
@@ -303,7 +313,7 @@ public final class KeystrokesOverlay {
                     isDragging = true;
                 }
                 if (isDragging && manager != null) {
-                    updatePosition(initialX + Math.round(dx), initialY + Math.round(dy));
+                    updatePosition(HudGrid.snap(activity, initialX + dx), HudGrid.snap(activity, initialY + dy));
                 }
                 return true;
             case MotionEvent.ACTION_UP:
@@ -396,9 +406,21 @@ public final class KeystrokesOverlay {
     }
 
     public void setVisibility(int visibility) {
-        if (overlayView != null) {
-            overlayView.setVisibility(visibility);
-            if (visibility != View.VISIBLE) clearInputState();
+        boolean next = visibility == View.VISIBLE;
+        if (visible == next) return;
+        visible = next;
+        handler.removeCallbacks(refreshRunnable);
+        if (overlayView != null) overlayView.setVisibility(visibility);
+        if (!visible) {
+            if (nativeCallbackRegistered) {
+                PreloaderInput.unregisterAttackCallback(nativeAttackListener);
+                nativeCallbackRegistered = false;
+            }
+            nativeAttackHookAvailable = false;
+            lastNativeHookCheckAt = 0L;
+            clearInputState();
+        } else if (isShowing) {
+            handler.post(refreshRunnable);
         }
     }
 
@@ -420,6 +442,7 @@ public final class KeystrokesOverlay {
             pendingShowRunnable = null;
         }
         if (!isShowing) return;
+        setVisibility(View.GONE);
         isShowing = false;
         handler.removeCallbacks(refreshRunnable);
         if (nativeCallbackRegistered) {
@@ -450,6 +473,7 @@ public final class KeystrokesOverlay {
                 "sans-serif-medium", android.graphics.Typeface.NORMAL);
         private final android.graphics.Typeface regularTypeface = android.graphics.Typeface.create(
                 "sans-serif", android.graphics.Typeface.NORMAL);
+        private boolean animatingKeys;
         private long lastFrameTime = SystemClock.uptimeMillis();
         private final float d = density;
 
@@ -478,6 +502,7 @@ public final class KeystrokesOverlay {
             float dt = Math.max(0.008f, Math.min(0.08f, (now - lastFrameTime) / 1000f));
             lastFrameTime = now;
             float speed = Math.min(1f, dt * 13f);
+            animatingKeys = false;
             updateProgress(0, isW(), speed);
             updateProgress(1, isA(), speed);
             updateProgress(2, isS(), speed);
@@ -508,42 +533,43 @@ public final class KeystrokesOverlay {
             float target = pressed ? 1f : 0f;
             progress[index] += (target - progress[index]) * speed;
             if (Math.abs(target - progress[index]) < 0.012f) progress[index] = target;
+            else animatingKeys = true;
         }
 
         private void drawPanel(Canvas canvas) {
             rect.set(1.2f, 1.2f, BASE_WIDTH_DP - 1.2f, BASE_HEIGHT_DP - 1.2f);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xE8141D2A);
-            paint.setShadowLayer(9f, 0f, 3f, 0x66000000);
+            paint.setColor(0x8C07090D);
+            paint.setShadowLayer(9f, 0f, 3f, 0x55000000);
             canvas.drawRoundRect(rect, 15f, 15f, paint);
             paint.clearShadowLayer();
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(isHudEditorMode ? 2.0f : 1.15f);
-            paint.setColor(isHudEditorMode ? 0xFF00D4FF : 0xAA35B8D4);
+            paint.setStrokeWidth(1.15f);
+            paint.setColor(isHudEditorMode ? 0x55FFFFFF : 0x2EFFFFFF);
             canvas.drawRoundRect(rect, 15f, 15f, paint);
             paint.setStyle(Paint.Style.FILL);
             if (isHudEditorMode) {
-                paint.setColor(0x2036DDF5);
+                paint.setColor(0x26FFFFFF);
                 canvas.drawRoundRect(rect, 15f, 15f, paint);
             }
         }
 
         private void drawHeader(Canvas canvas) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFF00D4FF);
+            paint.setColor(isHudEditorMode ? 0xFFFFFFFF : 0xFF3EE6A0);
             canvas.drawCircle(15f, 17f, 3f, paint);
             paint.setTypeface(boldTypeface);
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(9.5f);
-            paint.setColor(0xFFF1F8FC);
+            paint.setColor(0xFFF2F4FA);
             canvas.drawText("KEYSTROKES", 24f, 20.5f, paint);
             paint.setTypeface(mediumTypeface);
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setTextSize(7f);
-            paint.setColor(isHudEditorMode ? 0xFF00D4FF : 0xFF8EA3B4);
+            paint.setColor(isHudEditorMode ? 0xFFF2F4FA : 0xFF7C8396);
             canvas.drawText(isHudEditorMode ? "DRAG TO MOVE" : "LIVE INPUT", 202f, 20f, paint);
             paint.setTextAlign(Paint.Align.LEFT);
-            paint.setColor(0x333DD3F0);
+            paint.setColor(0x26FFFFFF);
             canvas.drawRect(12f, 27f, 204f, 27.7f, paint);
         }
 
@@ -551,20 +577,20 @@ public final class KeystrokesOverlay {
                              String label, float amount) {
             float inset = amount * 1.2f;
             rect.set(x + inset, y + inset, x + width - inset, y + height - inset);
-            int idle = 0xD9233040;
-            int pressed = 0xF000BDEB;
+            int idle = 0xB3101319;
+            int pressed = 0x80FFFFFF;
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(blend(idle, pressed, amount));
             canvas.drawRoundRect(rect, 9f, 9f, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1f);
-            paint.setColor(blend(0x665B8298, 0xFF8DEAFF, amount));
+            paint.setColor(blend(0x33FFFFFF, 0xFFFFFFFF, amount));
             canvas.drawRoundRect(rect, 9f, 9f, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(boldTypeface);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(17f);
-            paint.setColor(0xFFF3FAFF);
+            paint.setColor(0xFFF2F4FA);
             drawCenteredText(canvas, label, rect.centerX(), rect.centerY() + 0.5f, paint);
         }
 
@@ -572,26 +598,26 @@ public final class KeystrokesOverlay {
                                    String label, int cps, float amount) {
             rect.set(x, y, x + width, y + height);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(blend(0xD91A2938, 0xF000A9D6, amount));
+            paint.setColor(blend(0xB3101319, 0x80FFFFFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(0.9f);
-            paint.setColor(blend(0x665A8296, 0xFF8DEAFF, amount));
+            paint.setColor(blend(0x33FFFFFF, 0xFFFFFFFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(mediumTypeface);
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(9f);
-            paint.setColor(0xFFB9CEDB);
+            paint.setColor(0xFFB5BBCC);
             canvas.drawText(label, x + 9f, y + 14f, paint);
             paint.setTypeface(boldTypeface);
             paint.setTextSize(15f);
-            paint.setColor(0xFFF5FBFF);
+            paint.setColor(0xFFF2F4FA);
             canvas.drawText(String.valueOf(cps), x + 9f, y + 31f, paint);
             paint.setTypeface(regularTypeface);
             paint.setTextAlign(Paint.Align.RIGHT);
             paint.setTextSize(7f);
-            paint.setColor(0xFFA6BAC7);
+            paint.setColor(0xFF7C8396);
             canvas.drawText("CPS", x + width - 8f, y + 29f, paint);
             paint.setTextAlign(Paint.Align.LEFT);
         }
@@ -600,17 +626,17 @@ public final class KeystrokesOverlay {
                                    String label, float amount) {
             rect.set(x, y, x + width, y + height);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(blend(0xD91A2938, 0xF000A9D6, amount));
+            paint.setColor(blend(0xB3101319, 0x80FFFFFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(0.9f);
-            paint.setColor(blend(0x665A8296, 0xFF8DEAFF, amount));
+            paint.setColor(blend(0x33FFFFFF, 0xFFFFFFFF, amount));
             canvas.drawRoundRect(rect, 8f, 8f, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(boldTypeface);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(9f);
-            paint.setColor(0xFFEAF6FC);
+            paint.setColor(0xFFF2F4FA);
             drawCenteredText(canvas, label, rect.centerX(), rect.centerY(), paint);
             paint.setTextAlign(Paint.Align.LEFT);
         }
@@ -629,5 +655,24 @@ public final class KeystrokesOverlay {
             int b = Math.round((from & 0xFF) + (((to & 0xFF) - (from & 0xFF)) * t));
             return (a << 24) | (r << 16) | (g << 8) | b;
         }
+    }
+
+    View getEditorView() {
+        return overlayView;
+    }
+
+    void persistEditorPosition() {
+        if (isShowing && wmParams != null) {
+            InbuiltModManager.getInstance(activity).setOverlayPosition(ModIds.KEYSTROKES, wmParams.x, wmParams.y);
+        }
+    }
+
+    void reloadFromSettings() {
+        applyConfigurationChanges();
+        if (overlayView == null || wmParams == null) return;
+        InbuiltModManager manager = InbuiltModManager.getInstance(activity);
+        int x = manager.getOverlayPositionX(ModIds.KEYSTROKES, wmParams.x);
+        int y = manager.getOverlayPositionY(ModIds.KEYSTROKES, wmParams.y);
+        overlayView.post(() -> updatePosition(x, y));
     }
 }

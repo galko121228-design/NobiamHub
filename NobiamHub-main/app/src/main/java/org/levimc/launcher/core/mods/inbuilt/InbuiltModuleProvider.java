@@ -46,9 +46,6 @@ public final class InbuiltModuleProvider {
         mods.add(create(activity, manager, overlayManager, ModIds.AUTO_SPRINT,
                 R.string.inbuilt_mod_autosprint, R.string.inbuilt_mod_autosprint_desc,
                 groupName));
-        mods.add(create(activity, manager, overlayManager, ModIds.CHICK_PET,
-                R.string.inbuilt_mod_chick_pet, R.string.inbuilt_mod_chick_pet_desc,
-                groupName));
         mods.add(create(activity, manager, overlayManager, ModIds.ZOOM,
                 R.string.inbuilt_mod_zoom, R.string.inbuilt_mod_zoom_desc,
                 groupName));
@@ -103,7 +100,7 @@ public final class InbuiltModuleProvider {
                                                               InbuiltModManager manager,
                                                               String modId) {
         List<UnifiedMod.ConfigEntry> configs = new ArrayList<>();
-        if (!ModIds.CHICK_PET.equals(modId) && !ModIds.FPS_UNLOCK.equals(modId)) {
+        if (!ModIds.FPS_UNLOCK.equals(modId)) {
             configs.add(config(CFG_OVERLAY_SIZE,
                     context.getString(R.string.mod_config_overlay_button_size_dp),
                     UnifiedMod.ConfigType.SLIDER_INT,
@@ -119,11 +116,13 @@ public final class InbuiltModuleProvider {
                     UnifiedMod.ConfigType.TOGGLE,
                     "false", "", "",
                     String.valueOf(manager.isOverlayLocked(modId))));
-            configs.add(config(CFG_OVERLAY_SHOW_EVERYWHERE,
-                    context.getString(R.string.mod_config_overlay_show_everywhere),
-                    UnifiedMod.ConfigType.TOGGLE,
-                    "false", "", "",
-                    String.valueOf(manager.isOverlayShowEverywhere(modId))));
+            if (!ModIds.QUICK_DROP.equals(modId)) {
+                configs.add(config(CFG_OVERLAY_SHOW_EVERYWHERE,
+                        context.getString(R.string.mod_config_overlay_show_everywhere),
+                        UnifiedMod.ConfigType.TOGGLE,
+                        "false", "", "",
+                        String.valueOf(manager.isOverlayShowEverywhere(modId))));
+            }
         }
 
         if (ModIds.AUTO_SPRINT.equals(modId)) {
@@ -169,7 +168,13 @@ public final class InbuiltModuleProvider {
     }
 
     private static void setEnabled(InbuiltModManager manager, UnifiedMod mod, boolean enabled) {
-        manager.setInbuiltModEnabled(mod.getId(), enabled);
+        if (ModIds.FPS_UNLOCK.equals(mod.getId())) {
+            manager.setFpsUnlockFromMenu(enabled);
+        } else if (ModIds.QUICK_DROP.equals(mod.getId())) {
+            manager.setQuickDropFromMenu(enabled);
+        } else {
+            manager.setInbuiltModEnabled(mod.getId(), enabled);
+        }
         InbuiltOverlayManager overlayManager = InbuiltOverlayManager.getInstance();
         if (overlayManager != null) {
             overlayManager.handleModToggle(mod.getId(), enabled);

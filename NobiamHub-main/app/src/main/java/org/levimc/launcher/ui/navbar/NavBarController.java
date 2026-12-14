@@ -29,7 +29,7 @@ public class NavBarController {
             launch.setOnClickListener(v -> {
                 if (!(activity instanceof MainActivity)) {
                     Intent intent = new Intent(activity, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
                     activity.startActivity(intent);
                 }
             });

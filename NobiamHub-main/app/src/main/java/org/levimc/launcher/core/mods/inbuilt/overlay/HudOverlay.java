@@ -15,6 +15,8 @@ import org.levimc.launcher.R;
 public class HudOverlay extends View {
     private boolean isShowing = false;
     private final Paint paint = new Paint();
+    private final android.graphics.Path triangle = new android.graphics.Path();
+    private final android.graphics.RectF imageDestination = new android.graphics.RectF();
     private final java.util.Map<String, android.graphics.Typeface> typefaceCache = new java.util.HashMap<>();
 
     private android.graphics.Typeface getFont(String fontId) {
@@ -83,60 +85,53 @@ public class HudOverlay extends View {
     private static final long ACTIVE_REFRESH_INTERVAL_MS = 33L;
     private static final long IDLE_REFRESH_INTERVAL_MS = 200L;
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private DrawCommand[] cachedDrawCommands = new DrawCommand[0];
+    private final ExternalModBridge.DrawSnapshot snapshot = new ExternalModBridge.DrawSnapshot();
 
     private final Runnable refreshRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!isShowing) return;
+            if (!isShowing || getVisibility() != VISIBLE) return;
 
-            DrawCommand[] previous = cachedDrawCommands;
-            DrawCommand[] latest = ExternalModBridge.getDrawCommands();
-            cachedDrawCommands = latest != null ? latest : new DrawCommand[0];
-            if (cachedDrawCommands.length > 0 || previous.length > 0 || isHudEditorMode) {
-                invalidate();
-            }
+            if (snapshot.refresh()) invalidate();
 
-            long nextDelay = cachedDrawCommands.length > 0 || isHudEditorMode
+            long nextDelay = snapshot.getCommands().length > 0 || isHudEditorMode
                     ? ACTIVE_REFRESH_INTERVAL_MS
                     : IDLE_REFRESH_INTERVAL_MS;
             handler.postDelayed(this, nextDelay);
         }
     };
 
+    private final Runnable attach = () -> {
+        Activity activity = (Activity) getContext();
+        if (isShowing || activity.isFinishing() || activity.isDestroyed()) return;
+        ViewGroup root = activity.findViewById(android.R.id.content);
+        if (root == null) return;
+        root.addView(this, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        isShowing = true;
+        if (getVisibility() == VISIBLE) handler.post(refreshRunnable);
+    };
+
     public void show() {
         if (isShowing) return;
+        handler.removeCallbacks(attach);
+        handler.postDelayed(attach, 100);
+    }
 
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (isShowing) return;
-                
-                try {
-                    ViewGroup rootView = ((Activity) getContext()).findViewById(android.R.id.content);
-                    if (rootView != null) {
-                        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                                FrameLayout.LayoutParams.MATCH_PARENT,
-                                FrameLayout.LayoutParams.MATCH_PARENT
-                        );
-                        rootView.addView(HudOverlay.this, params);
-                        isShowing = true;
-                        cachedDrawCommands = new DrawCommand[0];
-                        handler.removeCallbacks(refreshRunnable);
-                        handler.post(refreshRunnable);
-                    }
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        }, 100);
+    @Override public void setVisibility(int visibility) {
+        if (getVisibility() == visibility) return;
+        super.setVisibility(visibility);
+        if (handler == null) return; // Defensive: View construction precedes field initialization.
+        handler.removeCallbacks(refreshRunnable);
+        if (visibility == VISIBLE && isShowing) handler.post(refreshRunnable);
     }
 
     public void hide() {
+        handler.removeCallbacks(attach);
         if (!isShowing) return;
         isShowing = false;
         handler.removeCallbacks(refreshRunnable);
-        cachedDrawCommands = new DrawCommand[0];
+        snapshot.clear();
         try {
             ViewGroup rootView = ((Activity) getContext()).findViewById(android.R.id.content);
             if (rootView != null) {
@@ -194,7 +189,7 @@ public class HudOverlay extends View {
 
         switch (event.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
-                DrawCommand[] cmds = ExternalModBridge.getDrawCommands();
+                DrawCommand[] cmds = snapshot.getCommands();
                 if (cmds != null) {
                     float touchX = event.getX();
                     float touchY = event.getY();
@@ -376,7 +371,7 @@ public class HudOverlay extends View {
             canvas.drawColor(0x88000000);
         }
 
-        DrawCommand[] cmds = cachedDrawCommands;
+        DrawCommand[] cmds = snapshot.getCommands();
         if (cmds != null) {
             for (DrawCommand cmd : cmds) {
                 if (isHudEditorMode && isHiddenInHudEditor(cmd.moduleId)) continue;
@@ -467,8 +462,8 @@ public class HudOverlay extends View {
                     canvas.drawCircle(drawX, drawY, cmd.size, paint);
                 } else if (cmd.type == DrawCommand.TYPE_TRIANGLE_FILLED) {
                     paint.setStyle(Paint.Style.FILL);
-                    android.graphics.Path path = new android.graphics.Path();
-                    path.moveTo(drawX, drawY);
+                    triangle.rewind();
+                    triangle.moveTo(drawX, drawY);
                     
                     float pt2X = cmd.w;
                     if (pt2X <= -19000f) pt2X = (getWidth() / 2f) + (pt2X + 20000f);
@@ -476,7 +471,7 @@ public class HudOverlay extends View {
                     float pt2Y = cmd.h;
                     if (pt2Y <= -19000f) pt2Y = (getHeight() / 2f) + (pt2Y + 20000f);
                     else if (pt2Y <= -9000f) pt2Y = getHeight() + (pt2Y + 10000f);
-                    path.lineTo(pt2X, pt2Y);
+                    triangle.lineTo(pt2X, pt2Y);
                     
                     float pt3X = cmd.x3;
                     if (pt3X <= -19000f) pt3X = (getWidth() / 2f) + (pt3X + 20000f);
@@ -484,15 +479,15 @@ public class HudOverlay extends View {
                     float pt3Y = cmd.y3;
                     if (pt3Y <= -19000f) pt3Y = (getHeight() / 2f) + (pt3Y + 20000f);
                     else if (pt3Y <= -9000f) pt3Y = getHeight() + (pt3Y + 10000f);
-                    path.lineTo(pt3X, pt3Y);
+                    triangle.lineTo(pt3X, pt3Y);
                     
-                    path.close();
-                    canvas.drawPath(path, paint);
+                    triangle.close();
+                    canvas.drawPath(triangle, paint);
                 } else if (cmd.type == DrawCommand.TYPE_IMAGE) {
                     android.graphics.Bitmap bitmap = getImage(cmd.imageId);
                     if (bitmap != null) {
-                        android.graphics.RectF dst = new android.graphics.RectF(drawX, drawY, drawX + cmd.w, drawY + cmd.h);
-                        canvas.drawBitmap(bitmap, null, dst, paint);
+                        imageDestination.set(drawX, drawY, drawX + cmd.w, drawY + cmd.h);
+                        canvas.drawBitmap(bitmap, null, imageDestination, paint);
                     }
                 }
 

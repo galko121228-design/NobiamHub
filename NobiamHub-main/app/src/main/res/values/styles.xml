@@ -41,10 +41,4 @@
         <item name="android:autoSizeMaxTextSize">9sp</item>
         <item name="android:autoSizeStepGranularity">0.5sp</item>
     </style>
-    <style name="Widget.Nobiam.TextInputLayout.Dialog" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxCornerRadiusTopStart">14dp</item>
-        <item name="boxCornerRadiusTopEnd">14dp</item>
-        <item name="boxCornerRadiusBottomStart">14dp</item>
-        <item name="boxCornerRadiusBottomEnd">14dp</item>
-    </style>
 </resources>

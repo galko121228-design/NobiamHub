@@ -29,13 +29,12 @@ public class AutoSprintOverlay extends BaseOverlayButton {
 
     @Override
     protected void onButtonClick() {
-        isActive = !isActive;
         if (isActive) {
+            stopSprint();
+        } else {
+            isActive = true;
             sendKeyDown(sprintKey);
             updateButtonState(true);
-        } else {
-            sendKeyUp(sprintKey);
-            updateButtonState(false);
         }
     }
 
@@ -50,31 +49,38 @@ public class AutoSprintOverlay extends BaseOverlayButton {
         }
     }
 
+    private void stopSprint() {
+        if (!isActive) return;
+        isActive = false;
+        sendKeyUp(sprintKey);
+        updateButtonState(false);
+    }
+
     @Override
     public void hide() {
-        if (isActive) {
-            sendKeyUp(sprintKey);
-            isActive = false;
-        }
+        stopSprint();
         super.hide();
     }
 
     @Override
     public void applyConfigurationChanges() {
-        sprintKey = InbuiltModManager.getInstance(activity).getAutoSprintKeybind();
+        int nextKey = InbuiltModManager.getInstance(activity).getAutoSprintKeybind();
+        if (nextKey != sprintKey) {
+            stopSprint(); // Release the key actually pressed, not the replacement binding.
+            sprintKey = nextKey;
+        }
         super.applyConfigurationChanges();
     }
 
-    private int tickCount = 0;
-    
     @Override
-    public void tick() {
-        if (!isActive) return;
-        
-        tickCount++;
-        if (tickCount >= 20) { 
-            tickCount = 0;
-            sendKeyDown(sprintKey);
-        }
+    public void setVisibility(int visibility) {
+        if (visibility != android.view.View.VISIBLE) stopSprint();
+        super.setVisibility(visibility);
+    }
+
+    @Override
+    public void setHudEditorMode(boolean enabled) {
+        if (enabled) stopSprint();
+        super.setHudEditorMode(enabled);
     }
 }

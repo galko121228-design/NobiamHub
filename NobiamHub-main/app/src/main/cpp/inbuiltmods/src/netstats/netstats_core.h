@@ -23,15 +23,22 @@ namespace netstats {
 constexpr uint32_t kSeqMask = 0xFFFFFF;
 constexpr int kSendRing = 1024;      // outgoing datagrams remembered for ACK matching (power of two)
 constexpr int kResyncDist = 1024;    // bigger jump in incoming sequence => new connection / counter reset
+constexpr uint64_t kSessionTimeoutMs = 20000;
+constexpr uint64_t kSampleExpiryMs = 3500;
 constexpr int kValidateRuns = 8;     // consecutive plausible datagrams before a peer counts as RakNet
 
-enum class Kind { Other, Data, Ack, Nak };
+enum class Kind { Other, Data, Ack, Nak, Handshake };
 
 inline Kind classify(const uint8_t* d, size_t n) {
     if (n < 4) return Kind::Other;
+    // OpenConnectionRequest1 / OpenConnectionReply1 start a fresh session to the same endpoint.
+    constexpr uint8_t magic[] = {0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe,
+                                 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78};
+    if ((d[0] == 0x05 || d[0] == 0x06) && n >= sizeof(magic) + 2
+            && std::memcmp(d + 1, magic, sizeof(magic)) == 0) return Kind::Handshake;
+    if ((d[0] & 0xC0) == 0xC0) return Kind::Ack; // 0x20 can advertise a four-byte arrival-rate field.
     switch (d[0] & 0xE0) {
         case 0x80: return Kind::Data;
-        case 0xC0: return Kind::Ack;
         case 0xA0: return Kind::Nak;
         default: return Kind::Other;
     }
@@ -76,7 +83,7 @@ public:
         highest_ = 0;
         runs_ = 0;
         valid_ = false;
-        lastRecvMs_ = 0;
+        lastRecvMs_ = lastSampleMs_ = 0;
     }
 
     bool valid() const { return valid_; }
@@ -97,6 +104,11 @@ public:
             diff = 1;
         }
         SentSlot& s = sent_[seq & (kSendRing - 1)];
+        if (s.state != 0 && s.seq == seq && (uint32_t)nowMs - s.t <= kSessionTimeoutMs) {
+            // An ACK cannot disambiguate two transmissions of the same sequence.
+            if (s.state != 2) s.state = 3;
+            return;
+        }
         s.seq = seq;
         s.t = (uint32_t)nowMs;
         s.state = 1;  // pending
@@ -117,9 +129,10 @@ public:
         if (!valid_) return s;
         const uint64_t since = nowMs > lastRecvMs_ ? nowMs - lastRecvMs_ : 0;
         s.msSinceRecv = (uint32_t)since;
-        if (since > 20000) return s;  // session over
+        if (since > kSessionTimeoutMs) return s;  // session over
         s.state = since < 1500 ? kConnected : (since < 5000 ? kStalled : kLost);
-        if (havePing_) {
+        if (s.state == kConnected && havePing_ && nowMs >= lastSampleMs_
+                && nowMs - lastSampleMs_ <= kSampleExpiryMs) {
             s.pingMs = ping_;
             s.jitterMs = jitter_;
         }
@@ -127,7 +140,7 @@ public:
     }
 
 private:
-    struct SentSlot { uint32_t seq; uint32_t t; uint8_t state; };  // state: 0 empty, 1 pending, 2 acked
+    struct SentSlot { uint32_t seq; uint32_t t; uint8_t state; };  // state: 0 empty, 1 pending, 2 acked, 3 ambiguous resend
 
     // Only used to decide "is this peer really RakNet" and to detect a stalled link.
     void recvData(uint32_t seq, uint64_t nowMs) {
@@ -151,41 +164,58 @@ private:
     }
 
     void recvAck(const uint8_t* d, size_t n, uint64_t nowMs) {
-        if (n < 3) return;
-        const uint32_t count = ((uint32_t)d[1] << 8) | d[2];
-        size_t pos = 3;
+        const size_t header = (d[0] & 0x20) != 0 ? 5 : 1;
+        if (n < header + 2) return;
+        const uint32_t count = ((uint32_t)d[header] << 8) | d[header + 1];
+        if (count == 0 || count > 512 || count > (n - header - 2) / 4) return;
+        // Validate the whole ACK before touching pending samples. A truncated tail must not
+        // consume good sequence numbers just because the first record had enough bytes.
+        size_t pos = header + 2;
+        uint32_t total = 0;
+        for (uint32_t i = 0; i < count; ++i) {
+            if (pos >= n || d[pos] > 1) return;
+            const bool single = d[pos++] == 1;
+            const size_t bytes = single ? 3 : 6;
+            if (bytes > n - pos) return;
+            const int32_t span = single ? 0 : seqDiff(readU24(d + pos + 3), readU24(d + pos));
+            if (span < 0 || static_cast<uint32_t>(span) >= kSendRing || total + span + 1 > kSendRing) return;
+            total += span + 1;
+            pos += bytes;
+        }
+        if (pos != n) return;
+
+        pos = header + 2;
         uint32_t best = 0xFFFFFFFFu;
+        bool matched = false;
         const uint32_t now32 = (uint32_t)nowMs;
-        for (uint32_t i = 0; i < count && i < 512; ++i) {
-            if (pos >= n) break;
-            const bool single = d[pos++] != 0;
-            uint32_t a, b;
-            if (single) {
-                if (pos + 3 > n) break;
-                a = b = readU24(d + pos); pos += 3;
-            } else {
-                if (pos + 6 > n) break;
-                a = readU24(d + pos); b = readU24(d + pos + 3); pos += 6;
-            }
-            const int32_t span = seqDiff(b, a);
-            if (span < 0 || span > kSendRing) continue;
-            uint32_t s = a;
-            for (int32_t k = 0; k <= span; ++k, s = (s + 1) & kSeqMask) {
-                SentSlot& slot = sent_[s & (kSendRing - 1)];
-                if (slot.seq != s || slot.state != 1) continue;
+        for (uint32_t i = 0; i < count; ++i) {
+            const bool single = d[pos++] == 1;
+            const uint32_t a = readU24(d + pos);
+            const uint32_t b = single ? a : readU24(d + pos + 3);
+            pos += single ? 3 : 6;
+            uint32_t seq = a;
+            for (int32_t k = seqDiff(b, a); k >= 0; --k, seq = (seq + 1) & kSeqMask) {
+                SentSlot& slot = sent_[seq & (kSendRing - 1)];
+                if (slot.seq != seq || (slot.state != 1 && slot.state != 3)) continue;
+                const bool unambiguous = slot.state == 1;
                 slot.state = 2;
                 const uint32_t rtt = now32 - slot.t;
-                if (rtt < best) best = rtt;
+                if (rtt > kSessionTimeoutMs) continue;
+                matched = true;
+                if (unambiguous && rtt < best) best = rtt;
             }
         }
-        if (best != 0xFFFFFFFFu && best < 30000) {
+        if (matched) lastRecvMs_ = nowMs; // valid traffic even when no payload data comes back
+        if (best != 0xFFFFFFFFu) {
             const float sample = (float)best;
-            if (!havePing_) { havePing_ = true; ping_ = sample; jitter_ = 0.f; }
-            else {
+            if (!havePing_ || nowMs - lastSampleMs_ > kSampleExpiryMs) {
+                havePing_ = true; ping_ = sample; jitter_ = 0.f;
+            } else {
                 const float dev = sample > ping_ ? sample - ping_ : ping_ - sample;
                 jitter_ += 0.2f * (dev - jitter_);
                 ping_ += 0.2f * (sample - ping_);
             }
+            lastSampleMs_ = nowMs;
         }
     }
 
@@ -194,16 +224,19 @@ private:
     uint32_t lastSentSeq_, highest_;
     int runs_;
     float ping_, jitter_;
-    uint64_t lastRecvMs_;
+    uint64_t lastRecvMs_, lastSampleMs_;
 };
 
 // ---- several remote addresses --------------------------------------------------------------
 struct PeerKey {
     uint8_t family = 0;  // AF_INET / AF_INET6 value as given by the caller
+    int socketFd = -1;  // the same server can be reachable from multiple local sockets
+    uint32_t scope = 0;
     uint16_t port = 0;   // host order
     uint8_t addr[16] = {0};
     bool operator==(const PeerKey& o) const {
-        return family == o.family && port == o.port && std::memcmp(addr, o.addr, 16) == 0;
+        return family == o.family && socketFd == o.socketFd && scope == o.scope
+                && port == o.port && std::memcmp(addr, o.addr, 16) == 0;
     }
 };
 
@@ -215,6 +248,14 @@ public:
         const Kind k = classify(d, n);
         if (k == Kind::Other) return;
         Slot* s = find(key);
+        if (k == Kind::Handshake) {
+            if (s && ((outgoing && d[0] == 0x05) || (!outgoing && d[0] == 0x06))) s->used = false;
+            return;
+        }
+        if (s && nowMs > s->activeMs && nowMs - s->activeMs > kSessionTimeoutMs) {
+            s->used = false;
+            s = nullptr;
+        }
         if (!s) {
             // Only start tracking a peer on a data datagram; stray ACK-looking noise is ignored.
             if (k != Kind::Data) return;
@@ -222,6 +263,10 @@ public:
         }
         s->activeMs = nowMs;
         if (outgoing) s->tracker.onSend(d, n, nowMs); else s->tracker.onRecv(d, n, nowMs);
+    }
+
+    void reset() {
+        for (auto& s : slots_) s.used = false;
     }
 
     Snapshot snapshot(uint64_t nowMs) const {

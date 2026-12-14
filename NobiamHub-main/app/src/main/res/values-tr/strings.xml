@@ -10,11 +10,6 @@
     <string name="current_instance">Mevcut Örnek</string>
 
     <!-- Mods -->
-    <string name="mods_title">Modlar (%d)</string>
-    <string name="mods_section_title">Modlar</string>
-    <string name="external_mods_label">Harici Modlar</string>
-    <string name="inbuilt_mods_label">Yerleşik Modlar</string>
-    <string name="manage_mods">Modları Yönet</string>
     <string name="no_mods_found">Mod Bulunamadı</string>
     <string name="mod_load_order">Yükleme sırası: %d</string>
     <string name="drag_to_reorder">Yeniden sıralamak için sürükle</string>
@@ -24,7 +19,7 @@
     <string name="about_title">☕ Hakkında</string>
     <string name="copyright">©2024–2026 LeviMC. Tüm hakları saklıdır.</string>
     <string name="font_license">Bu uygulama Misans yazı tipini kullanmaktadır.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">Hızlı İşlemler</string>
     <string name="content_mgmt_section_title">İçerik Yönetimi</string>
     <string name="misc_section_title">Çeşitli</string>
@@ -412,20 +407,13 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="genuine_badge_label">Lisans doğrulanmadı</string>
     <string name="invalid_license_detected_toast">Orijinal olmayan Minecraft algılandı. Minecraft\'ın Google Play Store\'dan olduğundan emin olun</string>
 
-    <string name="full_mods_title">Modlar </string>
-    <string name="total_mods">Toplam Mod:</string>
-    <string name="enabled_mods">Etkin:</string>
-    <string name="add_mod">Mod Ekle</string>
 
     <!-- Mod Detail -->
-    <string name="mod_detail_title">Mod Ayrıntıları</string>
-    <string name="delete_mod">Modu Sil</string>
     <string name="error_loading_mod">Mod ayrıntıları yüklenirken hata oluştu</string>
     <string name="mod_enabled">Mod etkinleştirildi</string>
     <string name="mod_disabled">Mod devre dışı bırakıldı</string>
     <string name="mod_filename_format">Dosya: %s</string>
     <string name="mod_enable_status">Etkinleştirme Durumu</string>
-    <string name="mod_icon_content_description">Mod simgesi</string>
     <string name="mod_author_byline">%s tarafından</string>
     <string name="mod_version_chip">Sürüm %s</string>
     <string name="mod_metadata_title">Bilgi</string>
@@ -434,7 +422,6 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="mod_version_label">Sürüm</string>
     <string name="mod_minecraft_versions_label">Minecraft Sürümleri</string>
     <string name="mod_entry_label">Giriş Dosyası</string>
-    <string name="mod_id_label">Mod Kimliği</string>
     <string name="mod_config_files_label">Yapılandırma Dosyaları</string>
     <string name="mod_unknown_author">Bilinmeyen yazar</string>
     <string name="mod_unknown_version">Bilinmeyen sürüm</string>
@@ -482,7 +469,7 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="back">Geri</string>
 
     <!-- Splash -->
-    <string name="splash_logo_desc">Yaprak logosu</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Minecraft Başlatılıyor</string>
     <string name="minecraft_loading_subtitle">Oyun dosyaları ve etkin modlar hazırlanıyor</string>
     <string name="minecraft_loading_status_preparing">Oyun hazırlanıyor</string>
@@ -580,8 +567,6 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="inbuilt_mod_hud_desc">Kısayol çubuğunu ve arayüzü gizle</string>
     <string name="inbuilt_mod_autosprint">Otomatik Koş</string>
     <string name="inbuilt_mod_autosprint_desc">Koşmayı aç/kapat</string>
-    <string name="inbuilt_mod_chick_pet">Civciv Evcil Hayvan</string>
-    <string name="inbuilt_mod_chick_pet_desc">Etrafta yürüyen, uyuyan ve dokunulunca koşan sevimli piksel civciv!</string>
     <string name="inbuilt_mod_zoom">Yakınlaştır</string>
     <string name="inbuilt_mod_zoom_desc">OptiFine yakınlaştırması gibi basılı tutarak yakınlaştır</string>
     <string name="zoom_level_label">Yakınlaştırma Seviyesi:</string>
@@ -742,12 +727,12 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="about_authors_title">👥 Yazarlar ve Bakımcılar</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Yazar</string>
-    <string name="about_author_role">Nobiam Yazarları</string>
+    <string name="about_author_role">Orijinal başlatıcının yazarı</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Kaynak Kodu ve Açık Kaynak</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">Lisans ayrıntıları için depo içindeki LICENSE dosyasına bakın.</string>
     <string name="about_contribute_title">Katkıda Bulun</string>
     <string name="about_contribute_desc">Nobiam\'ı geliştirmek için Issue veya Pull Request aracılığıyla katkıda bulunabilirsiniz.</string>
@@ -778,8 +763,6 @@ Nobiam\'ın devam edebilmesi için taşımanın tamamlanması gerekiyor.</string
     <string name="mod_menu_unfavorite">Favorilerden kaldır</string>
     <string name="mod_menu_hud_editor">HUD Düzenleyici</string>
     <string name="mod_menu_filter_enabled">Etkin</string>
-    <string name="mod_menu_filter_inbuilt">Yerleşik</string>
-    <string name="mod_menu_filter_external">Harici</string>
     <string name="mod_menu_no_favorites">Henüz favori mod yok</string>
     <string name="mod_menu_no_matches">Eşleşen mod yok</string>
     <string name="mod_menu_group_inbuilt">Yerleşik Özellikler</string>

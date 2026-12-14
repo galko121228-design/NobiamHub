@@ -15,10 +15,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_rounded_card"
-            android:layout_marginStart="@dimen/screen_pad_start"
-            android:layout_marginTop="@dimen/screen_pad_top"
-            android:layout_marginEnd="@dimen/screen_pad_end"
-            android:layout_marginBottom="8dp"
+            android:layout_margin="8dp"
             android:elevation="4dp"
             android:padding="16dp"
             android:orientation="vertical">

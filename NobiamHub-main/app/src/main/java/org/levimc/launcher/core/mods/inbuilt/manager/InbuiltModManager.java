@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.KeyEvent;
 
+import org.levimc.launcher.core.mods.inbuilt.model.ModIds;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -12,13 +14,20 @@ public class InbuiltModManager {
     private static final String KEY_AUTOSPRINT_KEY = "autosprint_key";
     private static final String KEY_OVERLAY_BUTTON_SIZE_PREFIX = "overlay_button_size_";
     private static final String KEY_OVERLAY_OPACITY_PREFIX = "overlay_opacity_";
-    private static final String KEY_MOD_MENU_ENABLED = "mod_menu_enabled";
+    public static final String KEY_MOD_MENU_ENABLED = "mod_menu_enabled";
+    private static final String KEY_FPS_UNLOCK_MENU_OPT_IN = "fps_unlock_menu_opt_in";
+    private static final String KEY_QUICK_DROP_MENU_OPT_IN = "quick_drop_menu_opt_in";
     private static final String KEY_NOTIFICATIONS_ENABLED = "notifications_enabled";
     private static final String KEY_MOD_MENU_OPACITY = "mod_menu_opacity";
     private static final String KEY_MOD_MENU_BUTTON_OPACITY = "mod_menu_button_opacity";
     private static final String KEY_PAUSE_MENU_ONLY = "pause_menu_only";
     private static final String KEY_COMPACT_PANEL = "mod_menu_compact_panel";
     private static final String KEY_HAPTICS = "mod_menu_haptics";
+    private static final String KEY_HANDLE_SIZE = "mod_menu_handle_size";
+    private static final String KEY_HANDLE_LOCKED = "mod_menu_handle_locked";
+    private static final String KEY_HANDLE_X = "mod_menu_handle_x";
+    private static final String KEY_HANDLE_Y = "mod_menu_handle_y";
+    private static final String KEY_HUD_SNAP = "hud_editor_snap";
     private static final String KEY_FAVORITE_MOD_KEYS = "favorite_mod_keys";
     private static final String KEY_INBUILT_MOD_ENABLED_PREFIX = "inbuilt_mod_enabled_";
     private static final String KEY_EXTERNAL_MODULE_ENABLED_PREFIX = "external_module_enabled_";
@@ -43,7 +52,11 @@ public class InbuiltModManager {
     private final SharedPreferences prefs;
 
     private InbuiltModManager(Context context) {
-        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE));
+    }
+
+    InbuiltModManager(SharedPreferences prefs) {
+        this.prefs = prefs;
     }
 
     public static InbuiltModManager getInstance(Context context) {
@@ -58,11 +71,17 @@ public class InbuiltModManager {
     }
 
     public int getAutoSprintKeybind() {
-        return prefs.getInt(KEY_AUTOSPRINT_KEY, KeyEvent.KEYCODE_CTRL_LEFT);
+        return safeSprintKey(prefs.getInt(KEY_AUTOSPRINT_KEY, KeyEvent.KEYCODE_CTRL_LEFT));
     }
 
     public void setAutoSprintKeybind(int keyCode) {
-        prefs.edit().putInt(KEY_AUTOSPRINT_KEY, keyCode).apply();
+        prefs.edit().putInt(KEY_AUTOSPRINT_KEY, safeSprintKey(keyCode)).apply();
+    }
+
+    static int safeSprintKey(int keyCode) {
+        // Do not hold/repeat Bedrock's default Drop key via the sprint overlay.
+        return keyCode == KeyEvent.KEYCODE_Q || keyCode <= KeyEvent.KEYCODE_UNKNOWN
+                ? KeyEvent.KEYCODE_CTRL_LEFT : keyCode;
     }
 
     public int getOverlayButtonSize(String modId) {
@@ -86,7 +105,25 @@ public class InbuiltModManager {
     }
 
     public void setModMenuEnabled(boolean enabled) {
-        prefs.edit().putBoolean(KEY_MOD_MENU_ENABLED, enabled).apply();
+        SharedPreferences.Editor edit = prefs.edit().putBoolean(KEY_MOD_MENU_ENABLED, enabled);
+        if (!enabled) edit.remove(KEY_FPS_UNLOCK_MENU_OPT_IN).remove(KEY_QUICK_DROP_MENU_OPT_IN);
+        edit.apply();
+    }
+
+    public void registerPreferenceListener(SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener);
+    }
+
+    public void unregisterPreferenceListener(SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener);
+    }
+
+    public boolean isFpsUnlockEnabled() {
+        return isModMenuEnabled() && prefs.getBoolean(KEY_FPS_UNLOCK_MENU_OPT_IN, false);
+    }
+
+    public void setFpsUnlockFromMenu(boolean enabled) {
+        prefs.edit().putBoolean(KEY_FPS_UNLOCK_MENU_OPT_IN, enabled && isModMenuEnabled()).apply();
     }
 
     public boolean isNotificationsEnabled() {
@@ -121,6 +158,72 @@ public class InbuiltModManager {
         prefs.edit().putBoolean(KEY_COMPACT_PANEL, enabled).apply();
     }
 
+    /** True while the logo button sits in the right half of the screen (also before it was ever moved). */
+    public boolean isHandleOnRight() {
+        float x = getHandleXFraction();
+        return x < 0f || x >= 0.5f;
+    }
+
+    /** Logo button side length in dp. */
+    public int getHandleSize() {
+        return Math.max(32, Math.min(72, prefs.getInt(KEY_HANDLE_SIZE, 48)));
+    }
+
+    public void setHandleSize(int sizeDp) {
+        prefs.edit().putInt(KEY_HANDLE_SIZE, Math.max(32, Math.min(72, sizeDp))).apply();
+    }
+
+    public boolean isHandleLocked() {
+        return prefs.getBoolean(KEY_HANDLE_LOCKED, false);
+    }
+
+    public void setHandleLocked(boolean locked) {
+        prefs.edit().putBoolean(KEY_HANDLE_LOCKED, locked).apply();
+    }
+
+    /** Horizontal centre of the logo button as a 0..1 fraction of the screen width; -1 when never moved. */
+    public float getHandleXFraction() {
+        return prefs.getFloat(KEY_HANDLE_X, -1f);
+    }
+
+    public void setHandleXFraction(float fraction) {
+        prefs.edit().putFloat(KEY_HANDLE_X, Math.max(0f, Math.min(1f, fraction))).apply();
+    }
+
+    /** Top edge of the logo button as a 0..1 fraction of the screen height; -1 when never moved. */
+    public float getHandleYFraction() {
+        return prefs.getFloat(KEY_HANDLE_Y, -1f);
+    }
+
+    public void setHandleYFraction(float fraction) {
+        prefs.edit().putFloat(KEY_HANDLE_Y, Math.max(0f, Math.min(1f, fraction))).apply();
+    }
+
+    public boolean isHudSnapEnabled() {
+        return prefs.getBoolean(KEY_HUD_SNAP, true);
+    }
+
+    public void setHudSnapEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_HUD_SNAP, enabled).apply();
+    }
+
+    /** Restores the appearance and behavior settings of the HUD menu to their defaults. */
+    public void resetMenuSettingsToDefaults() {
+        prefs.edit()
+            .remove(KEY_MOD_MENU_OPACITY)
+            .remove(KEY_MOD_MENU_BUTTON_OPACITY)
+            .remove(KEY_NOTIFICATIONS_ENABLED)
+            .remove(KEY_PAUSE_MENU_ONLY)
+            .remove(KEY_COMPACT_PANEL)
+            .remove(KEY_HAPTICS)
+            .remove(KEY_HANDLE_SIZE)
+            .remove(KEY_HANDLE_LOCKED)
+            .remove(KEY_HANDLE_X)
+            .remove(KEY_HANDLE_Y)
+            .remove(KEY_HUD_SNAP)
+            .apply();
+    }
+
     public boolean isHapticsEnabled() {
         return prefs.getBoolean(KEY_HAPTICS, true);
     }
@@ -152,13 +255,23 @@ public class InbuiltModManager {
         prefs.edit().putStringSet(KEY_FAVORITE_MOD_KEYS, favorites).apply();
     }
 
+    public void setQuickDropFromMenu(boolean enabled) {
+        prefs.edit().putBoolean(KEY_QUICK_DROP_MENU_OPT_IN, enabled && isModMenuEnabled()).apply();
+    }
+
     public boolean resolveInbuiltModEnabled(String modId, boolean defaultEnabled) {
         if (modId == null || modId.isEmpty()) return defaultEnabled;
+        if (ModIds.FPS_UNLOCK.equals(modId)) return isFpsUnlockEnabled();
+        if (ModIds.QUICK_DROP.equals(modId)) {
+            // Old opt-ins could have come from bulk-enable; require a fresh deliberate choice.
+            return isModMenuEnabled() && prefs.getBoolean(KEY_QUICK_DROP_MENU_OPT_IN, false);
+        }
         return prefs.getBoolean(KEY_INBUILT_MOD_ENABLED_PREFIX + modId, defaultEnabled);
     }
 
     public void setInbuiltModEnabled(String modId, boolean enabled) {
-        if (modId == null || modId.isEmpty()) return;
+        if (modId == null || modId.isEmpty() || ModIds.FPS_UNLOCK.equals(modId)
+                || ModIds.QUICK_DROP.equals(modId)) return;
         prefs.edit().putBoolean(KEY_INBUILT_MOD_ENABLED_PREFIX + modId, enabled).apply();
     }
 
@@ -257,5 +370,30 @@ public class InbuiltModManager {
 
     public void setOverlayShowEverywhere(String modId, boolean showEverywhere) {
         prefs.edit().putBoolean(KEY_OVERLAY_SHOW_EVERYWHERE_PREFIX + modId, showEverywhere).apply();
+    }
+
+    private static boolean isHudLayoutKey(String key) {
+        return key.startsWith(KEY_OVERLAY_BUTTON_SIZE_PREFIX) || key.startsWith(KEY_OVERLAY_POSITION_X_PREFIX)
+                || key.startsWith(KEY_OVERLAY_POSITION_Y_PREFIX) || key.startsWith(KEY_OVERLAY_LOCK_PREFIX);
+    }
+
+    public java.util.Map<String, Object> snapshotHudLayout() {
+        java.util.Map<String, Object> copy = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+            if (isHudLayoutKey(e.getKey())) copy.put(e.getKey(), e.getValue());
+        }
+        return copy;
+    }
+
+    public void restoreHudLayout(java.util.Map<String, Object> snapshot) {
+        android.content.SharedPreferences.Editor editor = prefs.edit();
+        for (String key : prefs.getAll().keySet()) {
+            if (isHudLayoutKey(key)) editor.remove(key);
+        }
+        for (java.util.Map.Entry<String, Object> e : snapshot.entrySet()) {
+            if (e.getValue() instanceof Integer) editor.putInt(e.getKey(), (Integer) e.getValue());
+            else if (e.getValue() instanceof Boolean) editor.putBoolean(e.getKey(), (Boolean) e.getValue());
+        }
+        editor.apply();
     }
 }

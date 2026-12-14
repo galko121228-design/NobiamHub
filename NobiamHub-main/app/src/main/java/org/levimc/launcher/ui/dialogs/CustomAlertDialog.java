@@ -13,11 +13,6 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.ImageView;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.AbsoluteSizeSpan;
-import android.text.style.BulletSpan;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,13 +25,18 @@ import org.levimc.launcher.ui.animation.DynamicAnim;
 
 public class CustomAlertDialog extends Dialog {
 
+    /** Returns true when the dialog may close, or false to keep it open after validation. */
+    public interface PositiveButtonCallback {
+        boolean onClick(View view);
+    }
+
     private String mTitle;
-    private CharSequence mMessage;
-    private int mIconRes;
+    private String mMessage;
     private String mPositiveText;
     private String mNegativeText;
     private String mNeutralText;
     private View.OnClickListener mPositiveListener;
+    private PositiveButtonCallback mPositiveButtonCallback;
     private View.OnClickListener mNegativeListener;
     private View.OnClickListener mNeutralListener;
     private Button mPositiveButton;
@@ -58,7 +58,7 @@ public class CustomAlertDialog extends Dialog {
         return this;
     }
 
-    public CustomAlertDialog setMessage(CharSequence message) {
+    public CustomAlertDialog setMessage(String message) {
         this.mMessage = message;
         return this;
     }
@@ -66,6 +66,15 @@ public class CustomAlertDialog extends Dialog {
     public CustomAlertDialog setPositiveButton(String text, View.OnClickListener listener) {
         this.mPositiveText = text;
         this.mPositiveListener = listener;
+        this.mPositiveButtonCallback = null;
+        return this;
+    }
+
+    /** Sets a positive action that can keep the dialog open when validation fails. */
+    public CustomAlertDialog setPositiveButtonWithResult(String text, PositiveButtonCallback callback) {
+        this.mPositiveText = text;
+        this.mPositiveListener = null;
+        this.mPositiveButtonCallback = callback;
         return this;
     }
 
@@ -97,11 +106,6 @@ public class CustomAlertDialog extends Dialog {
         return this;
     }
 
-    public CustomAlertDialog setIconRes(int iconRes) {
-        this.mIconRes = iconRes;
-        return this;
-    }
-
     public CustomAlertDialog setTitleColor(int color) {
         this.mTitleColor = color;
         return this;
@@ -123,6 +127,16 @@ public class CustomAlertDialog extends Dialog {
         setContentView(R.layout.alert_dialog_custom);
         setCanceledOnTouchOutside(false);
 
+        if (mUseBorderedBackground) {
+            View root = findViewById(android.R.id.content);
+            if (root != null) {
+                View dialogRoot = ((ViewGroup) root).getChildAt(0);
+                if (dialogRoot != null) {
+                    dialogRoot.setBackgroundResource(R.drawable.dialog_background_black_border);
+                }
+            }
+        }
+
         TextView tvTitle = findViewById(R.id.tv_title);
         TextView tvMessage = findViewById(R.id.tv_message);
         Button btnPositive = findViewById(R.id.btn_positive);
@@ -136,35 +150,27 @@ public class CustomAlertDialog extends Dialog {
         if (mTitleColor != 0) {
             tvTitle.setTextColor(mTitleColor);
         }
-        int bulletColor = 0;
-        try {
-            bulletColor = new org.levimc.launcher.util.PersonalizationManager(getContext()).getAccentColor();
-        } catch (Exception ignored) {}
-        if (bulletColor == 0) bulletColor = tvMessage.getCurrentTextColor();
-        if (mMessage == null || mMessage.length() == 0) {
-            tvMessage.setVisibility(View.GONE);
-        } else {
-            tvMessage.setText(formatMessage(mMessage, bulletColor));
-        }
-        View iconTile = findViewById(R.id.title_icon_tile);
-        if (mIconRes != 0 && iconTile != null) {
-            ((ImageView) findViewById(R.id.title_icon)).setImageResource(mIconRes);
-            iconTile.setVisibility(View.VISIBLE);
-        }
+        tvMessage.setText(mMessage != null ? mMessage : "");
 
-        RecyclerView itemsRecyclerView = findViewById(R.id.items_recycler_view);
-        View messageScrollView = findViewById(R.id.message_scroll_view);
+        MaxHeightRecyclerView itemsRecyclerView = findViewById(R.id.items_recycler_view);
+        MaxHeightScrollView messageScrollView = findViewById(R.id.message_scroll_view);
+        MaxHeightScrollView customViewScroll = findViewById(R.id.custom_view_scroll);
         LinearLayout customViewContainer = findViewById(R.id.custom_view_container);
-        
+        int maxBodyHeight = getMaxBodyHeight();
+        messageScrollView.setMaxHeight(maxBodyHeight);
+        itemsRecyclerView.setMaxHeight(maxBodyHeight);
+        customViewScroll.setMaxHeight(maxBodyHeight);
+
         if (mCustomView != null) {
-            tvMessage.setVisibility(View.GONE);
+            messageScrollView.setVisibility(View.GONE);
             itemsRecyclerView.setVisibility(View.GONE);
+            customViewScroll.setVisibility(View.VISIBLE);
             if (customViewContainer != null) {
-                customViewContainer.setVisibility(View.VISIBLE);
                 customViewContainer.addView(mCustomView);
             }
         } else if (mItems != null && mItems.length > 0) {
             messageScrollView.setVisibility(View.GONE);
+            customViewScroll.setVisibility(View.GONE);
             itemsRecyclerView.setVisibility(View.VISIBLE);
             itemsRecyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
             itemsRecyclerView.setAdapter(new ItemsAdapter(mItems, (position) -> {
@@ -175,6 +181,7 @@ public class CustomAlertDialog extends Dialog {
             }));
         } else {
             itemsRecyclerView.setVisibility(View.GONE);
+            customViewScroll.setVisibility(View.GONE);
         }
 
         boolean hasThreeButtons = mPositiveText != null && mNegativeText != null && mNeutralText != null;
@@ -231,8 +238,12 @@ public class CustomAlertDialog extends Dialog {
         }
 
         btnPositive.setOnClickListener(v -> {
-            if (mPositiveListener != null) mPositiveListener.onClick(v);
-            dismiss();
+            if (mPositiveButtonCallback != null) {
+                if (mPositiveButtonCallback.onClick(v)) dismiss();
+            } else {
+                if (mPositiveListener != null) mPositiveListener.onClick(v);
+                dismiss();
+            }
         });
 
         btnNegative.setOnClickListener(v -> {
@@ -250,7 +261,7 @@ public class CustomAlertDialog extends Dialog {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             float density = getContext().getResources().getDisplayMetrics().density;
             int screenWidth = getContext().getResources().getDisplayMetrics().widthPixels;
-            int maxWidth = (int) (440 * density);
+            int maxWidth = (int) (400 * density);
             int dialogWidth = Math.min((int) (screenWidth * 0.9), maxWidth);
             window.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -283,43 +294,15 @@ public class CustomAlertDialog extends Dialog {
         } catch (Exception ignored) {}
     }
 
-    /** Lines starting with "•" become hanging-indent bullets; blank lines become compact spacers. */
-    private CharSequence formatMessage(CharSequence src, int bulletColor) {
-        String s = src.toString();
-        if (s.indexOf('\u2022') < 0) return src;
-        float d = getContext().getResources().getDisplayMetrics().density;
-        SpannableStringBuilder out = new SpannableStringBuilder();
-        boolean lastSpacer = true;
-        int start = 0, len = src.length();
-        while (start <= len) {
-            int nl = s.indexOf('\n', start);
-            if (nl < 0) nl = len;
-            CharSequence line = src.subSequence(start, nl);
-            start = nl + 1;
-            if (line.toString().trim().isEmpty()) {
-                if (!lastSpacer) {
-                    int p = out.length();
-                    out.append('\n');
-                    out.setSpan(new AbsoluteSizeSpan(8, true), p, p + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    lastSpacer = true;
-                }
-                continue;
-            }
-            boolean bullet = line.charAt(0) == '\u2022';
-            if (bullet) {
-                int k = 1;
-                while (k < line.length() && Character.isWhitespace(line.charAt(k))) k++;
-                line = line.subSequence(k, line.length());
-            }
-            int p = out.length();
-            out.append(line).append('\n');
-            if (bullet) {
-                out.setSpan(new BulletSpan((int) (10 * d), bulletColor, (int) (3 * d)), p, out.length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
-            }
-            lastSpacer = false;
+    private int getMaxBodyHeight() {
+        float density = getContext().getResources().getDisplayMetrics().density;
+        int screenHeight = getContext().getResources().getDisplayMetrics().heightPixels;
+        // Reserve room for the title, dialog padding and the fixed action row, even in landscape.
+        int fixedReserve = 190;
+        if (mPositiveText != null && mNegativeText != null && mNeutralText != null) {
+            fixedReserve += 110; // Three actions are stacked vertically.
         }
-        while (out.length() > 0 && out.charAt(out.length() - 1) == '\n') out.delete(out.length() - 1, out.length());
-        return out;
+        return Math.max((int) (72 * density), (int) (screenHeight * 0.82f) - (int) (fixedReserve * density));
     }
 
     @Override

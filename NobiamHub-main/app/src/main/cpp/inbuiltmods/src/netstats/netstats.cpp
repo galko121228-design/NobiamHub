@@ -41,8 +41,8 @@ std::atomic<unsigned> g_seenRecv{0};
 std::mutex g_mutex;
 Monitor g_monitor;  // guarded by g_mutex
 
-// connected-UDP sockets pass no address to send()/recv(): remember getpeername() per fd
-struct FdEntry { int fd = -1; uint8_t kind = 0; uint64_t expiryMs = 0; PeerKey key; };  // kind: 1 = UDP w/ peer, 2 = ignore
+// Cache the socket type briefly; look up the peer only when the call didn't supply an address.
+struct FdEntry { int fd = -1; bool udp = false; uint64_t expiryMs = 0; };
 FdEntry g_fdCache[128];                                                                   // guarded by g_mutex
 
 uint64_t nowMs() {
@@ -52,7 +52,7 @@ uint64_t nowMs() {
 }
 
 bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
-    if (!sa) return false;
+    if (!sa || len < sizeof(sa_family_t)) return false;
     if (sa->sa_family == AF_INET && len >= sizeof(sockaddr_in)) {
         const auto* in = reinterpret_cast<const sockaddr_in*>(sa);
         key = PeerKey();
@@ -66,6 +66,7 @@ bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
         key = PeerKey();
         key.family = AF_INET6;
         key.port = ntohs(in6->sin6_port);
+        key.scope = in6->sin6_scope_id;
         std::memcpy(key.addr, &in6->sin6_addr, 16);
         return true;
     }
@@ -73,26 +74,21 @@ bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
 }
 
 // Caller holds g_mutex.
-bool keyFromFd(int fd, uint64_t now, PeerKey& key) {
+bool isDatagramSocket(int fd, uint64_t now) {
     FdEntry& e = g_fdCache[(unsigned)fd & 127u];
-    if (e.fd == fd && now < e.expiryMs) {
-        if (e.kind != 1) return false;
-        key = e.key;
-        return true;
-    }
-    e.fd = fd;
-    e.expiryMs = now + 3000;
-    e.kind = 2;
+    if (e.fd == fd && now < e.expiryMs) return e.udp;
     int type = 0;
     socklen_t tl = sizeof(type);
-    if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) != 0 || type != SOCK_DGRAM) return false;
-    sockaddr_storage ss;
+    const bool udp = getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) == 0 && type == SOCK_DGRAM;
+    e = {fd, udp, now + 1000};
+    return udp;
+}
+
+bool connectedPeer(int fd, PeerKey& key) {
+    sockaddr_storage ss{};
     socklen_t sl = sizeof(ss);
-    if (getpeername(fd, reinterpret_cast<sockaddr*>(&ss), &sl) != 0) return false;
-    if (!keyFromSockaddr(reinterpret_cast<sockaddr*>(&ss), sl, e.key)) return false;
-    e.kind = 1;
-    key = e.key;
-    return true;
+    return getpeername(fd, reinterpret_cast<sockaddr*>(&ss), &sl) == 0
+            && keyFromSockaddr(reinterpret_cast<sockaddr*>(&ss), sl, key);
 }
 
 void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* sa, socklen_t sl) {
@@ -104,8 +100,9 @@ void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* s
     PeerKey key;
     // Never block the game's network thread: if the UI thread is reading stats right now, skip this sample.
     std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
-    if (!lock.owns_lock()) return;
-    if (!keyFromSockaddr(sa, sl, key) && !keyFromFd(fd, now, key)) return;
+    if (!lock.owns_lock() || !g_enabled.load(std::memory_order_relaxed) || !isDatagramSocket(fd, now)) return;
+    if (!keyFromSockaddr(sa, sl, key) && !connectedPeer(fd, key)) return;
+    key.socketFd = fd;
     (outgoing ? g_seenSend : g_seenRecv).fetch_add(1, std::memory_order_relaxed);
     g_monitor.onPacket(outgoing, key, d, n, now);
 }
@@ -132,8 +129,15 @@ ssize_t h_sendto(int fd, const void* buf, size_t len, int flags, const sockaddr*
 
 ssize_t h_recvfrom(int fd, void* buf, size_t len, int flags, sockaddr* addr, socklen_t* alen) {
     if (!o_recvfrom) { errno = ENOSYS; return -1; }
+    const bool observeRecv = (flags & MSG_PEEK) == 0 && g_enabled.load(std::memory_order_relaxed);
+    const socklen_t capacity = observeRecv && addr && alen ? *alen : 0;
     ssize_t r = o_recvfrom(fd, buf, len, flags, addr, alen);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) { int e = errno; observe(false, fd, buf, (size_t)r, addr, alen ? *alen : 0); errno = e; }
+    if (observeRecv && r > 0 && (size_t)r < len) {  // a full receive buffer might have been truncated
+        int e = errno;
+        const socklen_t safe = capacity > 0 && *alen <= capacity ? *alen : 0;
+        observe(false, fd, buf, (size_t)r, addr, safe);
+        errno = e;
+    }
     return r;
 }
 
@@ -146,8 +150,16 @@ ssize_t h_sendmsg(int fd, const msghdr* msg, int flags) {
 
 ssize_t h_recvmsg(int fd, msghdr* msg, int flags) {
     if (!o_recvmsg) { errno = ENOSYS; return -1; }
+    const bool observeRecv = (flags & MSG_PEEK) == 0 && g_enabled.load(std::memory_order_relaxed);
+    const socklen_t capacity = observeRecv && msg ? msg->msg_namelen : 0;
     ssize_t r = o_recvmsg(fd, msg, flags);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) { int e = errno; observeMsg(false, fd, msg, (size_t)r); errno = e; }
+    if (observeRecv && r > 0 && msg && !(msg->msg_flags & MSG_TRUNC)) {
+        int e = errno;
+        msghdr safe = *msg;
+        if (safe.msg_namelen > capacity) safe.msg_namelen = 0;
+        observeMsg(false, fd, &safe, (size_t)r);
+        errno = e;
+    }
     return r;
 }
 
@@ -200,7 +212,13 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeInit(JNIE
 
 JNIEXPORT void JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeSetEnabled(JNIEnv*, jclass, jboolean enabled) {
-    g_enabled = enabled == JNI_TRUE;
+    if (enabled == JNI_TRUE) {
+        if (g_initialized.load()) g_enabled = true;
+        return;
+    }
+    g_enabled = false;
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_monitor.reset();
 }
 
 JNIEXPORT jboolean JNICALL
@@ -214,7 +232,7 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeFillStats
     Snapshot s;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
-        s = g_monitor.snapshot(nowMs());
+        if (g_enabled.load(std::memory_order_relaxed)) s = g_monitor.snapshot(nowMs());
     }
     if (out && env->GetArrayLength(out) >= 4) {
         const jfloat v[4] = {(jfloat)s.state, s.pingMs, s.jitterMs, (jfloat)s.msSinceRecv};
