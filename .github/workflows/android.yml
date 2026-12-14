@@ -145,12 +145,12 @@ jobs:
             echo "RELEASE_KEYSTORE_BASE64 secret not set - release APK will be signed with the debug key"
           fi
 
-      - name: Run unit tests and build Release APK
+      - name: Build Release APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease --stacktrace
+        run: ./gradlew --no-daemon assembleRelease --stacktrace
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
@@ -158,6 +158,10 @@ jobs:
           name: Nobiam-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      # Runs after the APK is uploaded, so a failing test does not leave you without a build.
+      - name: Run unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
 
       - name: Upload build reports on failure
         if: failure()

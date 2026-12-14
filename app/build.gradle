@@ -191,6 +191,12 @@ android {
     ndkVersion = "28.2.13676358"
 }
 
+// Chick Pet was removed. Uploading files over the repository does not delete old ones,
+// so keep a leftover overlay source out of the compilation.
+tasks.withType(JavaCompile).configureEach {
+    exclude '**/ChickPetOverlay.java'
+}
+
 dependencies {
     implementation project(':minecraft')
     implementation project(':minecraft-msftauth')
