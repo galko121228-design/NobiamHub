@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
+import org.levimc.launcher.core.mods.inbuilt.model.ModIds;
+
 public class UnifiedMod {
 
     public enum Source {
@@ -99,7 +101,21 @@ public class UnifiedMod {
     public List<ConfigEntry> getConfigEntries() { return configEntries; }
     public boolean hasConfig() { return forceHasConfig || !configEntries.isEmpty(); }
 
+    /** These actions require their own in-game menu switches, not a bulk enable. */
+    public boolean requiresDirectEnable() {
+        return source == Source.INBUILT && (ModIds.FPS_UNLOCK.equals(id) || ModIds.QUICK_DROP.equals(id));
+    }
+
     public void applyEnabled(boolean enabled) {
+        if (enabled && requiresDirectEnable()) return;
+        updateEnabled(enabled);
+    }
+
+    public void applyEnabledFromMenu(boolean enabled) {
+        updateEnabled(enabled);
+    }
+
+    private void updateEnabled(boolean enabled) {
         this.enabled = enabled;
         if (enabledHandler != null) {
             enabledHandler.onEnabledChanged(this, enabled);

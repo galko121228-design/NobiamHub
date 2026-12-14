@@ -22,7 +22,7 @@ public class GameFramerateTest {
 
         assertEquals(
                 "game_language:en_US\n" +
-                "gfx_max_framerate:999\n" +
+                "gfx_max_framerate:0\n" +
                 "gfx_vsync:0\n" +
                 "gfx_viewdistance:12\n", out);
         assertEquals("60", previous.get("gfx_max_framerate"));
@@ -56,6 +56,23 @@ public class GameFramerateTest {
     public void keepsWindowsLineEndings() {
         Map<String, String> previous = new HashMap<>();
         String out = GameFramerate.unlockText("gfx_max_framerate:60\r\ngfx_vsync:1\r\n", previous);
-        assertEquals("gfx_max_framerate:999\r\ngfx_vsync:0\r\n", out);
+        assertEquals("gfx_max_framerate:0\r\ngfx_vsync:0\r\n", out);
+    }
+    @Test
+    public void framePacingIsReversibleAndPreservesBomWhitespaceAndMissingFinalNewline() {
+        String text = "\ufeffgfx_max_framerate: 60  \r\nframe_pacing_enabled:1\r\ngfx_renderdistance:8";
+        Map<String, String> previous = new HashMap<>();
+        String updated = GameFramerate.unlockText(text, previous);
+        assertEquals("\ufeffgfx_max_framerate: 0  \r\nframe_pacing_enabled:0\r\ngfx_renderdistance:8", updated);
+        assertEquals(Map.of("gfx_max_framerate", "60", "frame_pacing_enabled", "1"), previous);
+        assertEquals(text, GameFramerate.restoreText(updated, previous));
+    }
+
+    @Test
+    public void unlimitedAlreadySetDoesNotOverwriteBackup() {
+        Map<String, String> previous = new HashMap<>();
+        String text = "gfx_max_framerate:0\ngfx_vsync:0\nframe_pacing_enabled:0";
+        assertEquals(text, GameFramerate.unlockText(text, previous));
+        assertTrue(previous.isEmpty());
     }
 }

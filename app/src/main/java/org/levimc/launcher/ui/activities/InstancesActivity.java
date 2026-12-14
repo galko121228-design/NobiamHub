@@ -92,7 +92,6 @@ public class InstancesActivity extends BaseActivity {
     private int batchBackupIndex;
     private ActivityResultLauncher<Intent> apkImportResultLauncher;
     private ActivityResultLauncher<Intent> backupImportResultLauncher;
-    private ActivityResultLauncher<Intent> instanceSettingsLauncher;
     private boolean firstResume = true;
 
     @Override
@@ -129,17 +128,6 @@ public class InstancesActivity extends BaseActivity {
                 }
         );
 
-        instanceSettingsLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                    if (result.getResultCode() == RESULT_OK) {
-                        versionManager.loadAllVersions();
-                        loadVersions();
-                        applyFilters();
-                    }
-                }
-        );
-
         recyclerView = findViewById(R.id.instances_recycler);
         filterAll = findViewById(R.id.filter_all);
         filterCustom = findViewById(R.id.filter_custom);
@@ -166,12 +154,6 @@ public class InstancesActivity extends BaseActivity {
             versionManager.selectVersion(version);
             adapter.setSelectedVersion(version);
             adapter.notifyDataSetChanged();
-        });
-
-        adapter.setOnSettingsClickListener(version -> {
-            Intent intent = new Intent(this, InstanceSettingsActivity.class);
-            intent.putExtra("version", version);
-            instanceSettingsLauncher.launch(intent);
         });
 
         setupFilterTabs();
@@ -946,22 +928,13 @@ public class InstancesActivity extends BaseActivity {
         private List<GameVersion> versions;
         private GameVersion selectedVersion;
         private OnItemClickListener listener;
-        private OnSettingsClickListener settingsListener;
 
         interface OnItemClickListener {
             void onClick(GameVersion version);
         }
 
-        interface OnSettingsClickListener {
-            void onClick(GameVersion version);
-        }
-
         void setOnItemClickListener(OnItemClickListener l) {
             this.listener = l;
-        }
-
-        void setOnSettingsClickListener(OnSettingsClickListener l) {
-            this.settingsListener = l;
         }
 
         InstanceCardAdapter(List<GameVersion> versions, GameVersion selected) {
@@ -989,91 +962,15 @@ public class InstancesActivity extends BaseActivity {
         public void onBindViewHolder(@NonNull VH holder, int position) {
             GameVersion v = versions.get(position);
             Context ctx = holder.itemView.getContext();
-            float density = ctx.getResources().getDisplayMetrics().density;
-            boolean isSelected = selectedVersion != null
-                    && selectedVersion.directoryName != null
+            boolean isSelected = selectedVersion != null && selectedVersion.directoryName != null
                     && selectedVersion.directoryName.equals(v.directoryName);
-            holder.itemView.setActivated(isSelected);
-
-            PersonalizationManager pm = new PersonalizationManager(ctx);
-            int accent = pm.getAccentColor();
-            if (accent == 0) accent = ContextCompat.getColor(ctx, R.color.primary);
-            boolean hasBackgroundImage = pm.hasBackgroundImage();
-            boolean isDark = isDarkMode(ctx);
-
-            int surface = ContextCompat.getColor(ctx, R.color.surface);
-            int bgColor;
-            int primaryTextColor;
-            int secondaryTextColor;
-            int outlineColor;
-            int tileColor;
-            if (hasBackgroundImage) {
-                bgColor = isDark
-                        ? Color.argb(CARD_GLASS_ALPHA_DARK, 18, 20, 24)
-                        : Color.argb(CARD_GLASS_ALPHA_LIGHT, 255, 255, 255);
-                primaryTextColor = isDark ? Color.WHITE : CARD_TEXT_PRIMARY_LIGHT;
-                secondaryTextColor = isDark ? CARD_TEXT_SECONDARY_DARK : CARD_TEXT_SECONDARY_LIGHT;
-                outlineColor = Color.argb(isDark ? CARD_OUTLINE_ALPHA_DARK : CARD_OUTLINE_ALPHA_LIGHT, 255, 255, 255);
-                tileColor = Color.argb(isSelected ? 70 : 40, 255, 255, 255);
-            } else {
-                bgColor = isSelected ? ColorUtils.blendARGB(surface, accent, isDark ? 0.16f : 0.12f) : surface;
-                primaryTextColor = ContextCompat.getColor(ctx, R.color.on_surface);
-                secondaryTextColor = ContextCompat.getColor(ctx, R.color.text_secondary);
-                outlineColor = ContextCompat.getColor(ctx, R.color.rail_card_stroke);
-                tileColor = isSelected
-                        ? ColorUtils.setAlphaComponent(accent, 56)
-                        : ContextCompat.getColor(ctx, R.color.rail_icon_box_idle);
-            }
-
-            GradientDrawable card = new GradientDrawable();
-            card.setShape(GradientDrawable.RECTANGLE);
-            card.setCornerRadius(16 * density);
-            card.setColor(bgColor);
-            if (isSelected) {
-                card.setStroke(Math.round(1.5f * density), accent);
-            } else {
-                card.setStroke(Math.max(1, Math.round(0.75f * density)), outlineColor);
-            }
-            holder.itemView.setBackground(card);
-            holder.itemView.setClipToOutline(true);
-
-            GradientDrawable tile = new GradientDrawable();
-            tile.setShape(GradientDrawable.RECTANGLE);
-            tile.setCornerRadius(12 * density);
-            tile.setColor(tileColor);
-            holder.tile.setBackground(tile);
-
-            holder.selectedBadge.setVisibility(isSelected ? View.VISIBLE : View.GONE);
-            holder.selectedBadge.setBackgroundTintList(ColorStateList.valueOf(accent));
-            holder.selectedBadge.setImageTintList(ColorStateList.valueOf(pm.getOnAccentColor(accent)));
-
             holder.versionCode.setText(v.versionCode != null ? v.versionCode : v.directoryName);
-            holder.versionCode.setTextColor(primaryTextColor);
-            holder.displayName.setTextColor(secondaryTextColor);
-            holder.settingsIcon.setImageTintList(ColorStateList.valueOf(secondaryTextColor));
-
-            if (v.isInstalled) {
-                holder.typeTag.setText(R.string.tag_installed);
-                int tagText = hasBackgroundImage ? accent : pm.getAccentTextColor();
-                holder.typeTag.setTextColor(tagText);
-                holder.typeTag.setBackground(pill(density, ColorUtils.setAlphaComponent(accent, 44)));
-            } else {
-                holder.typeTag.setText(R.string.tag_custom);
-                holder.typeTag.setTextColor(secondaryTextColor);
-                holder.typeTag.setBackground(pill(density, Color.argb(0x33, 0xD9, 0xA8, 0x77)));
-            }
-            holder.typeTag.setVisibility(View.VISIBLE);
-
-            String displayLabel;
-            if (v.displayName != null && !v.displayName.isEmpty()) {
-                displayLabel = v.displayName;
-            } else {
-                displayLabel = ctx.getString(R.string.vanilla_prefix, v.versionCode != null ? v.versionCode : "");
-            }
-            holder.displayName.setText(displayLabel);
-
-            holder.settingsIcon.setOnClickListener(iv -> {
-                if (settingsListener != null) settingsListener.onClick(v);
+            String name = v.displayName != null && !v.displayName.isEmpty() ? v.displayName : "";
+            holder.displayName.setText(isSelected ? ctx.getString(R.string.hub_selected) : name);
+            holder.play.setOnClickListener(iv -> {
+                if (listener != null) listener.onClick(v);
+                ctx.startActivity(new android.content.Intent(ctx, MainActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra("hub_play", true));
             });
 
             holder.itemView.setOnClickListener(iv -> {
@@ -1111,18 +1008,14 @@ public class InstancesActivity extends BaseActivity {
         }
 
         static class VH extends RecyclerView.ViewHolder {
-            TextView versionCode, typeTag, displayName;
-            ImageView settingsIcon, selectedBadge;
-            View tile;
+            final TextView versionCode, displayName;
+            final View play;
 
             VH(View v) {
                 super(v);
-                tile = v.findViewById(R.id.card_icon_tile);
-                selectedBadge = v.findViewById(R.id.card_selected_badge);
                 versionCode = v.findViewById(R.id.card_version_code);
-                typeTag = v.findViewById(R.id.card_type_tag);
                 displayName = v.findViewById(R.id.card_display_name);
-                settingsIcon = v.findViewById(R.id.card_settings_icon);
+                play = v.findViewById(R.id.card_play);
             }
         }
     }

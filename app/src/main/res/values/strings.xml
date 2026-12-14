@@ -1,4 +1,5 @@
 <resources>
+    <string name="nobiam_repository_url" translatable="false">https://github.com/galko121228-design/NobiamHub</string>
     <!-- Common -->
     <string name="app_name">Nobiam</string>
     <string name="minecraft">Minecraft</string>
@@ -10,11 +11,6 @@
     <string name="current_instance">Current Instance</string>
 
     <!-- Mods -->
-    <string name="mods_title">Mods (%d)</string>
-    <string name="mods_section_title">Mods</string>
-    <string name="external_mods_label">External Mods</string>
-    <string name="inbuilt_mods_label">Inbuilt Mods</string>
-    <string name="manage_mods">Manage Mods</string>
     <string name="no_mods_found">No Mods Found</string>
     <string name="mod_load_order">Load order: %d</string>
     <string name="drag_to_reorder">Drag to reorder</string>
@@ -24,13 +20,10 @@
     <string name="about_title">☕ About</string>
     <string name="copyright">©2024–2026 LeviMC. All rights reserved.</string>
     <string name="font_license">This app uses the Misans font.</string>
-    <string name="about_footer_github">GitHub: https://github.com/galko121228-design/NobiamHub</string>
+
     <string name="quick_actions_title">Quick Actions</string>
-    <string name="content_mgmt_section_title">Content Management</string>
-    <string name="misc_section_title">Miscellaneous</string>
-    <string name="view_all">View All →</string>
-    <string name="content_management_subtitle">Manage worlds, resource packs and behavior packs</string>
-    <string name="import_apk_subtitle">Install Minecraft from APK or APKS file</string>
+<string name="misc_section_title">Miscellaneous</string>
+<string name="import_apk_subtitle">Install Minecraft from APK or APKS file</string>
     <string name="ms_add_account">Add Account</string>
     <string name="ms_add_account_subtitle">Sign in with Microsoft</string>
 
@@ -204,7 +197,7 @@ Migration must complete before Nobiam can continue.</string>
     <string name="shared_storage_layout_mode_new">New _shared directory</string>
     <string name="shared_storage_layout_mode_legacy">Original internal/external directories</string>
     <string name="shared_storage_layout_status">Current mode: %1$s\nInternal: %2$s\nExternal: %3$s</string>
-    <string name="shared_storage_layout_changed">Storage directory selection updated. Restart Minecraft and reopen content management for the change to fully apply.</string>
+    <string name="shared_storage_layout_changed">Storage directory selection updated. Restart Minecraft to apply the change.</string>
 
     <string name="theme_title">Theme Mode</string>
     <string name="theme_follow_system">Follow System</string>
@@ -309,9 +302,7 @@ Migration must complete before Nobiam can continue.</string>
     <string name="rename_failed">Rename failed: %1$s</string>
     <string name="cannot_rename_installed">Cannot rename installed versions</string>
 
-    <!-- Content Management -->
-    <string name="content_management">Content Management</string>
-    <string name="worlds_title">Worlds</string>
+<string name="worlds_title">Worlds</string>
     <string name="resource_packs_title">Resource Packs</string>
     <string name="behavior_packs_title">Behavior Packs</string>
     <string name="behavior_packs_info">Behavior packs change gameplay: they can add recipes, entities, functions, and world rules. Some packs also require a matching resource pack.</string>
@@ -417,20 +408,13 @@ Migration must complete before Nobiam can continue.</string>
     <string name="genuine_badge_label">License not verified</string>
     <string name="invalid_license_detected_toast">Non-genuine Minecraft detected. Ensure Minecraft is from Google Play Store</string>
 
-    <string name="full_mods_title">Mods </string>
-    <string name="total_mods">Total Mods:</string>
-    <string name="enabled_mods">Enabled:</string>
-    <string name="add_mod">Add Mod</string>
 
     <!-- Mod Detail -->
-    <string name="mod_detail_title">Mod Details</string>
-    <string name="delete_mod">Delete Mod</string>
     <string name="error_loading_mod">Error loading mod details</string>
     <string name="mod_enabled">Mod enabled</string>
     <string name="mod_disabled">Mod disabled</string>
     <string name="mod_filename_format">File: %s</string>
     <string name="mod_enable_status">Enable Status</string>
-    <string name="mod_icon_content_description">Mod icon</string>
     <string name="mod_author_byline">by %s</string>
     <string name="mod_version_chip">Version %s</string>
     <string name="mod_metadata_title">Information</string>
@@ -439,7 +423,6 @@ Migration must complete before Nobiam can continue.</string>
     <string name="mod_version_label">Version</string>
     <string name="mod_minecraft_versions_label">Minecraft Versions</string>
     <string name="mod_entry_label">Entry File</string>
-    <string name="mod_id_label">Mod ID</string>
     <string name="mod_config_files_label">Config Files</string>
     <string name="mod_unknown_author">Unknown author</string>
     <string name="mod_unknown_version">Unknown version</string>
@@ -487,7 +470,7 @@ Migration must complete before Nobiam can continue.</string>
     <string name="back">Back</string>
 
     <!-- Splash -->
-    <string name="splash_logo_desc">Leaf logo</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="splash_preparing">Preparing to launch</string>
     <string name="minecraft_loading_badge">Launching</string>
     <string name="minecraft_loading_title">Starting Minecraft</string>
@@ -580,15 +563,13 @@ Migration must complete before Nobiam can continue.</string>
     
     <!-- Inbuilt Mods -->
     <string name="inbuilt_mod_quick_drop">Quick Drop</string>
-    <string name="inbuilt_mod_quick_drop_desc">Drop items quickly</string>
+    <string name="inbuilt_mod_quick_drop_desc">Drop items with a single deliberate tap during gameplay. Enable with its own switch.</string>
     <string name="inbuilt_mod_camera">Quick Perspective</string>
     <string name="inbuilt_mod_camera_desc">Toggle camera view</string>
     <string name="inbuilt_mod_hud">Hide HUD</string>
     <string name="inbuilt_mod_hud_desc">Hide hotbar and UI</string>
     <string name="inbuilt_mod_autosprint">Auto Sprint</string>
     <string name="inbuilt_mod_autosprint_desc">Toggle sprint on/off</string>
-    <string name="inbuilt_mod_chick_pet">Chick Pet</string>
-    <string name="inbuilt_mod_chick_pet_desc">A cute pixelated chick that walks around, sleeps, and runs when touched!</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Hold to zoom in, like OptiFine zoom</string>
     <string name="zoom_level_label">Zoom Level:</string>
@@ -596,11 +577,11 @@ Migration must complete before Nobiam can continue.</string>
     <string name="zoom_keybind_press">Press any key…</string>
     <string name="zoom_keybind_tap_to_change">Tap to change</string>
     <string name="inbuilt_mod_fps_display">FPS Display</string>
-    <string name="inbuilt_mod_fps_display_desc">Shows current frames per second</string>
+    <string name="inbuilt_mod_fps_display_desc">Counts successful frame submissions from the Minecraft OpenGL surface. Shows -- when unavailable.</string>
     <string name="inbuilt_mod_net_stats">Ping</string>
-    <string name="inbuilt_mod_net_stats_desc">Live ping and connection state on servers (green / yellow / red)</string>
+    <string name="inbuilt_mod_net_stats_desc">Round-trip time measured from current RakNet traffic. Shows -- without fresh measurements.</string>
     <string name="inbuilt_mod_fps_unlock">FPS Unlock</string>
-    <string name="inbuilt_mod_fps_unlock_desc">Removes the frame-rate limits: vsync, the game\'s FPS cap and the 60 Hz display mode</string>
+    <string name="inbuilt_mod_fps_unlock_desc">Off by default. Enable using this module’s switch. Requests a higher display refresh rate without changing resolution. Relaunch Minecraft to apply or restore the game’s FPS settings.</string>
     <string name="inbuilt_mod_cps_display">CPS Display</string>
     <string name="inbuilt_mod_cps_display_desc">Shows clicks per second</string>
     <string name="inbuilt_mod_keystrokes">Keystrokes</string>
@@ -648,8 +629,6 @@ Migration must complete before Nobiam can continue.</string>
     <string name="mod_menu_unfavorite">Remove from favorites</string>
     <string name="mod_menu_hud_editor">HUD Editor</string>
     <string name="mod_menu_filter_enabled">Enabled</string>
-    <string name="mod_menu_filter_inbuilt">Inbuilt</string>
-    <string name="mod_menu_filter_external">External</string>
     <string name="mod_menu_search_hint">Search mods…</string>
     <string name="mod_menu_no_mods">No mods added</string>
     <string name="mod_menu_no_favorites">No favorite mods yet</string>
@@ -797,15 +776,15 @@ Migration must complete before Nobiam can continue.</string>
 
     <string name="about_page_title">About</string>
     <string name="about_subtitle">Nobiam — A Modern Minecraft Bedrock Launcher</string>
-    <string name="about_authors_title">👥 Authors &amp; Maintainers</string>
+    <string name="about_authors_title">Original project credits</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Author</string>
-    <string name="about_author_role">Nobiam Authors</string>
+    <string name="about_author_role">Original launcher author</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Source Code &amp; Open Source</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">See LICENSE in the repository for license details.</string>
     <string name="about_contribute_title">Contribute</string>
     <string name="about_contribute_desc">Contributions via Issues or Pull Requests are welcome to improve Nobiam.</string>
@@ -841,13 +820,12 @@ Migration must complete before Nobiam can continue.</string>
     <string name="instances_subtitle">Choose a game build, manage custom versions and backups.</string>
     
     <string name="accounts_subtitle">Manage the Microsoft accounts connected to Minecraft.</string>
-    <string name="mods_subtitle">Control your in-game tools and launcher extensions.</string>
-    <string name="content_subtitle">Keep worlds, packs, screenshots and servers organized.</string>
-    <string name="about_maintainer_title">Fork &amp; interface maintainer</string>
+    <string name="content_subtitle">Keep your Minecraft content organized.</string>
+<string name="about_maintainer_title">Fork &amp; interface maintainer</string>
     <string name="about_maintainer_name">galko121228-design</string>
     <string name="about_maintainer_desc">Interface redesign and maintenance of this Nobiam fork.</string>
-    <string name="about_original_credit_note">Original project authors and upstream credits are preserved.</string>
-    <string name="about_upstream_button">Original source project</string>
+    <string name="about_original_credit_note">Nobiam Hub is derived from LeviLaunchroid. See NOTICE and LICENSE for attribution.</string>
+
     <string name="about_github_button">View GitHub project</string>
     <string name="about_telegram_button">Nobiam community</string>
     <string name="about_open_source_note">Open source · built around Minecraft Bedrock</string>
@@ -912,4 +890,34 @@ Migration must complete before Nobiam can continue.</string>
     <string name="sort_installed_first">Installed first</string>
     <string name="instances_empty_title">No instances found</string>
     <string name="instances_empty_hint">Import an APK or restore a backup to add one.</string>
+    <string name="mod_menu_behavior">BEHAVIOR</string>
+    <string name="mod_menu_lock_handle">Lock logo position</string>
+    <string name="mod_menu_lock_handle_desc">Prevent accidental dragging</string>
+    <string name="mod_menu_button_size">Button size</string>
+    <string name="mod_menu_live_preview">Changes preview live in the world</string>
+    <string name="mod_menu_reset_defaults">Reset to defaults</string>
+    <string name="mod_menu_footer">Nobiam Hub · HUD v1.0</string>
+    <string name="mod_menu_quick_options">QUICK OPTIONS</string>
+    <string name="mod_menu_all_options">All options</string>
+    <string name="mod_menu_toast_enabled">%1$s enabled</string>
+    <string name="mod_menu_toast_disabled">%1$s disabled</string>
+    <string name="mod_menu_toast_active">%1$d ACTIVE</string>
+    <string name="hud_editor_hint">Drag to move · Pinch to resize · Tap for options</string>
+    <string name="hud_editor_snap">Snap</string>
+
+    <string name="hud_brand" translatable="false">Nobiam Hub</string>
+    <string name="mod_menu_hide">Hide menu</string>
+    <string name="mod_config_group_look">Appearance</string>
+    <string name="mod_config_group_behavior">Behavior</string>
+    <string name="mod_config_group_keys">Keys</string>
+    <string name="mod_config_reset">Reset</string>
+    <string name="mod_config_opacity">Opacity</string>
+    <string name="mod_status_on">Enabled</string>
+    <string name="mod_status_off">Disabled</string>
+    <string name="bg_change">Change background</string>
+    <string name="bg_pick">Choose photo or video</string>
+    <string name="bg_reset">Restore island</string>
+    <string name="bg_dim">Dim the background</string>
+    <string name="bg_error">Could not open this file</string>
+    <string name="content_empty">Nothing here yet</string>
 </resources>

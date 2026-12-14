@@ -60,6 +60,20 @@ public class SettingsActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+        org.levimc.launcher.util.PersonalizationManager hub = new org.levimc.launcher.util.PersonalizationManager(this);
+        androidx.activity.result.ActivityResultLauncher<String[]> picker = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(), uri -> {
+                    if (uri != null) new Thread(() -> { if (hub.setBackgroundMedia(uri, this)) runOnUiThread(this::recreate); }).start();
+                });
+        findViewById(R.id.hub_bg_pick).setOnClickListener(v -> picker.launch(new String[]{"image/*", "video/*"}));
+        findViewById(R.id.hub_bg_reset).setOnClickListener(v -> { hub.clearBackgroundImage(); recreate(); });
+        android.widget.SeekBar dim = findViewById(R.id.hub_dim);
+        dim.setProgress(100 - hub.getBackgroundImageBrightness());
+        dim.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar b, int value, boolean user) {}
+            public void onStartTrackingTouch(android.widget.SeekBar b) {}
+            public void onStopTrackingTouch(android.widget.SeekBar b) { hub.setBackgroundImageBrightness(100 - b.getProgress()); recreate(); }
+        });
 
         DynamicAnim.applyPressScaleRecursively(findViewById(android.R.id.content));
 
@@ -475,7 +489,6 @@ public class SettingsActivity extends BaseActivity {
         int accent = pm.getAccentColor();
 
         pm.applyToActivity(this);
-        refreshNavAccent();
 
         refreshThemeSelectionUI();
 
@@ -514,23 +527,6 @@ public class SettingsActivity extends BaseActivity {
             pm.applySolidAccentText(navAppName, accent);
         }
 
-        Button navSignInBtn = findViewById(R.id.nav_sign_in_button);
-        if (navSignInBtn != null && accent != 0) {
-            navSignInBtn.setBackgroundTintList(ColorStateList.valueOf(accent));
-            navSignInBtn.setTextColor(pm.getOnAccentColor(accent));
-        }
-
-        int[] navTabIds = {R.id.nav_tab_launch, R.id.nav_tab_about, R.id.nav_tab_settings};
-        for (int id : navTabIds) {
-            View navTab = findViewById(id);
-            if (navTab != null && id == R.id.nav_tab_settings && accent != 0) {
-                if (navTab instanceof TextView) {
-                    TextView tv = (TextView) navTab;
-                    tv.setTextColor(pm.getAccentTextColor());
-                    tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
-                }
-            }
-        }
     }
 
     @Override

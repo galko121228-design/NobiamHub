@@ -10,11 +10,6 @@
     <string name="current_instance">Phiên bản hiện tại</string>
 
     <!-- Mods -->
-    <string name="mods_title">Mods (%d)</string>
-    <string name="mods_section_title">Mods</string>
-    <string name="external_mods_label">Mods bên ngoài</string>
-    <string name="inbuilt_mods_label">Mods có sẵn</string>
-    <string name="manage_mods">Quản lý Mods</string>
     <string name="no_mods_found">Không tìm thấy Mods</string>
     <string name="mod_load_order">Thứ tự tải: %d</string>
     <string name="drag_to_reorder">Kéo để sắp xếp</string>
@@ -24,13 +19,10 @@
     <string name="about_title">☕ Về</string>
     <string name="copyright">©2024–2026 LeviMC. Mọi quyền được bảo lưu.</string>
     <string name="font_license">Ứng dụng đang sử dụng phông chữ Misans.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">Thao tác nhanh</string>
-    <string name="content_mgmt_section_title">Quản lý nội dung</string>
-    <string name="misc_section_title">Khác</string>
-    <string name="view_all">Xem tất cả →</string>
-    <string name="content_management_subtitle">Quản lý các thế giới, gói tài nguyên và gói hành vi</string>
-    <string name="import_apk_subtitle">Cài đặt Minecraft từ file APK hoặc APKS.</string>
+<string name="misc_section_title">Khác</string>
+<string name="import_apk_subtitle">Cài đặt Minecraft từ file APK hoặc APKS.</string>
     <string name="ms_add_account">Thêm tài khoản</string>
     <string name="ms_add_account_subtitle">Đăng nhập bằng Microsoft</string>
 
@@ -292,9 +284,7 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="rename_failed">Đổi tên thất bại: %1$s</string>
     <string name="cannot_rename_installed">Không thể đổi tên các phiên bản đã cài đặt.</string>
 
-    <!-- Content Management -->
-    <string name="content_management">Quản lý nội dung</string>
-    <string name="worlds_title">Thế giới</string>
+<string name="worlds_title">Thế giới</string>
     <string name="resource_packs_title">Gói tài nguyên</string>
     <string name="behavior_packs_title">Gói hành vi</string>
     <string name="skin_packs_title">Gói ngoại hình</string>
@@ -398,20 +388,13 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="genuine_badge_label">Giấy phép chưa được xác minh</string>
     <string name="invalid_license_detected_toast">Đã phát hiện Minecraft không phải bản chính hãng. Hãy đảm bảo Minecraft của bạn được tải từ Google Play Store.</string>
 
-    <string name="full_mods_title">Mods </string>
-    <string name="total_mods">Tổng các Mods:</string>
-    <string name="enabled_mods">Đã bật:</string>
-    <string name="add_mod">Thêm Mod</string>
 
     <!-- Mod Detail -->
-    <string name="mod_detail_title">Chi tiết bản Mod</string>
-    <string name="delete_mod">Xóa Mod</string>
     <string name="error_loading_mod">Lỗi khi tải chi tiết Mod</string>
     <string name="mod_enabled">Mod đã bật</string>
     <string name="mod_disabled">Mod chưa bật</string>
     <string name="mod_filename_format">File: %s</string>
     <string name="mod_enable_status">Trạng thái kích hoạt</string>
-    <string name="mod_icon_content_description">Biểu tượng Mod</string>
     <string name="mod_author_byline">bởi %s</string>
     <string name="mod_version_chip">Phiên bản %s</string>
     <string name="mod_metadata_title">Thông tin</string>
@@ -420,7 +403,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="mod_version_label">Phiên bản</string>
     <string name="mod_minecraft_versions_label">Các phiên bản Minecraft</string>
     <string name="mod_entry_label">Entry File</string>
-    <string name="mod_id_label">Mod ID</string>
     <string name="mod_config_files_label">Cấu hình Files</string>
     <string name="mod_unknown_author">Không rõ Tác giả</string>
     <string name="mod_unknown_version">Không rõ phiên bản</string>
@@ -468,7 +450,7 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="back">Quay về</string>
 
     <!-- Splash -->
-    <string name="splash_logo_desc">Logo chiếc lá</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Đang mở Minecraft</string>
     <string name="minecraft_loading_subtitle">Đang chuẩn bị các file trò chơi và bật các bản Mod</string>
     <string name="minecraft_loading_status_preparing">Đang chuẩn bị game</string>
@@ -566,8 +548,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="inbuilt_mod_hud_desc">Ẩn hotbar và UI</string>
     <string name="inbuilt_mod_autosprint">Tự động chạy nhanh</string>
     <string name="inbuilt_mod_autosprint_desc">Bật/tắt chế độ chạy nhanh</string>
-    <string name="inbuilt_mod_chick_pet">Gà Con</string>
-    <string name="inbuilt_mod_chick_pet_desc">Một chú gà con dễ thương được tạo hình bằng pixel, biết đi lại, ngủ và chạy khi được chạm vào! UwU</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Nhấn giữ để phóng to, tương tự OptiFine zoom</string>
     <string name="zoom_level_label">Mức độ Zoom:</string>
@@ -728,12 +708,12 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="about_authors_title">👥 Tác giả &amp; Người bảo trì</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Tác giả</string>
-    <string name="about_author_role">Tác giả Nobiam</string>
+    <string name="about_author_role">Tác giả trình khởi chạy gốc</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Mã nguồn &amp; Mã nguồn mở</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">Xem file LICENSE trong kho lưu trữ để biết chi tiết về giấy phép.</string>
     <string name="about_contribute_title">Đóng góp</string>
     <string name="about_contribute_desc">Chúng tôi hoan nghênh các đóng góp thông qua Issues hoặc Pull Requests để cải thiện Nobiam.</string>
@@ -764,8 +744,6 @@ Quá trình chuyển đổi phải hoàn tất trước khi Nobiam có thể ti�
     <string name="mod_menu_unfavorite">Xóa khỏi yêu thích</string>
     <string name="mod_menu_hud_editor">Trình chỉnh sửa HUD</string>
     <string name="mod_menu_filter_enabled">Đã bật</string>
-    <string name="mod_menu_filter_inbuilt">Tích hợp</string>
-    <string name="mod_menu_filter_external">Bên ngoài</string>
     <string name="mod_menu_no_favorites">Chưa có mod yêu thích</string>
     <string name="mod_menu_no_matches">Không có mod phù hợp</string>
     <string name="mod_menu_group_inbuilt">Tính năng tích hợp</string>

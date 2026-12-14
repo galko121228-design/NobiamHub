@@ -2,6 +2,7 @@ package org.levimc.launcher.core.mods.inbuilt.overlay;
 
 import android.app.Activity;
 import android.view.KeyEvent;
+import android.view.View;
 
 import org.levimc.launcher.R;
 
@@ -23,7 +24,20 @@ public class QuickDropOverlay extends BaseOverlayButton {
     }
 
     @Override
+    protected void configureOverlayView(View view) {
+        super.configureOverlayView(view);
+        view.setVisibility(View.GONE); // Do not accept input before the first gameplay visibility check.
+    }
+
+    @Override
+    protected boolean canTap() {
+        InbuiltOverlayManager manager = InbuiltOverlayManager.getInstance();
+        return manager != null && manager.canQuickDrop();
+    }
+
+    @Override
     protected void onButtonClick() {
-        sendKey(KeyEvent.KEYCODE_Q);
+        // No second posted callback that could inject Q after a menu opens or the game pauses.
+        dispatchKeyTap(KeyEvent.KEYCODE_Q);
     }
 }

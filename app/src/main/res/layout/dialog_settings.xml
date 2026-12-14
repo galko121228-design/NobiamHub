@@ -83,7 +83,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/about_footer_github"
+            android:text="@string/nobiam_repository_url"
             android:autoLink="web"
             android:textSize="13sp"/>
     </LinearLayout>

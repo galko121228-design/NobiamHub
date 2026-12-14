@@ -19,7 +19,7 @@ public class ToggleHudOverlay extends BaseOverlayButton {
 
     @Override
     protected int getIconResource() {
-        return R.drawable.ic_hud;
+        return R.drawable.ic_hide_hud_button;
     }
 
     @Override

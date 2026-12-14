@@ -147,7 +147,7 @@ android {
                 mappingFileUploadEnabled false
                 nativeSymbolUploadEnabled crashlyticsUpload
             }
-            resValue "string", "app_name", "LeviLauncher Beta"
+            resValue "string", "app_name", "Nobiam Hub Beta"
             buildConfigField "boolean", "IS_BETA", "true"
             matchingFallbacks = ["release"]
             ndk {
@@ -191,6 +191,12 @@ android {
     ndkVersion = "28.2.13676358"
 }
 
+// Chick Pet was removed. Uploading files over the repository does not delete old ones,
+// so keep a leftover overlay source out of the compilation.
+tasks.withType(JavaCompile).configureEach {
+    exclude '**/ChickPetOverlay.java'
+}
+
 dependencies {
     implementation project(':minecraft')
     implementation project(':minecraft-msftauth')
@@ -205,7 +211,6 @@ dependencies {
     implementation libs.material
     implementation libs.gson
     implementation libs.androidx.preference.ktx
-    implementation libs.conscrypt.android
     implementation libs.androidx.games.activity
     implementation libs.okhttp
     implementation libs.androidx.dynamicanimation

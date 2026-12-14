@@ -5,10 +5,8 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -24,9 +22,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import org.levimc.launcher.R;
 import org.levimc.launcher.core.content.ContentManager;
+import org.levimc.launcher.core.content.ContentImporter;
 import org.levimc.launcher.core.content.ResourcePackItem;
 import org.levimc.launcher.core.content.ResourcePackManager;
-import org.levimc.launcher.core.content.ServerItem;
 import org.levimc.launcher.core.content.StructureExtractor;
 import org.levimc.launcher.core.content.WorldItem;
 import org.levimc.launcher.core.content.WorldManager;
@@ -41,11 +39,6 @@ import org.levimc.launcher.ui.animation.DynamicAnim;
 import org.levimc.launcher.ui.dialogs.CustomAlertDialog;
 import org.levimc.launcher.util.LauncherStorage;
 
-import android.provider.MediaStore;
-import android.content.ContentValues;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import java.io.OutputStream;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,14 +50,12 @@ public class ContentListActivity extends BaseActivity {
     public static final String EXTRA_WORLDS_DIRECTORY = "worlds_directory";
     public static final String EXTRA_CURRENT_STORAGE_TYPE = "current_storage_type";
     public static final int TYPE_WORLDS = 0;
-    public static final int TYPE_SKIN_PACKS = 1;
     public static final int TYPE_RESOURCE_PACKS = 2;
     public static final int TYPE_BEHAVIOR_PACKS = 3;
-    public static final int TYPE_SCREENSHOTS = 4;
-    public static final int TYPE_SERVERS = 5;
 
     private ActivityContentListBinding binding;
     private ContentManager contentManager;
+    private ContentImporter contentImporter;
     private VersionManager versionManager;
     private int contentType;
     private File worldsDirectory;
@@ -72,11 +63,10 @@ public class ContentListActivity extends BaseActivity {
 
     private WorldsAdapter worldsAdapter;
     private ResourcePacksAdapter packsAdapter;
-    private org.levimc.launcher.ui.adapter.ScreenshotsAdapter screenshotsAdapter;
-    private org.levimc.launcher.ui.adapter.ServersAdapter serversAdapter;
 
     private ActivityResultLauncher<Intent> exportLauncher;
     private ActivityResultLauncher<Intent> exportPackLauncher;
+    private ActivityResultLauncher<Intent> importLauncher;
     private ActivityResultLauncher<Intent> customFlatWorldLauncher;
     private ActivityResultLauncher<Intent> structureExportLauncher;
     private WorldItem pendingExportWorld;
@@ -87,7 +77,6 @@ public class ContentListActivity extends BaseActivity {
 
     private List<WorldItem> allWorlds = new ArrayList<>();
     private List<ResourcePackItem> allPacks = new ArrayList<>();
-    private List<ServerItem> allServers = new ArrayList<>();
     
     private org.levimc.launcher.ui.dialogs.LoadingDialog progressDialog;
 
@@ -114,6 +103,13 @@ public class ContentListActivity extends BaseActivity {
         DynamicAnim.applyPressScaleRecursively(binding.getRoot());
 
         contentType = getIntent().getIntExtra(EXTRA_CONTENT_TYPE, TYPE_WORLDS);
+        // Only the three supported content sections are exposed in the launcher UI.
+        // Unknown/legacy section requests safely fall back to Worlds.
+        if (contentType != TYPE_WORLDS
+                && contentType != TYPE_RESOURCE_PACKS
+                && contentType != TYPE_BEHAVIOR_PACKS) {
+            contentType = TYPE_WORLDS;
+        }
         contentManager = ContentManager.getInstance(this);
         versionManager = VersionManager.get(this);
         
@@ -127,12 +123,31 @@ public class ContentListActivity extends BaseActivity {
         }
 
         setupActivityResultLaunchers();
+        contentImporter = new ContentImporter(this);
         setupUI();
         setupObservers();
         loadContent();
     }
 
     private void setupActivityResultLaunchers() {
+        importLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+                Intent data = result.getData();
+                List<Uri> uris = new ArrayList<>();
+                if (data.getClipData() != null) {
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                        Uri uri = data.getClipData().getItemAt(i).getUri();
+                        if (uri != null) uris.add(uri);
+                    }
+                } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                }
+                if (!uris.isEmpty()) handleImport(uris);
+            }
+        );
+
         exportLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -186,6 +201,47 @@ public class ContentListActivity extends BaseActivity {
     }
 
     private void setupUI() {
+        int[] tabIds = {R.id.hub_tab_w, R.id.hub_tab_r, R.id.hub_tab_b};
+        int[] types = {TYPE_WORLDS, TYPE_RESOURCE_PACKS, TYPE_BEHAVIOR_PACKS};
+        for (int i = 0; i < 3; i++) {
+            TextView tab = findViewById(tabIds[i]);
+            int type = types[i];
+            if (type == contentType) { tab.setBackgroundResource(R.drawable.hub_green); tab.setTextColor(0xFF10220E); continue; }
+            tab.setOnClickListener(v -> {
+                startActivity(new android.content.Intent(getIntent()).putExtra(EXTRA_CONTENT_TYPE, type));
+                finish();
+            });
+        }
+        boolean packs = contentType == TYPE_RESOURCE_PACKS, behavior = contentType == TYPE_BEHAVIOR_PACKS;
+        findViewById(R.id.hub_side).setTag(behavior ? "r" : packs ? "y" : "g");
+        binding.contentEmpty.setCompoundDrawablesWithIntrinsicBounds(null, org.levimc.launcher.ui.views.HubScene.drawable(
+                getResources(), behavior ? "cr" : packs ? "cy" : "island", 240, 170), null, null);
+        if (behavior || packs || contentType == TYPE_WORLDS) {
+            // Empty state: big bold title, lighter subtitle (as in the design).
+            String[] lines = getString(behavior ? R.string.hub_empty_b : packs ? R.string.hub_empty_r : R.string.hub_empty_w).split("\n", 2);
+            android.text.SpannableStringBuilder empty = new android.text.SpannableStringBuilder(lines[0]);
+            empty.setSpan(new android.text.style.AbsoluteSizeSpan(28, false), 0, empty.length(), 0);
+            empty.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, empty.length(), 0);
+            if (lines.length > 1) {
+                int from = empty.length() + 1;
+                empty.append('\n').append(lines[1]);
+                empty.setSpan(new android.text.style.AbsoluteSizeSpan(19, false), from, empty.length(), 0);
+                empty.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), from, empty.length(), 0);
+            }
+            binding.contentEmpty.setText(empty);
+        } else {
+            binding.contentEmpty.setTypeface(null, android.graphics.Typeface.BOLD);
+        }
+        if (behavior || packs || contentType == TYPE_WORLDS) {
+            // Left panel description: worlds / resource packs reuse the behavior-pack info view.
+            if (!behavior) {
+                binding.behaviorPacksInfo.setText(packs ? R.string.hub_desc_r : R.string.hub_desc_w);
+                binding.behaviorPacksInfo.setVisibility(View.VISIBLE);
+            }
+        }
+        // Import files directly from the selected content list.
+        binding.hubImport.setVisibility(View.VISIBLE);
+        binding.hubImport.setOnClickListener(v -> startImport());
 
         String worldsPath = getIntent().getStringExtra(EXTRA_WORLDS_DIRECTORY);
         if (worldsPath != null) {
@@ -200,10 +256,6 @@ public class ContentListActivity extends BaseActivity {
                 binding.customFlatButton.setVisibility(View.VISIBLE);
                 setupWorldsRecyclerView();
                 break;
-            case TYPE_SKIN_PACKS:
-                binding.titleText.setText(getString(R.string.skin_packs_title));
-                setupPacksRecyclerView();
-                break;
             case TYPE_RESOURCE_PACKS:
                 binding.titleText.setText(getString(R.string.resource_packs_title));
                 setupPacksRecyclerView();
@@ -213,27 +265,9 @@ public class ContentListActivity extends BaseActivity {
                 binding.behaviorPacksInfo.setVisibility(View.VISIBLE);
                 setupPacksRecyclerView();
                 break;
-            case TYPE_SCREENSHOTS:
-                binding.titleText.setText(getString(R.string.screenshots_category));
-                binding.searchEditText.setVisibility(View.GONE);
-                setupScreenshotsRecyclerView();
-                break;
-            case TYPE_SERVERS:
-                binding.titleText.setText(getString(R.string.servers_category));
-                binding.searchEditText.setVisibility(View.VISIBLE);
-                binding.customFlatButton.setText(getString(R.string.quick_launch_add_server));
-                binding.customFlatButton.setVisibility(View.VISIBLE);
-                setupServersRecyclerView();
-                break;
         }
 
-        binding.customFlatButton.setOnClickListener(v -> {
-            if (contentType == TYPE_SERVERS) {
-                showAddServerDialog();
-            } else {
-                openCustomFlatWorld();
-            }
-        });
+        binding.customFlatButton.setOnClickListener(v -> openCustomFlatWorld());
 
         setupSearchFilter();
     }
@@ -253,6 +287,59 @@ public class ContentListActivity extends BaseActivity {
         });
     }
 
+    private void startImport() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        importLauncher.launch(Intent.createChooser(intent, getString(R.string.import_content_title)));
+    }
+
+    private void handleImport(List<Uri> uris) {
+        GameVersion currentVersion = versionManager != null ? versionManager.getSelectedVersion() : null;
+        if (currentVersion == null) {
+            Toast.makeText(this, R.string.not_found_version, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        File gameDataDir = getGameDataDirForType(currentStorageType);
+        if (gameDataDir == null) {
+            Toast.makeText(this, R.string.not_found_version, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        File worldsDir = new File(gameDataDir, "minecraftWorlds");
+        File resourcePacksDir = new File(gameDataDir, "resource_packs");
+        File behaviorPacksDir = new File(gameDataDir, "behavior_packs");
+        File skinPacksDir = new File(gameDataDir, "skin_packs");
+
+        showProgressDialog(getString(R.string.importing_content));
+        contentImporter.importContent(uris, resourcePacksDir, behaviorPacksDir, skinPacksDir, worldsDir,
+            new ContentImporter.ImportCallback() {
+                @Override
+                public void onSuccess(String message) {
+                    runOnUiThread(() -> {
+                        hideProgressDialog();
+                        Toast.makeText(ContentListActivity.this, message, Toast.LENGTH_SHORT).show();
+                        contentManager.refreshContent();
+                        loadContent();
+                    });
+                }
+
+                @Override
+                public void onError(String error) {
+                    runOnUiThread(() -> {
+                        hideProgressDialog();
+                        Toast.makeText(ContentListActivity.this, error, Toast.LENGTH_LONG).show();
+                    });
+                }
+
+                @Override
+                public void onProgress(int progress) {
+                    // ContentImporter reports progress; the modal dialog remains visible until completion.
+                }
+            });
+    }
+
     private void filterContent(String query) {
         String lowerQuery = query.toLowerCase().trim();
 
@@ -264,16 +351,6 @@ public class ContentListActivity extends BaseActivity {
                     .filter(world -> world.getWorldName().toLowerCase().contains(lowerQuery))
                     .collect(Collectors.toList());
                 worldsAdapter.updateWorlds(filtered);
-            }
-        } else if (contentType == TYPE_SERVERS) {
-            if (lowerQuery.isEmpty()) {
-                serversAdapter.updateData(allServers);
-            } else {
-                List<org.levimc.launcher.core.content.ServerItem> filtered = allServers.stream()
-                    .filter(server -> server.name.toLowerCase().contains(lowerQuery) || 
-                                     server.ip.toLowerCase().contains(lowerQuery))
-                    .collect(Collectors.toList());
-                serversAdapter.updateData(filtered);
             }
         } else {
             if (lowerQuery.isEmpty()) {
@@ -306,11 +383,6 @@ public class ContentListActivity extends BaseActivity {
             }
 
             @Override
-            public void onWorldEdit(WorldItem world) {
-                openWorldEditor(world);
-            }
-
-            @Override
             public void onWorldExtractStructures(WorldItem world) {
                 showExtractStructuresDialog(world);
             }
@@ -323,20 +395,8 @@ public class ContentListActivity extends BaseActivity {
 
         binding.contentRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         binding.contentRecyclerView.setAdapter(worldsAdapter);
+        watchEmpty(worldsAdapter);
         binding.contentRecyclerView.post(() -> DynamicAnim.staggerRecyclerChildren(binding.contentRecyclerView));
-    }
-
-    private void openWorldEditor(WorldItem world) {
-        File worldFile = world.getFile();
-        if (worldFile == null || !worldFile.exists()) {
-            Toast.makeText(this, "World directory not found", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        
-        Intent intent = new Intent(this, WorldEditorActivity.class);
-        intent.putExtra(WorldEditorActivity.EXTRA_WORLD_PATH, worldFile.getAbsolutePath());
-        intent.putExtra(WorldEditorActivity.EXTRA_WORLD_NAME, world.getWorldName());
-        startActivity(intent);
     }
 
     private void setupPacksRecyclerView() {
@@ -360,32 +420,10 @@ public class ContentListActivity extends BaseActivity {
 
         binding.contentRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         binding.contentRecyclerView.setAdapter(packsAdapter);
+        watchEmpty(packsAdapter);
         binding.contentRecyclerView.post(() -> DynamicAnim.staggerRecyclerChildren(binding.contentRecyclerView));
     }
 
-    private void setupScreenshotsRecyclerView() {
-        screenshotsAdapter = new org.levimc.launcher.ui.adapter.ScreenshotsAdapter(new ArrayList(), new org.levimc.launcher.ui.adapter.ScreenshotsAdapter.OnScreenshotClickListener() {
-            @Override
-            public void onDeleteClick(org.levimc.launcher.core.content.ScreenshotItem screenshot) {
-                showDeleteScreenshotDialog(screenshot);
-            }
-
-            @Override
-            public void onSaveClick(org.levimc.launcher.core.content.ScreenshotItem screenshot) {
-                saveScreenshotToGallery(screenshot);
-            }
-        });
-        binding.contentRecyclerView.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 2));
-        binding.contentRecyclerView.setAdapter(screenshotsAdapter);
-        binding.contentRecyclerView.post(() -> DynamicAnim.staggerRecyclerChildren(binding.contentRecyclerView));
-    }
-
-    private void setupServersRecyclerView() {
-        serversAdapter = new org.levimc.launcher.ui.adapter.ServersAdapter(new ArrayList<>(), server -> showDeleteServerDialog(server));
-        binding.contentRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-        binding.contentRecyclerView.setAdapter(serversAdapter);
-        binding.contentRecyclerView.post(() -> DynamicAnim.staggerRecyclerChildren(binding.contentRecyclerView));
-    }
 
     private void setupObservers() {
         switch (contentType) {
@@ -393,15 +431,6 @@ public class ContentListActivity extends BaseActivity {
                 contentManager.getWorldsLiveData().observe(this, worlds -> {
                     allWorlds = worlds != null ? worlds : new ArrayList<>();
                     if (worldsAdapter != null) {
-                        filterContent(binding.searchEditText.getText().toString());
-                    }
-                    showLoading(false);
-                });
-                break;
-            case TYPE_SKIN_PACKS:
-                contentManager.getSkinPacksLiveData().observe(this, packs -> {
-                    allPacks = packs != null ? packs : new ArrayList<>();
-                    if (packsAdapter != null) {
                         filterContent(binding.searchEditText.getText().toString());
                     }
                     showLoading(false);
@@ -420,23 +449,6 @@ public class ContentListActivity extends BaseActivity {
                 contentManager.getBehaviorPacksLiveData().observe(this, packs -> {
                     allPacks = packs != null ? packs : new ArrayList<>();
                     if (packsAdapter != null) {
-                        filterContent(binding.searchEditText.getText().toString());
-                    }
-                    showLoading(false);
-                });
-                break;
-            case TYPE_SCREENSHOTS:
-                contentManager.getScreenshotsLiveData().observe(this, screenshots -> {
-                    if (screenshotsAdapter != null) {
-                        screenshotsAdapter.updateData(screenshots != null ? screenshots : new ArrayList<>());
-                    }
-                    showLoading(false);
-                });
-                break;
-            case TYPE_SERVERS:
-                contentManager.getServersLiveData().observe(this, servers -> {
-                    allServers = servers != null ? servers : new ArrayList<>();
-                    if (serversAdapter != null) {
                         filterContent(binding.searchEditText.getText().toString());
                     }
                     showLoading(false);
@@ -464,20 +476,11 @@ public class ContentListActivity extends BaseActivity {
             case TYPE_WORLDS:
                 contentManager.refreshWorlds();
                 break;
-            case TYPE_SKIN_PACKS:
-                contentManager.refreshSkinPacks();
-                break;
             case TYPE_RESOURCE_PACKS:
                 contentManager.refreshResourcePacks();
                 break;
             case TYPE_BEHAVIOR_PACKS:
                 contentManager.refreshBehaviorPacks();
-                break;
-            case TYPE_SCREENSHOTS:
-                contentManager.refreshScreenshots();
-                break;
-            case TYPE_SERVERS:
-                contentManager.refreshServers();
                 break;
         }
     }
@@ -616,9 +619,6 @@ public class ContentListActivity extends BaseActivity {
         if (contentType == TYPE_BEHAVIOR_PACKS) {
             titleResId = R.string.delete_behavior_pack;
             messageResId = R.string.confirm_delete_behavior_pack;
-        } else if (contentType == TYPE_SKIN_PACKS) {
-            titleResId = R.string.delete_skin_pack;
-            messageResId = R.string.confirm_delete_skin_pack;
         } else {
             titleResId = R.string.delete_resource_pack;
             messageResId = R.string.confirm_delete_resource_pack;
@@ -656,160 +656,6 @@ public class ContentListActivity extends BaseActivity {
         });
     }
 
-    private void saveScreenshotToGallery(org.levimc.launcher.core.content.ScreenshotItem screenshot) {
-        showLoading(true);
-        new Thread(() -> {
-            try {
-                Bitmap bitmap = BitmapFactory.decodeFile(screenshot.file.getAbsolutePath());
-                if (bitmap != null) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.Images.Media.DISPLAY_NAME, screenshot.name + "_" + System.currentTimeMillis() + ".jpg");
-                    values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                    values.put(MediaStore.Images.Media.DATE_ADDED, System.currentTimeMillis() / 1000);
-
-                    Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                    if (uri != null) {
-                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out);
-                        }
-                        runOnUiThread(() -> {
-                            showLoading(false);
-                            Toast.makeText(ContentListActivity.this, R.string.saved_to_gallery, Toast.LENGTH_SHORT).show();
-                        });
-                        return;
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-            runOnUiThread(() -> {
-                showLoading(false);
-                Toast.makeText(ContentListActivity.this, "Save failed", Toast.LENGTH_SHORT).show();
-            });
-        }).start();
-    }
-
-    private void showDeleteScreenshotDialog(org.levimc.launcher.core.content.ScreenshotItem screenshot) {
-        new CustomAlertDialog(this)
-            .setTitleText(getString(R.string.delete))
-            .setMessage("Are you sure you want to delete this screenshot?")
-            .setPositiveButton(getString(R.string.dialog_positive_delete), v -> deleteScreenshot(screenshot))
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show();
-    }
-
-    private void showAddServerDialog() {
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_server, null);
-        EditText serverNameEdit = dialogView.findViewById(R.id.server_name_edit);
-        EditText serverIpEdit = dialogView.findViewById(R.id.server_ip_edit);
-        EditText serverPortEdit = dialogView.findViewById(R.id.server_port_edit);
-        serverPortEdit.setText("19132");
-
-        new CustomAlertDialog(this)
-                .setTitleText(getString(R.string.quick_launch_add_server))
-                .setCustomView(dialogView)
-                .setPositiveButtonWithResult(getString(R.string.add), v -> {
-                    String name = serverNameEdit.getText().toString().trim();
-                    String ip = serverIpEdit.getText().toString().trim();
-                    String portStr = serverPortEdit.getText().toString().trim();
-
-                    if (TextUtils.isEmpty(name) || TextUtils.isEmpty(ip)) {
-                        Toast.makeText(this, R.string.server_details_required, Toast.LENGTH_SHORT).show();
-                        return false;
-                    }
-
-                    int port = 19132;
-                    if (!TextUtils.isEmpty(portStr)) {
-                        try {
-                            port = Integer.parseInt(portStr);
-                        } catch (NumberFormatException e) {
-                            Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
-                            return false;
-                        }
-                    }
-                    if (port < 1 || port > 65535) {
-                        Toast.makeText(this, R.string.invalid_port, Toast.LENGTH_SHORT).show();
-                        return false;
-                    }
-
-                    addServer(new org.levimc.launcher.core.content.ServerItem(name, ip, port));
-                    return true;
-                })
-                .setNegativeButton(getString(R.string.cancel), null)
-                .show();
-    }
-
-    private void addServer(org.levimc.launcher.core.content.ServerItem server) {
-        showProgressDialog(getString(R.string.adding_server));
-        contentManager.addServer(server, new ContentManager.ContentOperationCallback() {
-            @Override
-            public void onSuccess(String message) {
-                runOnUiThread(() -> {
-                    hideProgressDialog();
-                    Toast.makeText(ContentListActivity.this, message, Toast.LENGTH_SHORT).show();
-                });
-            }
-
-            @Override
-            public void onError(String error) {
-                runOnUiThread(() -> {
-                    hideProgressDialog();
-                    Toast.makeText(ContentListActivity.this, error, Toast.LENGTH_LONG).show();
-                });
-            }
-        });
-    }
-
-    private void deleteScreenshot(org.levimc.launcher.core.content.ScreenshotItem screenshot) {
-        showProgressDialog(getString(R.string.deleting_screenshot));
-        contentManager.deleteScreenshot(screenshot, new ContentManager.ContentOperationCallback() {
-            @Override
-            public void onSuccess(String message) {
-                runOnUiThread(() -> {
-                    hideProgressDialog();
-                    Toast.makeText(ContentListActivity.this, message, Toast.LENGTH_SHORT).show();
-                });
-            }
-
-            @Override
-            public void onError(String error) {
-                runOnUiThread(() -> {
-                    hideProgressDialog();
-                    Toast.makeText(ContentListActivity.this, error, Toast.LENGTH_LONG).show();
-                });
-            }
-        });
-    }
-
-    private void showDeleteServerDialog(org.levimc.launcher.core.content.ServerItem server) {
-        new CustomAlertDialog(this)
-            .setTitleText(getString(R.string.delete))
-            .setMessage("Are you sure you want to delete this server?")
-            .setPositiveButton(getString(R.string.dialog_positive_delete), v -> deleteServer(server))
-            .setNegativeButton(getString(R.string.cancel), null)
-            .show();
-    }
-
-    private void deleteServer(org.levimc.launcher.core.content.ServerItem server) {
-        showProgressDialog(getString(R.string.deleting_server));
-        contentManager.deleteServer(server, new ContentManager.ContentOperationCallback() {
-            @Override
-            public void onSuccess(String message) {
-                runOnUiThread(() -> {
-                    hideProgressDialog();
-                    Toast.makeText(ContentListActivity.this, message, Toast.LENGTH_SHORT).show();
-                });
-            }
-
-            @Override
-            public void onError(String error) {
-                runOnUiThread(() -> {
-                    hideProgressDialog();
-                    Toast.makeText(ContentListActivity.this, error, Toast.LENGTH_LONG).show();
-                });
-            }
-        });
-    }
 
     private void openCustomFlatWorld() {
         if (worldsDirectory == null || !worldsDirectory.exists()) {
@@ -1068,8 +914,8 @@ public class ContentListActivity extends BaseActivity {
     }
 
     private void transferPack(ResourcePackItem pack, FeatureSettings.StorageType targetType) {
-        File targetDir = getPackDirectoryForType(targetType, pack.isBehaviorPack() ? "behavior_packs" : 
-                (contentType == TYPE_SKIN_PACKS ? "skin_packs" : "resource_packs"));
+        File targetDir = getPackDirectoryForType(targetType,
+                pack.isBehaviorPack() ? "behavior_packs" : "resource_packs");
         if (targetDir == null) {
             Toast.makeText(this, getString(R.string.transfer_failed), Toast.LENGTH_SHORT).show();
             return;
@@ -1139,5 +985,21 @@ public class ContentListActivity extends BaseActivity {
         if (structureExtractor != null) {
             structureExtractor.shutdown();
         }
+        if (contentImporter != null) {
+            contentImporter.shutdown();
+        }
+        hideProgressDialog();
+    }
+
+    /** Shows "nothing here" instead of a bare screen when the list has no items. */
+    private void watchEmpty(androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter) {
+        Runnable update = () -> binding.contentEmpty.setVisibility(
+                adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        adapter.registerAdapterDataObserver(new androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            @Override public void onChanged() { update.run(); }
+            @Override public void onItemRangeInserted(int start, int count) { update.run(); }
+            @Override public void onItemRangeRemoved(int start, int count) { update.run(); }
+        });
+        binding.contentEmpty.postDelayed(update, 800);
     }
 }

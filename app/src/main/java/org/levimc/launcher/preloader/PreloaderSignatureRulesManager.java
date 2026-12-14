@@ -1,22 +1,20 @@
 package org.levimc.launcher.preloader;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
+import android.util.AtomicFile;
 import android.util.Log;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-import org.levimc.launcher.util.JsonIOUtils;
-import org.levimc.launcher.util.LauncherStorage;
-
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import org.json.JSONException;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -25,369 +23,102 @@ import okhttp3.ResponseBody;
 
 public final class PreloaderSignatureRulesManager {
     private static final String TAG = "PreloaderSigs";
-    private static final String ASSET_DEFAULT_RULES = "preloader/preloader_signature_rules_source.json";
-    private static final String RESOURCE_DIR = "resources/preloader";
-    private static final String LOCAL_RULES_FILE = "preloader_signature_rules.json";
-    private static final String PREFS_NAME = "preloader_signature_rules";
-    private static final String KEY_LAST_SUCCESSFUL_UPDATE_TIME = "last_successful_update_time";
-
-    private static final String REMOTE_RULES_URL = "https://raw.githubusercontent.com/LiteLDev/LeviLaunchroid/refs/heads/main/resources/preloader/preloader_signature_rules_source.json";
-
-    private static final AtomicBoolean refreshRunning = new AtomicBoolean(false);
+    private static final String ASSET_RULES = "preloader/preloader_signature_rules_source.json";
+    private static final String REMOTE_URL = "https://raw.githubusercontent.com/galko121228-design/NobiamHub/main/"
+            + "resources/preloader/preloader_signature_rules_source.json";
+    private static final String CACHE_FILE = "nobiam_github_preloader_rules.json";
+    private static final String RULES_FILE = "nobiam_effective_preloader_rules.json";
+    private static final int MAX_BYTES = 256 * 1024;
+    private static final AtomicBoolean refreshing = new AtomicBoolean();
     private static final OkHttpClient client = new OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS)
+            .callTimeout(10, TimeUnit.SECONDS)
+            .followRedirects(false)
             .build();
 
-    private PreloaderSignatureRulesManager() {
-    }
-
-    public interface RefreshCallback {
-        void onFinished(RefreshResult result);
-    }
-
-    public static final class RefreshResult {
-        public final boolean success;
-        public final boolean updated;
-        public final String message;
-        public final long lastSuccessfulUpdateTime;
-
-        private RefreshResult(boolean success, boolean updated, String message, long lastSuccessfulUpdateTime) {
-            this.success = success;
-            this.updated = updated;
-            this.message = message == null ? "" : message;
-            this.lastSuccessfulUpdateTime = lastSuccessfulUpdateTime;
-        }
-    }
+    private PreloaderSignatureRulesManager() {}
 
     public static void refreshOnLauncherStart(Context context) {
-        refresh(context, null);
-    }
-
-    public static void refreshNow(Context context, RefreshCallback callback) {
-        refresh(context, callback);
-    }
-
-    public static boolean hasRemoteRulesUrl() {
-        return !isBlank(REMOTE_RULES_URL);
-    }
-
-    public static long getLastSuccessfulUpdateTime(Context context) {
-        if (context == null) {
-            return 0L;
-        }
-        return context.getApplicationContext()
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getLong(KEY_LAST_SUCCESSFUL_UPDATE_TIME, 0L);
-    }
-
-    public static File getRulesFile(Context context) {
-        if (context == null) {
-            return null;
-        }
-        File file = ensureLocalRulesFile(context.getApplicationContext());
-        applyPinnedRules(context.getApplicationContext(), file);
-        return file;
-    }
-
-    /**
-     * Rules marked with "pinned": true in the bundled asset are version-specific
-     * additions of this launcher. They are put in front of the local rules so
-     * neither an older local copy nor the remote refresh can drop them.
-     */
-    private static void applyPinnedRules(Context context, File localFile) {
-        try {
-            String bundled = readAsset(context, ASSET_DEFAULT_RULES);
-            if (isBlank(bundled)) {
-                return;
-            }
-            JSONArray bundledRules = new JSONObject(bundled).optJSONArray("rules");
-            if (bundledRules == null) {
-                return;
-            }
-            JSONArray merged = new JSONArray();
-            for (int i = 0; i < bundledRules.length(); i++) {
-                JSONObject rule = bundledRules.optJSONObject(i);
-                if (rule != null && rule.optBoolean("pinned", false)) {
-                    merged.put(rule);
-                }
-            }
-            if (merged.length() == 0) {
-                return;
-            }
-            String current = JsonIOUtils.read(localFile);
-            JSONObject root = isBlank(current) ? new JSONObject() : new JSONObject(current);
-            JSONArray currentRules = root.optJSONArray("rules");
-            if (currentRules != null) {
-                for (int i = 0; i < currentRules.length(); i++) {
-                    JSONObject rule = currentRules.optJSONObject(i);
-                    if (rule != null && !rule.optBoolean("pinned", false)) {
-                        merged.put(rule);
-                    }
-                }
-            }
-            root.put("rules", merged);
-            if (!root.has("schemaVersion")) {
-                root.put("schemaVersion", 1);
-            }
-            writeFileIfChanged(localFile, root.toString(2));
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to apply pinned preloader signature rules", e);
-        }
-    }
-
-    private static void refresh(Context context, RefreshCallback callback) {
-        if (context == null) {
-            postCallback(callback, new RefreshResult(false, false, "Context is null", 0L));
-            return;
-        }
-        if (!refreshRunning.compareAndSet(false, true)) {
-            postCallback(callback, new RefreshResult(
-                    false,
-                    false,
-                    "Refresh already running",
-                    getLastSuccessfulUpdateTime(context)
-            ));
-            return;
-        }
-
-        Context appContext = context.getApplicationContext();
+        Context app = context.getApplicationContext();
+        if (!refreshing.compareAndSet(false, true)) return;
         new Thread(() -> {
-            RefreshResult result;
             try {
-                ensureLocalRulesFile(appContext);
-                result = refreshRemoteRules(appContext);
-            } catch (Exception e) {
-                Log.w(TAG, "Failed to refresh preloader signature rules", e);
-                result = new RefreshResult(false, false, e.getMessage(), getLastSuccessfulUpdateTime(appContext));
-            } finally {
-                refreshRunning.set(false);
-            }
-            postCallback(callback, result);
-        }, "preloader-sig-refresh").start();
-    }
-
-    private static File ensureLocalRulesFile(Context context) {
-        File localFile = getLocalRulesFile(context);
-        if (hasValidRules(JsonIOUtils.read(localFile))) {
-            return localFile;
-        }
-
-        String bundledRules = readAsset(context, ASSET_DEFAULT_RULES);
-        if (hasValidRules(bundledRules)) {
-            writeFileIfChanged(localFile, bundledRules);
-        } else {
-            Log.w(TAG, "Bundled preloader signature rules are invalid");
-        }
-        return localFile;
-    }
-
-    private static RefreshResult refreshRemoteRules(Context context) {
-        if (isBlank(REMOTE_RULES_URL)) {
-            return new RefreshResult(
-                    false,
-                    false,
-                    "Remote preloader signature rules URL is empty",
-                    getLastSuccessfulUpdateTime(context)
-            );
-        }
-
-        String remoteRules = fetchText(REMOTE_RULES_URL.trim());
-        if (isBlank(remoteRules)) {
-            return new RefreshResult(
-                    false,
-                    false,
-                    "Failed to fetch remote preloader signature rules",
-                    getLastSuccessfulUpdateTime(context)
-            );
-        }
-        if (!hasValidRules(remoteRules)) {
-            Log.w(TAG, "Remote preloader signature rules are invalid");
-            return new RefreshResult(
-                    false,
-                    false,
-                    "Remote preloader signature rules are invalid",
-                    getLastSuccessfulUpdateTime(context)
-            );
-        }
-
-        WriteResult writeResult = writeFileIfChanged(getLocalRulesFile(context), remoteRules);
-        if (!writeResult.success) {
-            return new RefreshResult(
-                    false,
-                    false,
-                    "Failed to write preloader signature rules",
-                    getLastSuccessfulUpdateTime(context)
-            );
-        }
-
-        applyPinnedRules(context, getLocalRulesFile(context));
-
-        long updateTime = System.currentTimeMillis();
-        setLastSuccessfulUpdateTime(context, updateTime);
-        return new RefreshResult(true, writeResult.changed, "", updateTime);
-    }
-
-    private static String fetchText(String url) {
-        Request request = new Request.Builder().url(url).get().build();
-        try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful()) {
-                Log.w(TAG, "Remote preloader signature rules request failed: " + response.code());
-                return null;
-            }
-
-            ResponseBody body = response.body();
-            return body == null ? null : body.string();
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to fetch remote preloader signature rules", e);
-            return null;
-        }
-    }
-
-    private static boolean hasValidRules(String content) {
-        if (isBlank(content)) {
-            return false;
-        }
-
-        try {
-            JSONObject root = new JSONObject(content);
-            JSONArray rules = root.optJSONArray("rules");
-            if (rules == null || rules.length() == 0) {
-                return false;
-            }
-
-            for (int i = 0; i < rules.length(); i++) {
-                JSONObject rule = rules.optJSONObject(i);
-                if (rule != null && hasCompleteSignatures(rule)) {
-                    return true;
+                Request request = new Request.Builder().url(REMOTE_URL).build();
+                try (Response response = client.newCall(request).execute()) {
+                    ResponseBody body = response.body();
+                    if (!response.isSuccessful() || body == null || body.contentLength() > MAX_BYTES) {
+                        Log.w(TAG, "Preloader rules request rejected: HTTP " + response.code());
+                        return;
+                    }
+                    byte[] downloaded = readLimited(body.byteStream());
+                    PreloaderRulesDocument.validate(decode(downloaded));
+                    writeIfChanged(new AtomicFile(new File(app.getNoBackupFilesDir(), CACHE_FILE)), downloaded);
                 }
+            } catch (IOException | JSONException e) {
+                Log.w(TAG, "Keeping last valid or bundled Preloader rules", e);
+            } finally {
+                refreshing.set(false);
             }
-        } catch (Exception ignored) {
-        }
-        return false;
+        }, "nobiam-preloader-rules").start();
     }
 
-    private static boolean hasCompleteSignatures(JSONObject rule) {
-        JSONObject sigs = rule.optJSONObject("sigs");
-        if (sigs == null) {
-            sigs = rule;
-        }
-
-        return !isBlank(sigs.optString("pauseMenuDtorSig", ""))
-                && !isBlank(sigs.optString("pauseMenuOpenSig", ""))
-                && !isBlank(sigs.optString("hudScreenDtorSig", ""))
-                && !isBlank(sigs.optString("hudScreenOpenSig", ""))
-                && !isBlank(sigs.optString("isShowingMenuSig", ""));
-    }
-
-    private static File getLocalRulesFile(Context context) {
-        File dir = new File(LauncherStorage.getAppRoot(context), RESOURCE_DIR);
-        if (!dir.exists() && !dir.mkdirs()) {
-            Log.w(TAG, "Failed to create preloader resource directory: " + dir.getAbsolutePath());
-        }
-        return new File(dir, LOCAL_RULES_FILE);
-    }
-
-    private static String readAsset(Context context, String path) {
-        try (InputStream input = context.getAssets().open(path);
-             java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) >= 0) {
-                output.write(buffer, 0, read);
+    public static synchronized File getRulesFile(Context context) {
+        if (context == null) return null;
+        File dir = context.getNoBackupFilesDir();
+        AtomicFile effective = new AtomicFile(new File(dir, RULES_FILE));
+        try (InputStream asset = context.getAssets().open(ASSET_RULES)) {
+            String bundled = decode(readLimited(asset));
+            String remote = null;
+            AtomicFile cache = new AtomicFile(new File(dir, CACHE_FILE));
+            try (InputStream input = cache.openRead()) {
+                remote = decode(readLimited(input));
+            } catch (IOException ignored) {
+                // First launch or no readable download: fall back to the bundled rules.
             }
-            return output.toString(StandardCharsets.UTF_8.name());
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to read asset " + path, e);
+            String merged;
+            try {
+                merged = PreloaderRulesDocument.merge(bundled, remote);
+            } catch (JSONException invalidCache) {
+                merged = PreloaderRulesDocument.merge(bundled, null);
+            }
+            byte[] data = merged.getBytes(StandardCharsets.UTF_8);
+            writeIfChanged(effective, data);
+            return effective.getBaseFile();
+        } catch (IOException | JSONException e) {
+            Log.w(TAG, "Preloader rules could not be prepared", e);
             return null;
         }
     }
 
-    private static WriteResult writeFileIfChanged(File file, String content) {
-        if (file == null || content == null) {
-            return WriteResult.failed();
+    private static synchronized void writeIfChanged(AtomicFile target, byte[] bytes) throws IOException {
+        try {
+            if (Arrays.equals(bytes, target.readFully())) return;
+        } catch (IOException ignored) {
+            // No usable previous file.
         }
-
-        String existing = JsonIOUtils.read(file);
-        if (content.equals(existing)) {
-            return WriteResult.unchanged();
+        FileOutputStream stream = target.startWrite();
+        try {
+            stream.write(bytes);
+            stream.getFD().sync();
+        } catch (IOException e) {
+            target.failWrite(stream);
+            throw e;
         }
-
-        File parent = file.getParentFile();
-        if (parent == null || (!parent.exists() && !parent.mkdirs())) {
-            Log.w(TAG, "Failed to create directory for preloader signature rules");
-            return WriteResult.failed();
-        }
-
-        File temp = new File(parent, file.getName() + ".tmp");
-        try (FileOutputStream output = new FileOutputStream(temp, false)) {
-            output.write(content.getBytes(StandardCharsets.UTF_8));
-            output.flush();
-            output.getFD().sync();
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to write preloader signature rules", e);
-            if (!temp.delete() && temp.exists()) {
-                Log.w(TAG, "Failed to delete temporary file: " + temp.getAbsolutePath());
-            }
-            return WriteResult.failed();
-        }
-
-        if (file.exists() && !file.delete()) {
-            Log.w(TAG, "Failed to replace preloader signature rules: " + file.getAbsolutePath());
-            if (!temp.delete() && temp.exists()) {
-                Log.w(TAG, "Failed to delete temporary file: " + temp.getAbsolutePath());
-            }
-            return WriteResult.failed();
-        }
-        if (!temp.renameTo(file)) {
-            Log.w(TAG, "Failed to commit preloader signature rules: " + file.getAbsolutePath());
-            if (!temp.delete() && temp.exists()) {
-                Log.w(TAG, "Failed to delete temporary file: " + temp.getAbsolutePath());
-            }
-            return WriteResult.failed();
-        }
-        return WriteResult.changed();
+        target.finishWrite(stream);
+        if (!Arrays.equals(bytes, target.readFully())) throw new IOException("Could not commit Preloader rules");
     }
 
-    private static void setLastSuccessfulUpdateTime(Context context, long updateTime) {
-        SharedPreferences prefs = context.getApplicationContext()
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit()
-                .putLong(KEY_LAST_SUCCESSFUL_UPDATE_TIME, updateTime)
-                .apply();
+    private static String decode(byte[] bytes) {
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
-    private static void postCallback(RefreshCallback callback, RefreshResult result) {
-        if (callback == null) {
-            return;
+    private static byte[] readLimited(InputStream input) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (output.size() + count > MAX_BYTES) throw new IOException("Preloader rules exceed size limit");
+            output.write(buffer, 0, count);
         }
-        new Handler(Looper.getMainLooper()).post(() -> callback.onFinished(result));
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
-
-    private static final class WriteResult {
-        final boolean success;
-        final boolean changed;
-
-        private WriteResult(boolean success, boolean changed) {
-            this.success = success;
-            this.changed = changed;
-        }
-
-        static WriteResult changed() {
-            return new WriteResult(true, true);
-        }
-
-        static WriteResult unchanged() {
-            return new WriteResult(true, false);
-        }
-
-        static WriteResult failed() {
-            return new WriteResult(false, false);
-        }
+        return output.toByteArray();
     }
 }

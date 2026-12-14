@@ -44,7 +44,7 @@ public class QuickLaunchActivity extends BaseActivity {
         quickActionsRecycler = findViewById(R.id.quick_actions_recycler);
 
         // Two columns on a phone in landscape; more when there is room (tablets, foldables).
-        GridLayoutManager grid = new GridLayoutManager(this, 2);
+        GridLayoutManager grid = new GridLayoutManager(this, 3);
         grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
@@ -52,12 +52,6 @@ public class QuickLaunchActivity extends BaseActivity {
             }
         });
         quickActionsRecycler.setLayoutManager(grid);
-        quickActionsRecycler.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            float density = getResources().getDisplayMetrics().density;
-            int spans = Math.max(2, Math.round((r - l) / density / 240f));
-            if (spans != grid.getSpanCount()) grid.setSpanCount(spans);
-        });
-
         adapter = new QuickLaunchAdapter();
         adapter.setOnActionClickListener(this::handleQuickAction);
         quickActionsRecycler.setAdapter(adapter);
@@ -150,7 +144,21 @@ public class QuickLaunchActivity extends BaseActivity {
                 QuickLaunchAdapter.ActionType.CUSTOM_URI
         ));
 
-        adapter.updateItems(items);
+        int split = 0;
+        for (int i = 1; i < items.size(); i++) if (items.get(i).isHeader() && ++split == 2) { split = i; break; }
+        final int cut = split;
+        TextView one = findViewById(R.id.hub_ql_1), two = findViewById(R.id.hub_ql_2);
+        java.util.function.IntConsumer show = page -> {
+            adapter.updateItems(new ArrayList<>(page == 0 ? items.subList(0, cut) : items.subList(cut, items.size())));
+            for (TextView tab : new TextView[]{one, two}) {
+                boolean on = tab == (page == 0 ? one : two);
+                tab.setBackgroundResource(on ? R.drawable.hub_green : R.drawable.hub_soft);
+                tab.setTextColor(on ? 0xFF10220E : 0xFFFFFFFF);
+            }
+        };
+        one.setOnClickListener(v -> show.accept(0));
+        two.setOnClickListener(v -> show.accept(1));
+        show.accept(0);
     }
 
     private void handleQuickAction(QuickLaunchAdapter.ActionType actionType) {

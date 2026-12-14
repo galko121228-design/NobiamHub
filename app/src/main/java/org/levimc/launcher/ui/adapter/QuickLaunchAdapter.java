@@ -273,12 +273,15 @@ public class QuickLaunchAdapter extends RecyclerView.Adapter<QuickLaunchAdapter.
                 }
                 return;
             }
-            styleTile(iconTile, iconView, tagText, item.actionType);
+            Category kind = categoryOf(item.actionType);
+            android.graphics.drawable.GradientDrawable tile = new android.graphics.drawable.GradientDrawable();
+            tile.setCornerRadius(22);
+            tile.setColor(kind == Category.EXPLORE ? 0xFF7BDB68 : kind == Category.STORE ? 0xFFFFC857 : kind == Category.MULTIPLAYER ? 0xFF5AC8FF : 0xFFFF8FBA);
+            iconTile.setBackground(tile);
+            iconTile.setBackgroundTintList(null);
+            iconView.setImageTintList(ColorStateList.valueOf(0xFF132A3D));
+            goView.setImageTintList(ColorStateList.valueOf(tile.getColor().getDefaultColor()));
             tagText.setVisibility(View.GONE); // the section header already names the group
-            int fgRes = fgOf(categoryOf(item.actionType));
-            if (fgRes != 0) {
-                goView.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(itemView.getContext(), fgRes)));
-            }
         }
     }
 }

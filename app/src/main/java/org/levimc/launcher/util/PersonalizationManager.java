@@ -67,12 +67,12 @@ public class PersonalizationManager {
      */
     private final WeakReference<Context> uiContextRef;
 
-    private static final int GLASS_ALPHA_DARK = 50;
+    private static final int GLASS_ALPHA_DARK = 165;
     private static final int GLASS_R_DARK = 25;
     private static final int GLASS_G_DARK = 25;
     private static final int GLASS_B_DARK = 25;
 
-    private static final int GLASS_ALPHA_LIGHT = 50;
+    private static final int GLASS_ALPHA_LIGHT = 185;
     private static final int GLASS_R_LIGHT = 255;
     private static final int GLASS_G_LIGHT = 255;
     private static final int GLASS_B_LIGHT = 255;
@@ -224,6 +224,7 @@ public class PersonalizationManager {
     }
 
     public boolean hasBackgroundImage() {
+        if (getBackgroundVideoPath() != null) return true;
         String path = getBackgroundImagePath();
         if (path == null) return false;
         return new File(path).exists();
@@ -287,7 +288,49 @@ public class PersonalizationManager {
         }
     }
 
+    public String getBackgroundVideoPath() {
+        String path = prefs.getString("bg_video_path", null);
+        return path != null && new File(path).exists() ? path : null;
+    }
+
+    private void clearBackgroundVideo() {
+        String path = getBackgroundVideoPath();
+        if (path != null) new File(path).delete();
+        prefs.edit().remove("bg_video_path").apply();
+        sChangeGeneration++;
+    }
+
+    /** Accepts a photo or a video picked by the user. Call off the UI thread. */
+    public boolean setBackgroundMedia(Uri uri, Context activityContext) {
+        String mime = activityContext.getContentResolver().getType(uri);
+        if (mime == null || !mime.startsWith("video/")) {
+            int before = sChangeGeneration;
+            setBackgroundImage(uri, activityContext);
+            if (before == sChangeGeneration) return false;
+            clearBackgroundVideo();
+            return true;
+        }
+        File dir = new File(context.getFilesDir(), "personalization");
+        dir.mkdirs();
+        File tmp = new File(dir, "background_video.tmp");
+        try (InputStream in = activityContext.getContentResolver().openInputStream(uri);
+             FileOutputStream out = new FileOutputStream(tmp)) {
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+        } catch (Exception e) {
+            tmp.delete();
+            return false;
+        }
+        clearBackgroundImage();
+        File dest = new File(dir, "background.mp4");
+        if (!tmp.renameTo(dest)) return false;
+        prefs.edit().putString("bg_video_path", dest.getAbsolutePath()).apply();
+        sChangeGeneration++;
+        return true;
+    }
+
     public void clearBackgroundImage() {
+        clearBackgroundVideo();
         String path = getBackgroundImagePath();
         if (path != null) {
             File f = new File(path);
@@ -297,19 +340,63 @@ public class PersonalizationManager {
         sChangeGeneration++;
     }
 
+    // The wallpaper is shown on every screen. Decoding it (and, below Android 12, blurring it) on the
+    // UI thread for each new screen delayed the first frame, so the decoded and blurred bitmaps are
+    // kept per process and shared. Callers must treat the returned bitmap as read-only: never recycle it.
+    private static final Object BG_LOCK = new Object();
+    private static Bitmap sBgCache;
+    private static String sBgCacheKey;
+    private static Bitmap sBlurCache;
+    private static String sBlurCacheKey;
+
     public Bitmap loadBackgroundBitmap() {
         String path = getBackgroundImagePath();
-        if (path == null) return null;
+        if (path == null || !new File(path).exists()) {
+            // Built-in island wallpaper until the user picks their own.
+            synchronized (BG_LOCK) {
+                if (sBgCache == null || !"island".equals(sBgCacheKey)) {
+                    sBgCache = BitmapFactory.decodeResource(context.getResources(), org.levimc.launcher.R.drawable.bg_island);
+                    sBgCacheKey = "island";
+                    sBlurCache = null;
+                    sBlurCacheKey = null;
+                }
+                return sBgCache;
+            }
+        }
         File f = new File(path);
-        if (!f.exists()) return null;
+        String key = path + ":" + f.lastModified() + ":" + f.length();
+        synchronized (BG_LOCK) {
+            if (sBgCache != null && key.equals(sBgCacheKey) && !sBgCache.isRecycled()) {
+                return sBgCache;
+            }
+        }
         try {
-            return BitmapFactory.decodeFile(path);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, bounds);
+            android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            int sample = 1;
+            // Only halve while the image stays at least as large as the screen in both dimensions,
+            // so CENTER_CROP never has to upscale.
+            while (bounds.outWidth / (sample * 2) >= dm.widthPixels
+                    && bounds.outHeight / (sample * 2) >= dm.heightPixels) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            Bitmap bmp = BitmapFactory.decodeFile(path, opts);
+            if (bmp == null) return null;
+            synchronized (BG_LOCK) {
+                sBgCache = bmp;
+                sBgCacheKey = key;
+                sBlurCache = null;
+                sBlurCacheKey = null;
+            }
+            return bmp;
         } catch (Exception e) {
             return null;
         }
     }
-
-
 
     public static int getChangeGeneration() {
         return sChangeGeneration;
@@ -324,7 +411,7 @@ public class PersonalizationManager {
         int accent = getAccentColor(activity);
         boolean hasBg = hasBackgroundImage();
 
-        if (hasBg) {
+        if (hasBg || activity.findViewById(org.levimc.launcher.R.id.nav_card) != null) {
             applyBackgroundImage(activity, rootView);
         }
 
@@ -340,12 +427,6 @@ public class PersonalizationManager {
             applySolidAccentText(appName, accent);
         }
 
-        View signInBtn = activity.findViewById(R.id.nav_sign_in_button);
-        if (signInBtn instanceof Button) {
-            Button btn = (Button) signInBtn;
-            btn.setBackgroundTintList(ColorStateList.valueOf(accent));
-            btn.setTextColor(getOnAccentColor(accent, activity));
-        }
     }
 
     /** Paints {@code textView} in the accent, adjusted so it stays readable on the current surface. */
@@ -356,6 +437,27 @@ public class PersonalizationManager {
     }
 
     private void applyBackgroundImage(Activity activity, ViewGroup rootView) {
+        String video = getBackgroundVideoPath();
+        String videoKey = video == null ? null : video + ":" + new File(video).lastModified();
+        View oldVideo = rootView.findViewWithTag("personalization_video");
+        if (oldVideo != null && !oldVideo.getContentDescription().toString().equals(videoKey)) {
+            rootView.removeView(oldVideo);
+            oldVideo = null;
+        }
+        if (video != null) {
+            View still = rootView.findViewWithTag("personalization_bg");
+            if (still != null) rootView.removeView(still);
+            if (oldVideo == null) {
+                View player = new org.levimc.launcher.ui.views.VideoBackgroundView(activity, video);
+                player.setTag("personalization_video");
+                player.setContentDescription(videoKey);
+                player.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                rootView.addView(player, 0, new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            applyScrim(activity, rootView, 1);
+            return;
+        }
         ImageView bgView = rootView.findViewWithTag("personalization_bg");
         if (bgView == null) {
             bgView = new ImageView(activity);
@@ -368,21 +470,27 @@ public class PersonalizationManager {
         }
         if (!applyBackgroundImageToView(bgView)) return;
 
+        applyScrim(activity, rootView, rootView.indexOfChild(bgView) + 1);
+    }
+
+    private void applyScrim(Activity activity, ViewGroup rootView, int index) {
         View overlayView = rootView.findViewWithTag("personalization_overlay");
         if (overlayView == null) {
             overlayView = new View(activity);
             overlayView.setTag("personalization_overlay");
-            overlayView.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
-            int bgIndex = rootView.indexOfChild(bgView);
-            rootView.addView(overlayView, bgIndex + 1);
+            rootView.addView(overlayView, index, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-
         boolean isDark = isDarkMode(activity);
-        overlayView.setBackgroundColor(isDark ? Color.argb(100, 0, 0, 0) : Color.argb(80, 255, 255, 255));
+        int alpha = isDark ? 100 : 40;
+        // A video cannot take the image colour filter, so it is dimmed by the scrim instead.
+        if (getBackgroundVideoPath() != null) {
+            int dim = Math.max(0, 100 - getBackgroundImageBrightness()) * 255 / 100;
+            overlayView.setBackgroundColor(Color.argb(Math.min(220, alpha + dim), 0, 0, 0));
+        } else {
+            overlayView.setBackgroundColor(isDark ? Color.argb(alpha, 0, 0, 0) : Color.argb(alpha, 255, 255, 255));
+        }
         overlayView.setVisibility(View.VISIBLE);
-
         makeChildBackgroundsTranslucent(rootView, activity);
     }
 
@@ -413,14 +521,27 @@ public class PersonalizationManager {
         if (bmp == null) return false;
 
         Bitmap displayBitmap = bmp;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && getBackgroundImageBlur() > 0) {
-            Bitmap blurredBitmap = createBlurredBitmap(bmp, getBackgroundImageBlur());
-            if (blurredBitmap != null) {
-                displayBitmap = blurredBitmap;
-                if (displayBitmap != bmp) {
-                    bmp.recycle();
+        int blur = getBackgroundImageBlur();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && blur > 0) {
+            Bitmap blurred = null;
+            String blurKey;
+            synchronized (BG_LOCK) {
+                blurKey = sBgCacheKey + ":" + blur;
+                if (sBlurCache != null && blurKey.equals(sBlurCacheKey) && !sBlurCache.isRecycled()) {
+                    blurred = sBlurCache;
                 }
             }
+            if (blurred == null) {
+                blurred = createBlurredBitmap(bmp, blur);
+                if (blurred != null && blurred != bmp) {
+                    synchronized (BG_LOCK) {
+                        sBlurCache = blurred;
+                        sBlurCacheKey = blurKey;
+                    }
+                }
+            }
+            // bmp is the shared cached copy: it is never recycled here.
+            if (blurred != null) displayBitmap = blurred;
         }
 
         bgView.setImageBitmap(displayBitmap);
@@ -559,7 +680,7 @@ public class PersonalizationManager {
 
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
-            if ("personalization_bg".equals(child.getTag()) || "personalization_overlay".equals(child.getTag())) {
+            if ("personalization_bg".equals(child.getTag()) || "personalization_video".equals(child.getTag()) || "personalization_overlay".equals(child.getTag())) {
                 continue;
             }
 
@@ -590,7 +711,8 @@ public class PersonalizationManager {
                         if (gdColor == surfColor || gdColor == bgColor || gdColor == surfVariantColor
                                 || isNearBlack(gdColor) || isNearWhite(gdColor)) {
                             GradientDrawable newGd = new GradientDrawable();
-                            newGd.setCornerRadius(dpToPx(activity, 12));
+                            newGd.setCornerRadius(dpToPx(activity, 22));
+                            newGd.setStroke(Math.round(dpToPx(activity, 1)), Color.argb(isDark ? 70 : 180, 255, 255, 255));
                             newGd.setColor(glassColor);
                             child.setBackground(newGd);
                         }
@@ -1136,18 +1258,18 @@ public class PersonalizationManager {
 
     public static final int[] PRESET_COLORS = {
             0xFF7DB85A, 0xFF42A5F5, 0xFF5C6BC0,
-            0xFFAB47BC, 0xFFEC407A, 0xFFEF5350,
+            0xFF26A69A, 0xFFEC407A, 0xFFEF5350,
             0xFFFF7043, 0xFFFFA726, 0xFFFFCA28,
             0xFF66BB6A, 0xFF26C6DA, 0xFF29B6F6,
-            0xFF7E57C2, 0xFFE91E63, 0xFFF44336
+            0xFF00796B, 0xFFE91E63, 0xFFF44336
     };
 
     public static final int[] MORE_COLORS = {
             0xFFFF9800, 0xFFF57C00, 0xFFE65100,
             0xFFFF5722, 0xFFBF360C, 0xFFD32F2F,
             0xFFC62828, 0xFFAD1457, 0xFF880E4F,
-            0xFFE91E63, 0xFFF06292, 0xFFCE93D8,
-            0xFF9C27B0, 0xFF7B1FA2, 0xFF4A148C,
+            0xFFE91E63, 0xFFF06292, 0xFF80CBC4,
+            0xFF00897B, 0xFF00695C, 0xFF004D40,
             0xFF5C6BC0, 0xFF3F51B5, 0xFF283593,
             0xFF1A237E, 0xFF1565C0, 0xFF0D47A1,
             0xFF0277BD, 0xFF00838F, 0xFF006064,

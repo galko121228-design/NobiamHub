@@ -1,6 +1,6 @@
 // Live ping monitor for the in-game HUD (ping only, no packet-loss tracking).
 //
-// Hooks the libc UDP send/receive functions inside the game process and feeds every RakNet-looking
+// Redirects the UDP send/receive imports of libminecraftpe.so and feeds every RakNet-looking
 // datagram (read-only) to netstats::Monitor, which follows RakNet's own sequence/ACK bookkeeping.
 // See netstats_core.h for the algorithm. No packet is ever created, delayed or modified.
 //
@@ -15,13 +15,18 @@
 #include <android/log.h>
 #include <arpa/inet.h>
 #include <cerrno>
+#include <cstring>
+#include <dlfcn.h>
+#include <elf.h>
+#include <link.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #include <ctime>
 #include <atomic>
 #include <mutex>
 #include <sys/socket.h>
 #include <sys/uio.h>
 
-#include "common/gloss_once.h"
 #include "netstats/netstats_core.h"
 
 #define LOG_TAG "LeviNet"
@@ -41,8 +46,8 @@ std::atomic<unsigned> g_seenRecv{0};
 std::mutex g_mutex;
 Monitor g_monitor;  // guarded by g_mutex
 
-// connected-UDP sockets pass no address to send()/recv(): remember getpeername() per fd
-struct FdEntry { int fd = -1; uint8_t kind = 0; uint64_t expiryMs = 0; PeerKey key; };  // kind: 1 = UDP w/ peer, 2 = ignore
+// Cache the socket type briefly; look up the peer only when the call didn't supply an address.
+struct FdEntry { int fd = -1; bool udp = false; uint64_t expiryMs = 0; };
 FdEntry g_fdCache[128];                                                                   // guarded by g_mutex
 
 uint64_t nowMs() {
@@ -52,7 +57,7 @@ uint64_t nowMs() {
 }
 
 bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
-    if (!sa) return false;
+    if (!sa || len < sizeof(sa_family_t)) return false;
     if (sa->sa_family == AF_INET && len >= sizeof(sockaddr_in)) {
         const auto* in = reinterpret_cast<const sockaddr_in*>(sa);
         key = PeerKey();
@@ -66,6 +71,7 @@ bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
         key = PeerKey();
         key.family = AF_INET6;
         key.port = ntohs(in6->sin6_port);
+        key.scope = in6->sin6_scope_id;
         std::memcpy(key.addr, &in6->sin6_addr, 16);
         return true;
     }
@@ -73,26 +79,21 @@ bool keyFromSockaddr(const sockaddr* sa, socklen_t len, PeerKey& key) {
 }
 
 // Caller holds g_mutex.
-bool keyFromFd(int fd, uint64_t now, PeerKey& key) {
+bool isDatagramSocket(int fd, uint64_t now) {
     FdEntry& e = g_fdCache[(unsigned)fd & 127u];
-    if (e.fd == fd && now < e.expiryMs) {
-        if (e.kind != 1) return false;
-        key = e.key;
-        return true;
-    }
-    e.fd = fd;
-    e.expiryMs = now + 3000;
-    e.kind = 2;
+    if (e.fd == fd && now < e.expiryMs) return e.udp;
     int type = 0;
     socklen_t tl = sizeof(type);
-    if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) != 0 || type != SOCK_DGRAM) return false;
-    sockaddr_storage ss;
+    const bool udp = getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &tl) == 0 && type == SOCK_DGRAM;
+    e = {fd, udp, now + 1000};
+    return udp;
+}
+
+bool connectedPeer(int fd, PeerKey& key) {
+    sockaddr_storage ss{};
     socklen_t sl = sizeof(ss);
-    if (getpeername(fd, reinterpret_cast<sockaddr*>(&ss), &sl) != 0) return false;
-    if (!keyFromSockaddr(reinterpret_cast<sockaddr*>(&ss), sl, e.key)) return false;
-    e.kind = 1;
-    key = e.key;
-    return true;
+    return getpeername(fd, reinterpret_cast<sockaddr*>(&ss), &sl) == 0
+            && keyFromSockaddr(reinterpret_cast<sockaddr*>(&ss), sl, key);
 }
 
 void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* sa, socklen_t sl) {
@@ -104,8 +105,9 @@ void observe(bool outgoing, int fd, const void* buf, size_t n, const sockaddr* s
     PeerKey key;
     // Never block the game's network thread: if the UI thread is reading stats right now, skip this sample.
     std::unique_lock<std::mutex> lock(g_mutex, std::try_to_lock);
-    if (!lock.owns_lock()) return;
-    if (!keyFromSockaddr(sa, sl, key) && !keyFromFd(fd, now, key)) return;
+    if (!lock.owns_lock() || !g_enabled.load(std::memory_order_relaxed) || !isDatagramSocket(fd, now)) return;
+    if (!keyFromSockaddr(sa, sl, key) && !connectedPeer(fd, key)) return;
+    key.socketFd = fd;
     (outgoing ? g_seenSend : g_seenRecv).fetch_add(1, std::memory_order_relaxed);
     g_monitor.onPacket(outgoing, key, d, n, now);
 }
@@ -132,8 +134,15 @@ ssize_t h_sendto(int fd, const void* buf, size_t len, int flags, const sockaddr*
 
 ssize_t h_recvfrom(int fd, void* buf, size_t len, int flags, sockaddr* addr, socklen_t* alen) {
     if (!o_recvfrom) { errno = ENOSYS; return -1; }
+    const bool observeRecv = (flags & MSG_PEEK) == 0 && g_enabled.load(std::memory_order_relaxed);
+    const socklen_t capacity = observeRecv && addr && alen ? *alen : 0;
     ssize_t r = o_recvfrom(fd, buf, len, flags, addr, alen);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) { int e = errno; observe(false, fd, buf, (size_t)r, addr, alen ? *alen : 0); errno = e; }
+    if (observeRecv && r > 0 && (size_t)r < len) {  // a full receive buffer might have been truncated
+        int e = errno;
+        const socklen_t safe = capacity > 0 && *alen <= capacity ? *alen : 0;
+        observe(false, fd, buf, (size_t)r, addr, safe);
+        errno = e;
+    }
     return r;
 }
 
@@ -146,31 +155,85 @@ ssize_t h_sendmsg(int fd, const msghdr* msg, int flags) {
 
 ssize_t h_recvmsg(int fd, msghdr* msg, int flags) {
     if (!o_recvmsg) { errno = ENOSYS; return -1; }
+    const bool observeRecv = (flags & MSG_PEEK) == 0 && g_enabled.load(std::memory_order_relaxed);
+    const socklen_t capacity = observeRecv && msg ? msg->msg_namelen : 0;
     ssize_t r = o_recvmsg(fd, msg, flags);
-    if (r > 0 && g_enabled.load(std::memory_order_relaxed)) { int e = errno; observeMsg(false, fd, msg, (size_t)r); errno = e; }
+    if (observeRecv && r > 0 && msg && !(msg->msg_flags & MSG_TRUNC)) {
+        int e = errno;
+        msghdr safe = *msg;
+        if (safe.msg_namelen > capacity) safe.msg_namelen = 0;
+        observeMsg(false, fd, &safe, (size_t)r);
+        errno = e;
+    }
     return r;
 }
 
-template <typename Fn>
-bool hookLibc(GHandle libc, const char* name, void* replacement, Fn* original) {
-    if (*original) return true;  // already hooked
-    void* target = (void*)GlossSymbol(libc, name, nullptr);
-    if (!target) { LOGE("symbol not found: %s", name); return false; }
-    if (!GlossHook(target, replacement, (void**)original)) { LOGE("hook failed: %s", name); return false; }
-    LOGI("hooked %s", name);
-    return true;
+// GOT (import table) patching of the game library only. No machine code is rewritten and the rest of
+// the process keeps calling libc directly, unlike an inline hook on libc's tiny syscall stubs.
+struct Import { const char* name; void* replacement; int patched; };
+
+int patchGame(dl_phdr_info* info, size_t, void* data) {
+    if (!info->dlpi_name || !std::strstr(info->dlpi_name, "libminecraftpe.so")) return 0;
+    auto* imports = static_cast<Import*>(data);
+    const uintptr_t base = info->dlpi_addr;
+    const ElfW(Dyn)* dyn = nullptr;
+    uintptr_t relroStart = 0, relroEnd = 0;
+    for (int i = 0; i < info->dlpi_phnum; ++i) {
+        const auto& p = info->dlpi_phdr[i];
+        if (p.p_type == PT_DYNAMIC) dyn = reinterpret_cast<const ElfW(Dyn)*>(base + p.p_vaddr);
+        if (p.p_type == PT_GNU_RELRO) { relroStart = base + p.p_vaddr; relroEnd = relroStart + p.p_memsz; }
+    }
+    if (!dyn) return 1;
+    const char* strings = nullptr;
+    const ElfW(Sym)* symbols = nullptr;
+    const ElfW(Rela)* tables[2] = {nullptr, nullptr};
+    size_t sizes[2] = {0, 0};
+    for (; dyn->d_tag != DT_NULL; ++dyn) {
+        const uintptr_t at = base + dyn->d_un.d_ptr;
+        switch (dyn->d_tag) {
+            case DT_STRTAB: strings = reinterpret_cast<const char*>(at); break;
+            case DT_SYMTAB: symbols = reinterpret_cast<const ElfW(Sym)*>(at); break;
+            case DT_JMPREL: tables[0] = reinterpret_cast<const ElfW(Rela)*>(at); break;
+            case DT_PLTRELSZ: sizes[0] = dyn->d_un.d_val; break;
+            case DT_RELA: tables[1] = reinterpret_cast<const ElfW(Rela)*>(at); break;
+            case DT_RELASZ: sizes[1] = dyn->d_un.d_val; break;
+        }
+    }
+    if (!strings || !symbols) return 1;
+    const uintptr_t page = (uintptr_t)sysconf(_SC_PAGESIZE);
+    for (int t = 0; t < 2; ++t) {
+        for (size_t i = 0; tables[t] && i < sizes[t] / sizeof(ElfW(Rela)); ++i) {
+            const ElfW(Rela)& r = tables[t][i];
+            const auto type = ELF64_R_TYPE(r.r_info);
+            if (type != R_AARCH64_JUMP_SLOT && type != R_AARCH64_GLOB_DAT) continue;
+            const char* name = strings + symbols[ELF64_R_SYM(r.r_info)].st_name;
+            for (int k = 0; k < 4; ++k) {
+                if (std::strcmp(name, imports[k].name) != 0) continue;
+                const uintptr_t slot = base + r.r_offset;
+                void* start = reinterpret_cast<void*>(slot & ~(page - 1));
+                const bool readOnly = slot >= relroStart && slot < relroEnd;
+                if (readOnly && mprotect(start, page, PROT_READ | PROT_WRITE) != 0) continue;
+                __atomic_store_n(reinterpret_cast<void**>(slot), imports[k].replacement, __ATOMIC_SEQ_CST);
+                if (readOnly) mprotect(start, page, PROT_READ);
+                ++imports[k].patched;
+            }
+        }
+    }
+    return 1;
 }
 
 bool installHooks() {
-    glossInitOnce();
-    GHandle libc = GlossOpen("libc.so");
-    if (!libc) { LOGE("cannot open libc.so"); return false; }
-    // Each hook is independent: whichever calls the game's RakNet really uses will deliver data.
-    bool tx = hookLibc(libc, "sendto", (void*)h_sendto, &o_sendto);
-    tx |= hookLibc(libc, "sendmsg", (void*)h_sendmsg, &o_sendmsg);
-    bool rx = hookLibc(libc, "recvfrom", (void*)h_recvfrom, &o_recvfrom);
-    rx |= hookLibc(libc, "recvmsg", (void*)h_recvmsg, &o_recvmsg);
-    return tx && rx;
+    // The originals must be ready before the first slot points at our functions.
+    o_sendto = reinterpret_cast<decltype(o_sendto)>(dlsym(RTLD_DEFAULT, "sendto"));
+    o_recvfrom = reinterpret_cast<decltype(o_recvfrom)>(dlsym(RTLD_DEFAULT, "recvfrom"));
+    o_sendmsg = reinterpret_cast<decltype(o_sendmsg)>(dlsym(RTLD_DEFAULT, "sendmsg"));
+    o_recvmsg = reinterpret_cast<decltype(o_recvmsg)>(dlsym(RTLD_DEFAULT, "recvmsg"));
+    if (!o_sendto || !o_recvfrom || !o_sendmsg || !o_recvmsg) return false;
+    Import imports[4] = {{"sendto", (void*)h_sendto, 0}, {"sendmsg", (void*)h_sendmsg, 0},
+                         {"recvfrom", (void*)h_recvfrom, 0}, {"recvmsg", (void*)h_recvmsg, 0}};
+    dl_iterate_phdr(patchGame, imports);
+    for (const Import& i : imports) LOGI("%s: %d import slot(s) patched", i.name, i.patched);
+    return (imports[0].patched + imports[1].patched) > 0 && (imports[2].patched + imports[3].patched) > 0;
 }
 
 }  // namespace
@@ -200,7 +263,13 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeInit(JNIE
 
 JNIEXPORT void JNICALL
 Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeSetEnabled(JNIEnv*, jclass, jboolean enabled) {
-    g_enabled = enabled == JNI_TRUE;
+    if (enabled == JNI_TRUE) {
+        if (g_initialized.load()) g_enabled = true;
+        return;
+    }
+    g_enabled = false;
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_monitor.reset();
 }
 
 JNIEXPORT jboolean JNICALL
@@ -214,7 +283,7 @@ Java_org_levimc_launcher_core_mods_inbuilt_nativemod_NetStatsMod_nativeFillStats
     Snapshot s;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
-        s = g_monitor.snapshot(nowMs());
+        if (g_enabled.load(std::memory_order_relaxed)) s = g_monitor.snapshot(nowMs());
     }
     if (out && env->GetArrayLength(out) >= 4) {
         const jfloat v[4] = {(jfloat)s.state, s.pingMs, s.jitterMs, (jfloat)s.msSinceRecv};

@@ -112,24 +112,20 @@ public class ModManager {
         return result;
     }
 
-    public static synchronized boolean ensurePreloaderLoaded() {
-        if (preloaderLoaded) {
-            return true;
+    public static boolean ensurePreloaderLoaded() {
+        // HUD/input paths repeatedly check an already loaded library. Only the first load needs the lock.
+        if (preloaderLoaded) return true;
+        synchronized (ModManager.class) {
+            if (preloaderLoadAttempted) return preloaderLoaded;
+            preloaderLoadAttempted = true;
+            try {
+                System.loadLibrary("preloader");
+                preloaderLoaded = true;
+            } catch (UnsatisfiedLinkError e) {
+                Log.e(TAG, "Failed to load preloader in launcher process", e);
+            }
+            return preloaderLoaded;
         }
-
-        if (preloaderLoadAttempted) {
-            return false;
-        }
-
-        preloaderLoadAttempted = true;
-        try {
-            System.loadLibrary("preloader");
-            preloaderLoaded = true;
-        } catch (UnsatisfiedLinkError e) {
-            Log.e(TAG, "Failed to load preloader in launcher process", e);
-        }
-
-        return preloaderLoaded;
     }
 
     public static boolean initializeLoadedMod(String libPath, Mod mod) {

@@ -1,3 +1,5 @@
+> Historical note: this Deepslate & Moss proposal has been superseded by the approved Glass & Sky reference design in `NOBIAM_HUB_GLASS_DESIGN.md`. The current launcher palette is documented in `NOBIAM_COLOR_SYSTEM.md`.
+
 # Nobiam Reborn — UI v3 "Deepslate & Moss"
 
 Goal: a calm, landscape-first launcher that feels crafted. No neon, no gradients on controls,

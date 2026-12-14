@@ -3,22 +3,46 @@ package org.levimc.launcher.core.mods.inbuilt.overlay;
 import android.app.Activity;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 
 public class VirtualCursorMod {
     private static boolean active = false;
+    private static final OverlayTap click = new OverlayTap();
+    private static int clickSlop;
     private static float cursorX = 0;
     private static float cursorY = 0;
     
     private static android.widget.ImageView cursorView;
     private static android.view.WindowManager windowManager;
     private static android.view.WindowManager.LayoutParams cursorParams;
+    private static boolean positionUpdatePending;
+    private static final Runnable applyCursorPosition = () -> {
+        positionUpdatePending = false;
+        if (cursorView == null || windowManager == null || cursorParams == null) return;
+        int x = (int) cursorX;
+        int y = (int) cursorY;
+        if (cursorParams.x == x && cursorParams.y == y) return;
+        cursorParams.x = x;
+        cursorParams.y = y;
+        windowManager.updateViewLayout(cursorView, cursorParams);
+    };
+
+    // Only visual window moves are batched. Game input still sees every original event.
+    private static void scheduleCursorPosition() {
+        if (cursorView == null || !cursorView.isAttachedToWindow() || positionUpdatePending) return;
+        if (cursorParams.x == (int) cursorX && cursorParams.y == (int) cursorY) return;
+        positionUpdatePending = true;
+        cursorView.postOnAnimation(applyCursorPosition);
+    }
 
     public static boolean isActive() {
         return active;
     }
 
     public static void setActive(boolean isActive, Activity activity) {
+        if (active != isActive) click.cancel();
         active = isActive;
+        if (active) clickSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
         if (active) {
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
             if (cursorX == 0 && cursorY == 0) {
@@ -52,18 +76,27 @@ public class VirtualCursorMod {
 
                 try {
                     windowManager.addView(cursorView, cursorParams);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                    cursorView = null;
+                    cursorParams = null;
+                    windowManager = null;
+                }
             }
         } else {
             if (cursorView != null && windowManager != null) {
+                cursorView.removeCallbacks(applyCursorPosition);
                 try {
                     windowManager.removeView(cursorView);
                 } catch (Exception ignored) {}
                 cursorView = null;
+                cursorParams = null;
                 windowManager = null;
             }
+            positionUpdatePending = false;
         }
     }
+
+    public static void cancelPendingTap() { click.cancel(); }
 
     public static void processTouchEvent(MotionEvent event, Activity activity) {
         if (!active) return;
@@ -74,8 +107,20 @@ public class VirtualCursorMod {
 
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                click.start(event.getPointerId(0), event.getX(), event.getY(), event.getEventTime(), true);
+                break;
+            case MotionEvent.ACTION_CANCEL:
+            case MotionEvent.ACTION_OUTSIDE:
+            case MotionEvent.ACTION_POINTER_DOWN:
+            case MotionEvent.ACTION_POINTER_UP:
+                click.cancel();
                 break;
             case MotionEvent.ACTION_MOVE:
+                int pointer = event.getPointerId(0);
+                for (int i = 0; i < event.getHistorySize(); ++i) {
+                    click.move(pointer, event.getHistoricalX(i), event.getHistoricalY(i), clickSlop, true);
+                }
+                click.move(pointer, event.getX(), event.getY(), clickSlop, event.getPointerCount() == 1);
                 if (event.getHistorySize() > 0) {
                     float dx = event.getX() - event.getHistoricalX(0);
                     float dy = event.getY() - event.getHistoricalY(0);
@@ -89,18 +134,14 @@ public class VirtualCursorMod {
                     cursorX = Math.max(0, Math.min(cursorX, screenWidth));
                     cursorY = Math.max(0, Math.min(cursorY, screenHeight));
 
-                    if (cursorView != null && windowManager != null) {
-                        cursorParams.x = (int) cursorX;
-                        cursorParams.y = (int) cursorY;
-                        windowManager.updateViewLayout(cursorView, cursorParams);
-                    }
+                    scheduleCursorPosition();
 
                     sendHoverMove(activity, cursorX, cursorY, event.getEventTime());
                 }
                 break;
             case MotionEvent.ACTION_UP:
-                long duration = event.getEventTime() - event.getDownTime();
-                if (duration < 200) {
+                if (click.release(event.getPointerId(0), event.getX(), event.getY(), event.getEventTime(),
+                        clickSlop, 200, (event.getFlags() & MotionEvent.FLAG_CANCELED) == 0)) {
                     sendClick(activity, cursorX, cursorY, event.getEventTime());
                 }
                 break;

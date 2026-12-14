@@ -2,125 +2,120 @@ package org.levimc.launcher.core.minecraft
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.util.Log
 import org.levimc.launcher.core.mods.inbuilt.manager.InbuiltModManager
-import org.levimc.launcher.core.mods.inbuilt.model.ModIds
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
-/**
- * The game-side half of "FPS Unlock".
- *
- * Bedrock keeps its own frame cap in `games/com.mojang/minecraftpe/options.txt` (`gfx_max_framerate`,
- * plus `gfx_vsync`). It reads the file once at startup, so it has to be edited before launch.
- *
- * Only lines that already exist are touched (no invented keys), every other line stays byte-for-byte
- * as the game wrote it, and the user's original values are remembered so that turning the mod off
- * puts them back - unless the user has changed the value in the meantime.
- */
+/** Bedrock reads these options at launch. Never edit a live game's options file. */
 object GameFramerate {
     private const val TAG = "GameFramerate"
     private const val OPTIONS_PATH = "games/com.mojang/minecraftpe/options.txt"
     private const val PREFS = "fps_unlock_options_backup"
-
     const val KEY_MAX_FPS = "gfx_max_framerate"
     const val KEY_VSYNC = "gfx_vsync"
-    const val UNLOCKED_MAX_FPS = "999"
+    const val KEY_FRAME_PACING = "frame_pacing_enabled"
+    const val UNLOCKED_MAX_FPS = "0" // Bedrock's documented Unlimited value, not 999.
     const val UNLOCKED_VSYNC = "0"
+    private val targets = mapOf(KEY_MAX_FPS to UNLOCKED_MAX_FPS, KEY_VSYNC to UNLOCKED_VSYNC,
+        KEY_FRAME_PACING to "0")
+    private val lines = Regex("(?m)^(\uFEFF?)(${targets.keys.joinToString("|")}):([^\\r\\n]*)")
 
-    private fun unlockedValue(key: String): String? = when (key) {
-        KEY_MAX_FPS -> UNLOCKED_MAX_FPS
-        KEY_VSYNC -> UNLOCKED_VSYNC
-        else -> null
-    }
+    @JvmStatic
+    fun isEnabled(context: Context): Boolean =
+        InbuiltModManager.getInstance(context).isFpsUnlockEnabled
 
-    /** Call before launching the game: applies or reverts the options.txt edit to match the mod's state. */
     @JvmStatic
     fun syncWithMod(context: Context, launchIntent: Intent) {
-        val enabled = try {
-            InbuiltModManager.getInstance(context).resolveInbuiltModEnabled(ModIds.FPS_UNLOCK, false)
-        } catch (error: Throwable) {
-            Log.w(TAG, "Could not read FPS unlock state", error)
-            return
-        }
+        val enabled = isEnabled(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-        // Internal and external storage each have their own options.txt; the game picks one, so handle both.
         val roots = listOfNotNull(
             launchIntent.getStringExtra(MinecraftLauncher.EXTRA_STORAGE_FILES_DIR),
             launchIntent.getStringExtra(MinecraftLauncher.EXTRA_STORAGE_EXTERNAL_FILES_DIR)
         ).filter { it.isNotBlank() }.distinct()
-
+        var found = false
         for (root in roots) {
-            val optionsFile = File(root, OPTIONS_PATH)
-            if (!optionsFile.isFile) continue
+            val file = File(root, OPTIONS_PATH)
             try {
-                if (enabled) unlock(optionsFile, prefs) else restore(optionsFile, prefs)
-            } catch (error: Throwable) {
-                // Never block a launch over a frame-rate preference.
-                Log.w(TAG, "Could not update ${optionsFile.absolutePath}", error)
+                if (!file.isFile) continue
+                found = true
+                syncFile(file, prefs, enabled)
+            } catch (error: Exception) {
+                Log.w(TAG, "Could not update ${file.absolutePath}; continuing launch", error)
             }
         }
+        if (enabled && !found) Log.i(TAG, "No options.txt yet; using engine defaults and runtime display request")
     }
 
-    private fun savedKey(file: File) = "${file.absolutePath}|saved"
-    private fun valueKey(file: File, key: String) = "${file.absolutePath}|$key"
-
-    private fun unlock(file: File, prefs: android.content.SharedPreferences) {
+    private fun syncFile(file: File, prefs: SharedPreferences, enabled: Boolean) {
+        val prefix = "${file.absolutePath}|"
+        val old = targets.keys.mapNotNull { key -> prefs.getString(prefix + key, null)?.let { key to it } }.toMap()
+        if (!enabled && old.isEmpty()) return
         val original = file.readText(Charsets.UTF_8)
-        val previous = mutableMapOf<String, String>()
-        val updated = unlockText(original, previous)
-        if (previous.isNotEmpty() && !prefs.getBoolean(savedKey(file), false)) {
-            val edit = prefs.edit().putBoolean(savedKey(file), true)
-            for ((key, value) in previous) edit.putString(valueKey(file, key), value)
-            edit.apply()
+        if (enabled) {
+            val previous = mutableMapOf<String, String>()
+            val updated = unlockText(original, previous)
+            // Record newly encountered keys and user changes before applying the override again.
+            // The obsolete value 999 must not replace a known original from an older build.
+            val changes = previous.filterNot { (key, value) ->
+                key == KEY_MAX_FPS && value == "999" && key in old
+            }.filter { (key, value) -> old[key] != value }
+            if (changes.isNotEmpty()) {
+                val edit = prefs.edit()
+                changes.forEach { (key, value) -> edit.putString(prefix + key, value) }
+                if (!edit.commit()) throw IOException("Could not save original FPS settings")
+            }
+            if (updated != original) writeAtomic(file, updated)
+            val present = lines.findAll(original).map { it.groupValues[2] }.toSet()
+            Log.i(TAG, "FPS options ${if (updated == original) "unchanged" else "updated"}: " +
+                "${file.absolutePath}; keys present: ${present.joinToString()}")
+        } else {
+            val updated = restoreText(original, old)
+            if (updated != original) writeAtomic(file, updated)
+            val edit = prefs.edit().remove(prefix + "saved")
+            old.keys.forEach { edit.remove(prefix + it) }
+            if (!edit.commit()) throw IOException("Could not clear restored FPS settings backup")
         }
-        if (updated != original) file.writeText(updated, Charsets.UTF_8)
     }
 
-    private fun restore(file: File, prefs: android.content.SharedPreferences) {
-        if (!prefs.getBoolean(savedKey(file), false)) return
-        val originals = mutableMapOf<String, String>()
-        for (key in listOf(KEY_MAX_FPS, KEY_VSYNC)) {
-            prefs.getString(valueKey(file, key), null)?.let { originals[key] = it }
+    private fun writeAtomic(file: File, text: String) {
+        val temp = Files.createTempFile(file.toPath().parent, ".fps-options-", ".tmp")
+        try {
+            temp.toFile().outputStream().use {
+                it.write(text.toByteArray(Charsets.UTF_8))
+                it.fd.sync()
+            }
+            Files.move(temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temp)
         }
-        val current = file.readText(Charsets.UTF_8)
-        val updated = restoreText(current, originals)
-        if (updated != current) file.writeText(updated, Charsets.UTF_8)
-        val edit = prefs.edit().remove(savedKey(file))
-        for (key in listOf(KEY_MAX_FPS, KEY_VSYNC)) edit.remove(valueKey(file, key))
-        edit.apply()
     }
 
-    /** Rewrites only lines `key:value` for which [transform] returns a new value. */
-    private fun rewrite(text: String, transform: (String, String) -> String?): String {
-        val newline = if (text.contains("\r\n")) "\r\n" else "\n"
-        val lines = text.split(newline).toMutableList()
-        for (i in lines.indices) {
-            val line = lines[i]
-            val colon = line.indexOf(':')
-            if (colon <= 0) continue
-            val key = line.substring(0, colon)
-            val value = line.substring(colon + 1).trim()
-            val replacement = transform(key, value) ?: continue
-            if (replacement != value) lines[i] = "$key:$replacement"
+    private fun rewrite(text: String, transform: (String, String) -> String?): String =
+        lines.replace(text) { line ->
+            val (bom, key, raw) = line.destructured
+            val value = raw.trim()
+            val replacement = transform(key, value)
+            if (replacement == null || replacement == value) line.value
+            else if (value.isEmpty()) "$bom$key:$raw$replacement"
+            else "$bom$key:${raw.takeWhile { it.isWhitespace() }}$replacement${raw.takeLastWhile { it.isWhitespace() }}"
         }
-        return lines.joinToString(newline)
-    }
 
-    /** Sets the unlocked values on existing lines; [previous] receives the values that were replaced. */
     @JvmStatic
     fun unlockText(text: String, previous: MutableMap<String, String>): String =
         rewrite(text) { key, value ->
-            val target = unlockedValue(key)
-            if (target != null && value != target) previous[key] = value
+            val target = targets.getValue(key)
+            if (value != target) previous[key] = value
             target
         }
 
-    /** Puts [originals] back, but only on lines that still hold the unlocked value. */
     @JvmStatic
     fun restoreText(text: String, originals: Map<String, String>): String =
         rewrite(text) { key, value ->
-            val original = originals[key]
-            if (original != null && value == unlockedValue(key)) original else null
+            if (value == targets.getValue(key) || (key == KEY_MAX_FPS && value == "999")) originals[key]
+            else null
         }
 }

@@ -11,11 +11,6 @@
     <string name="current_instance">Instancia actual</string>
 
     <!-- Mods -->
-    <string name="mods_title">Mods (%d)</string>
-    <string name="mods_section_title">Mods</string>
-    <string name="external_mods_label">Mods externos</string>
-    <string name="inbuilt_mods_label">Mods incorporados</string>
-    <string name="manage_mods">Administrar Mods</string>
     <string name="no_mods_found">No se encontraron mods</string>
     <string name="mod_load_order">Orden de carga: %d</string>
     <string name="drag_to_reorder">Arrastra para reordenar</string>
@@ -25,13 +20,10 @@
     <string name="about_title">☕ Acerca de</string>
     <string name="copyright">©2024–2026 LeviMC. Todos los derechos reservados.</string>
     <string name="font_license">Esta aplicación usa la fuente Misans.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">Acciones rápidas</string>
-    <string name="content_mgmt_section_title">Gestión de contenido</string>
-    <string name="misc_section_title">Miscelánea</string>
-    <string name="view_all">Ver todo →</string>
-    <string name="content_management_subtitle">Gestiona mundos, paquetes de recursos y comportamientos</string>
-    <string name="import_apk_subtitle">Instalar Minecraft desde archivo APK o APKS</string>
+<string name="misc_section_title">Miscelánea</string>
+<string name="import_apk_subtitle">Instalar Minecraft desde archivo APK o APKS</string>
     <string name="ms_add_account">Añadir cuenta</string>
     <string name="ms_add_account_subtitle">Iniciar sesión con Microsoft</string>
 
@@ -287,9 +279,7 @@ La migración debe completarse antes de continuar con Nobiam.</string>
     <string name="rename_success">Versión renombrada con éxito</string>
     <string name="rename_failed">Error al renombrar: %1$s</string>
     <string name="cannot_rename_installed">No se puede renombrar versiones instaladas</string>
-
-    <string name="content_management">Gestión de Contenido</string>
-    <string name="worlds_title">Mundos</string>
+<string name="worlds_title">Mundos</string>
     <string name="resource_packs_title">Packs de Recursos</string>
     <string name="behavior_packs_title">Packs de Comportamientos</string>
     <string name="skin_packs_title">Packs de Aspectos</string>
@@ -387,13 +377,7 @@ La migración debe completarse antes de continuar con Nobiam.</string>
     <string name="genuine_badge_label">Licencia no verificada</string>
     <string name="invalid_license_detected_toast">Minecraft no original detectado. Asegúrate de tener Minecraft de Google Play Store</string>
 
-    <string name="full_mods_title">Mods </string>
-    <string name="total_mods">Total de Mods:</string>
-    <string name="enabled_mods">Habilitados:</string>
-    <string name="add_mod">Añadir Mod</string>
 
-    <string name="mod_detail_title">Detalles del Mod</string>
-    <string name="delete_mod">Eliminar Mod</string>
     <string name="error_loading_mod">Error al cargar los detalles</string>
     <string name="mod_enabled">Mod habilitado</string>
     <string name="mod_disabled">Mod deshabilitado</string>
@@ -403,7 +387,7 @@ La migración debe completarse antes de continuar con Nobiam.</string>
     <string name="game_version_select_title">Seleccionar Versión del Juego</string>
     <string name="back">Atrás</string>
 
-    <string name="splash_logo_desc">Logo de hoja</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Iniciando Minecraft</string>
     <string name="minecraft_loading_subtitle">Preparando bibliotecas nativas y mods habilitados</string>
     <string name="minecraft_loading_status_preparing">Preparando entorno</string>
@@ -496,8 +480,6 @@ La migración debe completarse antes de continuar con Nobiam.</string>
     <string name="inbuilt_mod_hud_desc">Ocultar barra de acceso rápido y UI</string>
     <string name="inbuilt_mod_autosprint">Auto Sprint</string>
     <string name="inbuilt_mod_autosprint_desc">Activar/desactivar el sprint automático</string>
-    <string name="inbuilt_mod_chick_pet">Mascota Pollito</string>
-    <string name="inbuilt_mod_chick_pet_desc">¡Un lindo pollito pixelado que camina, duerme y corre al tocarlo!</string>
     <string name="inbuilt_mod_zoom">Zoom</string>
     <string name="inbuilt_mod_zoom_desc">Mantén pulsado para hacer zoom, tipo OptiFine</string>
     <string name="zoom_level_label">Nivel de Zoom:</string>
@@ -648,12 +630,12 @@ La migración debe completarse antes de continuar con Nobiam.</string>
     <string name="about_authors_title">👥 Autores y Mantenedores</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Autor</string>
-    <string name="about_author_role">Autores de Nobiam</string>
+    <string name="about_author_role">Autor del lanzador original</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Código Fuente y Open Source</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">Consulta el archivo LICENSE en el repositorio.</string>
     <string name="about_contribute_title">Contribuir</string>
     <string name="about_contribute_desc">Contribuciones vía Issues o Pull Requests son bienvenidas.</string>
@@ -721,8 +703,6 @@ La migración debe completarse antes de continuar con Nobiam.</string>
     <string name="mod_menu_unfavorite">Quitar de favoritos</string>
     <string name="mod_menu_hud_editor">Editor de HUD</string>
     <string name="mod_menu_filter_enabled">Activados</string>
-    <string name="mod_menu_filter_inbuilt">Integrados</string>
-    <string name="mod_menu_filter_external">Externos</string>
     <string name="mod_menu_no_favorites">Aún no hay mods favoritos</string>
     <string name="mod_menu_no_matches">No hay mods coincidentes</string>
     <string name="mod_menu_group_inbuilt">Funciones integradas</string>

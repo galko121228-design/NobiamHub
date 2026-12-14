@@ -1,59 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark: deepslate with a green undertone. Four tonal steps (background, surface,
-         surface_variant, surface_raised) carry the hierarchy instead of borders. -->
-    <color name="primary">#98C97A</color>
-    <color name="on_primary">#11200A</color>
+    <!-- Launcher keeps the approved blue-glass palette in both system themes. -->
+    <color name="primary">#7BDB68</color>
+    <color name="on_primary">#10220E</color>
 
-    <color name="secondary">#B7C98A</color>
-    <color name="on_secondary">#1B220E</color>
+    <color name="secondary">#547A96</color>
+    <color name="on_secondary">#FFFFFF</color>
 
-    <color name="primary_container">#2A3C21</color>
-    <color name="on_primary_container">#CDE8B8</color>
+    <color name="primary_container">#7BDB68</color>
+    <color name="on_primary_container">#10220E</color>
 
-    <color name="tertiary">#D9A877</color>
-    <color name="on_tertiary">#2A1808</color>
+    <color name="tertiary">#FFC857</color>
+    <color name="on_tertiary">#352708</color>
 
-    <color name="error">#F08A9A</color>
-    <color name="on_error">#2B0A13</color>
+    <color name="error">#F07E76</color>
+    <color name="on_error">#FFFFFF</color>
 
-    <color name="background">#131715</color>
-    <color name="surface">#1B201D</color>
-    <color name="surface_variant">#252C28</color>
-    <color name="surface_raised">#2E3631</color>
-    <color name="on_background">#E7ECE8</color>
-    <color name="on_surface">#E7ECE8</color>
-    <color name="on_surface_variant">#BCC7C0</color>
+    <color name="background">#93B9D2</color>
+    <color name="surface">#547A96</color>
+    <color name="surface_variant">#5B819D</color>
+    <color name="surface_raised">#6388A4</color>
+    <color name="on_background">#FFFFFF</color>
+    <color name="on_surface">#FFFFFF</color>
+    <color name="on_surface_variant">#E2ECF3</color>
 
-    <color name="outline">#333C37</color>
-    <color name="divider">#29312C</color>
-    <color name="white">#F1F6F2</color>
-    <color name="scrim">#B20A0F0C</color>
-    <color name="ripple">#29FFFFFF</color>
+    <color name="outline">#8DAFC4</color>
+    <color name="divider">#789AB3</color>
+    <color name="white">#FFFFFF</color>
+    <color name="scrim">#66243F5A</color>
+    <color name="ripple">#24FFFFFF</color>
     <color name="ripple_on_accent">#33000000</color>
 
-    <color name="glow_green">#98C97A</color>
-    <color name="glow_cyan">#B7C98A</color>
-    <color name="abi_label_text">#E7ECE8</color>
-    <color name="accent_text">#B1DA97</color>
-    <color name="text_primary">#E7ECE8</color>
-    <color name="text_secondary">#A0ACA5</color>
-    <color name="qa_icon_color">#E7ECE8</color>
-    <color name="nav_pill_bg">#252C28</color>
-    <color name="nav_indicator">#2A3C21</color>
-    <color name="levi_bg">#131715</color>
+    <color name="glow_green">#7BDB68</color>
+    <color name="glow_cyan">#5BCDE6</color>
+    <color name="abi_label_text">#FFFFFF</color>
+    <color name="accent_text">#10220E</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#D6E4ED</color>
+    <color name="qa_icon_color">#10220E</color>
+    <color name="nav_pill_bg">#527894</color>
+    <color name="nav_indicator">#7BDB68</color>
+    <color name="levi_bg">#93B9D2</color>
 
     <!-- Home hero card + launch button -->
-    <color name="hero_start">#2F4426</color>
-    <color name="hero_end">#1B211D</color>
-    <color name="hero_stroke">#3398C97A</color>
-    <color name="hero_glow">#5598C97A</color>
-    <color name="hero_pill">#8011200A</color>
-    <color name="launch_start">#A6D88A</color>
-    <color name="launch_end">#6FB04A</color>
-    <color name="launch_edge">#40FFFFFF</color>
-    <color name="hero_glow_end">#0098C97A</color>
-    <color name="overlay_scrim">#38060D08</color>
+    <color name="hero_start">#527894</color>
+    <color name="hero_end">#3D6380</color>
+    <color name="hero_stroke">#55FFFFFF</color>
+    <color name="hero_glow">#667BDB68</color>
+    <color name="hero_pill">#337BDB68</color>
+    <color name="launch_start">#8BE879</color>
+    <color name="launch_end">#65C953</color>
+    <color name="launch_edge">#66FFFFFF</color>
+    <color name="hero_glow_end">#007BDB68</color>
+    <color name="overlay_scrim">#20060D08</color>
     <color name="overlay_accent">#8CC866</color>
     <color name="overlay_surface">#E40B130D</color>
     <color name="overlay_rail">#E8080F09</color>
@@ -69,28 +68,22 @@
     <color name="overlay_violet">#E3B15C</color>
     <color name="overlay_card_on">#D02B4A2C</color>
     <color name="overlay_on_accent">#0E2008</color>
-    <color name="ql_store_bg">#4A3A17</color>
-    <color name="ql_store_fg">#F2D893</color>
-    <color name="ql_net_bg">#1E4440</color>
-    <color name="ql_net_fg">#BDE8E1</color>
-    <color name="ql_adv_bg">#4D2A21</color>
-    <color name="ql_adv_fg">#F3C9BB</color>
+    <color name="ql_store_bg">#FFC857</color>
+    <color name="ql_store_fg">#352708</color>
+    <color name="ql_net_bg">#62CBE7</color>
+    <color name="ql_net_fg">#103A49</color>
+    <color name="ql_adv_bg">#E6A5BD</color>
+    <color name="ql_adv_fg">#512033</color>
 
     <!-- Navigation rail card (Nobiam left bar) -->
-    <color name="rail_card">#1B201D</color>
-    <color name="rail_card_stroke">#29312C</color>
-    <color name="rail_divider">#29312C</color>
-    <color name="rail_logo_stroke">#2D372F</color>
-    <color name="rail_title">#DCEFCB</color>
-    <color name="rail_item_idle_fill">#222924</color>
-    <color name="rail_item_idle_stroke">#2D372F</color>
-    <color name="rail_item_active_fill">#2A3C21</color>
-    <color name="rail_item_active_stroke">#3A5230</color>
-    <color name="rail_icon_box_idle">#2B352E</color>
-    <color name="rail_icon_box_active">#98C97A</color>
-    <color name="rail_icon_idle">#BCD3AE</color>
-    <color name="rail_icon_active">#11200A</color>
-    <color name="rail_text_idle">#A9BBA0</color>
-    <color name="rail_text_active">#CDE8B8</color>
-    <color name="rail_avatar_ring">#98C97A</color>
+    <color name="glass_surface_stroke">#77FFFFFF</color>
+    <color name="glass_control_fill">#47708D</color>
+    <color name="glass_control_stroke">#447A9A</color>
+
+    <color name="hud_accent_soft">#338CC866</color>
+    <color name="hud_accent_line">#998CC866</color>
+    <color name="glass_fill">#28FFFFFF</color>
+    <color name="glass_rim">#66FFFFFF</color>
+    <color name="hud_hairline">#33B4D2D8</color>
+    <color name="glass_icon_idle">#557D99</color>
 </resources>

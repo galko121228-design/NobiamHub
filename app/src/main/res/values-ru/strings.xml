@@ -7,11 +7,6 @@
     <string name="debug_badge">Отладочная сборка</string>
 
     <!-- Моды -->
-    <string name="mods_title">Моды (%d)</string>
-    <string name="mods_section_title">Моды</string>
-    <string name="external_mods_label">Внешние моды</string>
-    <string name="inbuilt_mods_label">Встроенные моды</string>
-    <string name="manage_mods">Управление модами</string>
     <string name="no_mods_found">Моды не найдены</string>
     <string name="mod_load_order">Порядок загрузки: %d</string>
     <string name="drag_to_reorder">Перетащите для изменения порядка</string>
@@ -21,10 +16,9 @@
     <string name="about_title">☕ О приложении</string>
     <string name="copyright">©2024–2026 LeviMC. Все права защищены.</string>
     <string name="font_license">Это приложение использует шрифт Misans.</string>
-    <string name="about_footer_github">GitHub: https://github.com/LiteLDev/LeviLaunchroid</string>
+
     <string name="quick_actions_title">Быстрые действия</string>
-    <string name="content_management_subtitle">Управление мирами, ресурсами и аддонами</string>
-    <string name="import_apk_subtitle">Установка Minecraft из файла APK или APKS</string>
+<string name="import_apk_subtitle">Установка Minecraft из файла APK или APKS</string>
     <string name="ms_add_account">Добавить аккаунт</string>
     <string name="ms_add_account_subtitle">Войти через Microsoft</string>
 
@@ -241,9 +235,7 @@
     <string name="rename_failed">Не удалось переименовать: %1$s</string>
     <string name="cannot_rename_installed">Невозможно переименовать установленные версии</string>
 
-    <!-- Content Management -->
-    <string name="content_management">Управление контентом</string>
-    <string name="worlds_title">Миры</string>
+<string name="worlds_title">Миры</string>
     <string name="resource_packs_title">Наборы ресурсов</string>
     <string name="behavior_packs_title">Наборы поведения</string>
     <string name="behavior_packs_info">Наборы поведения добавляют игровые механики: рецепты, сущности, функции и правила мира. Для работы некоторых наборов требуется соответствующий набор ресурсов.</string>
@@ -340,14 +332,8 @@
     <string name="genuine_badge_label">Лицензия не подтверждена</string>
     <string name="invalid_license_detected_toast">Обнаружена нелицензионная версия Minecraft. Убедитесь, что Minecraft установлен из Google Play Маркета</string>
 
-    <string name="full_mods_title">Моды </string>
-    <string name="total_mods">Всего модов:</string>
-    <string name="enabled_mods">Включено:</string>
-    <string name="add_mod">Добавить мод</string>
 
     <!-- Mod Detail -->
-    <string name="mod_detail_title">Детали мода</string>
-    <string name="delete_mod">Удалить мод</string>
     <string name="error_loading_mod">Ошибка загрузки данных мода</string>
     <string name="mod_enabled">Мод включен</string>
     <string name="mod_disabled">Мод отключен</string>
@@ -359,7 +345,7 @@
     <string name="back">Назад</string>
 
     <!-- Заставка -->
-    <string name="splash_logo_desc">Логотип листа</string>
+    <string name="splash_logo_desc">Nobiam Hub</string>
     <string name="minecraft_loading_title">Запуск Minecraft</string>
     <string name="minecraft_loading_badge">Запуск</string>
     <string name="splash_preparing">Подготовка к запуску</string>
@@ -453,15 +439,13 @@
 
     <!-- Inbuilt Mods -->
     <string name="inbuilt_mod_quick_drop">Быстрый сброс</string>
-    <string name="inbuilt_mod_quick_drop_desc">Быстрое выбрасывание предметов</string>
+    <string name="inbuilt_mod_quick_drop_desc">Выбрасывание предмета одиночным касанием во время игры. Включается своим переключателем.</string>
     <string name="inbuilt_mod_camera">Быстрая смена камеры</string>
     <string name="inbuilt_mod_camera_desc">Переключение вида камеры</string>
     <string name="inbuilt_mod_hud">Скрыть интерфейс</string>
     <string name="inbuilt_mod_hud_desc">Скрыть панель быстрого доступа и UI</string>
     <string name="inbuilt_mod_autosprint">Авто-спринт</string>
     <string name="inbuilt_mod_autosprint_desc">Включение/выключение спринта</string>
-    <string name="inbuilt_mod_chick_pet">Питомец-цыплёнок</string>
-    <string name="inbuilt_mod_chick_pet_desc">Милый пиксельный цыплёнок, который гуляет, спит и убегает при касании!</string>
     <string name="inbuilt_mod_zoom">Зум</string>
     <string name="inbuilt_mod_zoom_desc">Удерживайте для приближения, как в OptiFine</string>
     <string name="zoom_level_label">Уровень масштаба:</string>
@@ -469,11 +453,11 @@
     <string name="zoom_keybind_press">Нажмите любую клавишу…</string>
     <string name="zoom_keybind_tap_to_change">Нажмите, чтобы изменить</string>
     <string name="inbuilt_mod_fps_display">Отображение FPS</string>
-    <string name="inbuilt_mod_fps_display_desc">Показывает текущую частоту кадров в секунду</string>
+    <string name="inbuilt_mod_fps_display_desc">Считает успешную отправку кадров поверхностью OpenGL Minecraft. Без данных показывает --.</string>
     <string name="inbuilt_mod_net_stats">Пинг</string>
-    <string name="inbuilt_mod_net_stats_desc">Живой пинг и состояние соединения на серверах (зелёный / жёлтый / красный)</string>
+    <string name="inbuilt_mod_net_stats_desc">Измеряет круговую задержку по трафику RakNet. Без свежих замеров показывает --.</string>
     <string name="inbuilt_mod_fps_unlock">Разблокировка FPS</string>
-    <string name="inbuilt_mod_fps_unlock_desc">Снимает ограничения частоты кадров: вертикальную синхронизацию, лимит FPS игры и режим экрана 60 Гц</string>
+    <string name="inbuilt_mod_fps_unlock_desc">По умолчанию выключен. Включается отдельным переключателем этого модуля. Запрашивает более высокую частоту экрана без смены разрешения. Для применения или возврата настроек FPS перезапустите Minecraft.</string>
     <string name="inbuilt_mod_cps_display">Отображение CPS</string>
     <string name="inbuilt_mod_cps_display_desc">Показывает количество кликов в секунду</string>
     <string name="inbuilt_mod_keystrokes">Кейстрокес</string>
@@ -605,10 +589,8 @@
     <string name="cursor">Курсор</string>
     <string name="bedrock_edition">Bedrock Edition</string>
     <string name="current_instance">Текущий экземпляр</string>
-    <string name="content_mgmt_section_title">Управление контентом</string>
-    <string name="misc_section_title">Разное</string>
-    <string name="view_all">Показать все →</string>
-    <string name="import_so_plugin_title">Импорт SO-плагина</string>
+<string name="misc_section_title">Разное</string>
+<string name="import_so_plugin_title">Импорт SO-плагина</string>
     <string name="plugin_name_label">Название плагина</string>
     <string name="plugin_type_label">Тип</string>
     <string name="plugin_version_label">Версия</string>
@@ -680,15 +662,15 @@
     <string name="vanilla_prefix">Vanilla %s</string>
     <string name="about_page_title">О приложении</string>
     <string name="about_subtitle">Nobiam — современный лаунчер Minecraft Bedrock</string>
-    <string name="about_authors_title">👥 Авторы и сопровождающие</string>
+    <string name="about_authors_title">Авторы исходного проекта</string>
     <string name="about_author_name">DreamGuXiang</string>
     <string name="about_author_badge">Автор</string>
-    <string name="about_author_role">Авторы Nobiam</string>
+    <string name="about_author_role">Автор исходного лаунчера</string>
     <string name="about_afdian">Afdian</string>
     <string name="about_patreon">Patreon</string>
     <string name="about_source_title">Исходный код и открытый исходный код</string>
     <string name="about_github_repo">GitHub · Nobiam</string>
-    <string name="about_github_org">LiteLDev</string>
+
     <string name="about_license_note">Подробности лицензии смотрите в файле LICENSE в репозитории.</string>
     <string name="about_contribute_title">Участие в разработке</string>
     <string name="about_contribute_desc">Вклад через Issues или Pull Requests приветствуется и помогает улучшать Nobiam.</string>
@@ -760,8 +742,6 @@
     <string name="mod_menu_unfavorite">Удалить из избранного</string>
     <string name="mod_menu_hud_editor">Редактор HUD</string>
     <string name="mod_menu_filter_enabled">Включённые</string>
-    <string name="mod_menu_filter_inbuilt">Встроенные</string>
-    <string name="mod_menu_filter_external">Внешние</string>
     <string name="mod_menu_no_favorites">Избранных модов пока нет</string>
     <string name="mod_menu_no_matches">Подходящих модов нет</string>
     <string name="mod_menu_group_inbuilt">Встроенные функции</string>
@@ -808,13 +788,12 @@
     <string name="instances_subtitle">Выбирай версию игры, управляй сборками и резервными копиями.</string>
     
     <string name="accounts_subtitle">Управляй аккаунтами Microsoft, подключёнными к Minecraft.</string>
-    <string name="mods_subtitle">Управляй игровыми инструментами и расширениями лаунчера.</string>
-    <string name="content_subtitle">Миры, наборы, скриншоты и серверы — в одном месте.</string>
-    <string name="about_maintainer_title">Автор интерфейса и сопровождающий форка</string>
+    <string name="content_subtitle">Управляйте содержимым Minecraft в одном месте.</string>
+<string name="about_maintainer_title">Автор интерфейса и сопровождающий форка</string>
     <string name="about_maintainer_name">galko121228-design</string>
     <string name="about_maintainer_desc">Обновление интерфейса и сопровождение этой версии Nobiam.</string>
-    <string name="about_original_credit_note">Авторы исходного проекта и ссылки на оригинальную версию сохранены.</string>
-    <string name="about_upstream_button">Исходный проект</string>
+    <string name="about_original_credit_note">Nobiam Hub основан на LeviLaunchroid. Сведения об авторах — в NOTICE и LICENSE.</string>
+
     <string name="about_github_button">Открыть проект на GitHub</string>
     <string name="about_telegram_button">Сообщество Nobiam</string>
     <string name="about_open_source_note">Открытый исходный код · лаунчер Minecraft Bedrock</string>
@@ -841,7 +820,7 @@
     <string name="hero_status">Готов к игре</string>
     <string name="hero_title">Nobiam Hub</string>
     <string name="hero_subtitle">Твой мир. Твои моды.</string>
-    <string name="hero_instance_ready">%1$s • Выбранный экземпляр готов к запуску</string>
+    <string name="hero_instance_ready">Minecraft готов к запуску</string>
     <string name="home_footer">Подписывайся на тгк: NobiamOS</string>
     <string name="mod_menu_console_title">ИГРОВОЙ ЦЕНТР</string>
     <string name="mod_menu_console_subtitle">СЕССИЯ АКТИВНА  /  BEDROCK</string>
@@ -881,4 +860,63 @@
     <string name="sort_installed_first">Сначала установленные</string>
     <string name="instances_empty_title">Инстансы не найдены</string>
     <string name="instances_empty_hint">Импортируйте APK или восстановите резервную копию.</string>
+    <string name="instance_backup_button">Создать резервную копию</string>
+    <string name="instance_backup_confirm_message">Создать полную резервную копию этого инстанса сейчас? Если Minecraft запущен, сначала закройте его, чтобы файлы не менялись во время копирования.</string>
+    <string name="instance_backup_desc">Создайте полную резервную копию этого инстанса в Download/Nobiam/Backups.</string>
+    <string name="instance_backup_failed_message">Не удалось создать копию:\n%1$s</string>
+    <string name="instance_backup_failed_title">Ошибка резервного копирования</string>
+    <string name="instance_backup_in_progress">Создание резервной копии…</string>
+    <string name="instance_backup_success_message">Копия сохранена:\n%1$s</string>
+    <string name="instance_backup_success_title">Резервная копия создана</string>
+    <string name="instance_backup_title">Резервная копия инстанса</string>
+    <string name="instance_import_backup_button">Импортировать копию</string>
+    <string name="instance_restore_failed_message">Не удалось восстановить копию:\n%1$s</string>
+    <string name="instance_restore_failed_title">Ошибка восстановления</string>
+    <string name="instance_restore_in_progress">Восстановление копии инстанса…</string>
+    <string name="instance_restore_success_message">Восстановлено: %1$s</string>
+    <string name="instance_restore_success_title">Восстановление завершено</string>
+    <string name="instance_restore_title">Восстановить копию</string>
+    <string name="mod_actions_title">Действия</string>
+    <string name="mod_all_versions">Все поддерживаемые версии</string>
+    <string name="mod_author_label">Автор</string>
+    <string name="mod_config_badge">КОНФИГ</string>
+    <string name="mod_config_badge_with_count">КОНФИГ · %d</string>
+    <string name="mod_config_files_label">Файлы конфигурации</string>
+    <string name="mod_config_overlay_show_everywhere">Показывать везде</string>
+    <string name="mod_config_zoom_transition">Длительность перехода (мс)</string>
+    <string name="mod_entry_label">Файл входа</string>
+    <string name="mod_metadata_title">Информация</string>
+    <string name="mod_minecraft_versions_label">Версии Minecraft</string>
+    <string name="mod_no_config_files">Нет настраиваемых конфигов</string>
+    <string name="mod_unknown_author">Автор неизвестен</string>
+    <string name="mod_unknown_version">Версия неизвестна</string>
+    <string name="mod_version_label">Версия</string>
+    <string name="mod_menu_behavior">ПОВЕДЕНИЕ</string>
+    <string name="mod_menu_lock_handle">Закрепить логотип</string>
+    <string name="mod_menu_lock_handle_desc">Защита от случайного перетаскивания</string>
+    <string name="mod_menu_button_size">Размер кнопки</string>
+    <string name="mod_menu_live_preview">Изменения видны сразу в мире</string>
+    <string name="mod_menu_reset_defaults">Сбросить настройки</string>
+    <string name="mod_menu_quick_options">БЫСТРЫЕ ОПЦИИ</string>
+    <string name="mod_menu_all_options">Все настройки</string>
+    <string name="mod_menu_toast_enabled">%1$s включён</string>
+    <string name="mod_menu_toast_disabled">%1$s выключен</string>
+    <string name="mod_menu_toast_active">%1$d АКТИВНО</string>
+    <string name="hud_editor_hint">Тяни, чтобы двигать · щипок — размер · тап — опции</string>
+    <string name="hud_editor_snap">Сетка</string>
+
+    <string name="mod_menu_hide">Скрыть меню</string>
+    <string name="mod_config_group_look">ВИД</string>
+    <string name="mod_config_group_behavior">ПОВЕДЕНИЕ</string>
+    <string name="mod_config_group_keys">КЛАВИШИ</string>
+    <string name="mod_config_reset">Сбросить</string>
+    <string name="mod_config_opacity">Непрозрачность</string>
+    <string name="mod_status_on">Включено</string>
+    <string name="mod_status_off">Выключено</string>
+    <string name="bg_change">Сменить фон</string>
+    <string name="bg_pick">Выбрать фото или видео</string>
+    <string name="bg_reset">Вернуть остров</string>
+    <string name="bg_dim">Затемнить фон</string>
+    <string name="bg_error">Не получилось открыть файл</string>
+    <string name="content_empty">Здесь пока пусто</string>
 </resources>
