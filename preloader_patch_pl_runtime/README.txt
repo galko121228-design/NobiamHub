@@ -1,7 +1,7 @@
 NobiamHub version-aware Preloader runtime patch
 
 This folder contains the Preloader runtime files used by the launcher. GitHub Actions
-copies these six files into the checked-out Preloader submodule before CMake runs:
+copies these seven files into the checked-out Preloader submodule before CMake runs:
 
   app/src/main/cpp/preloader/src/pl/runtime/
 
@@ -18,7 +18,7 @@ safe: camera vtable hooks are separately restricted in Java to the 1.26.52.x fam
 
 The repository ZIP does not contain the Preloader submodule itself. In a normal GitHub
 checkout, actions/checkout fetches it recursively and the workflow copies these sources.
-For a manual local build, copy the six C++ files listed in the workflow into the path
+For a manual local build, copy the seven C++ files listed in the workflow into the path
 above before running Gradle/CMake.
 
 Important: source-level checks do not replace a build and in-game verification on each

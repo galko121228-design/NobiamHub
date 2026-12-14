@@ -4,74 +4,72 @@ on:
   push:
     branches:
       - "**"
-    tags:
-      - "v*"
   pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 concurrency:
-  group: android-${{ github.workflow }}-${{ github.ref }}
+  group: android-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-    outputs:
-      release_signed: ${{ steps.signing.outputs.configured }}
+    timeout-minutes: 60
     steps:
-      - name: Checkout source and pinned submodules
+      - name: Checkout code
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          submodules: recursive
-          persist-credentials: false
+          submodules: "recursive"
 
+      # The native build (CMake) needs both submodules. An empty folder means the checkout
+      # failed to fetch the pinned commit (or the code was downloaded as a ZIP, which has no submodules).
       - name: Verify native submodules
-        shell: bash
         run: |
-          set -euo pipefail
           git submodule status --recursive
+          ok=1
           for f in \
             app/src/main/cpp/preloader/CMakeLists.txt \
             app/src/main/cpp/libHttpClient/Build/libHttpClient.Android/CMakeLists.txt; do
-            if [[ ! -f "$f" ]]; then
-              echo "::error::Missing $f. The repository must contain the pinned native submodule gitlinks."
-              exit 1
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing $f - submodule is empty or its pinned commit is unreachable."
+              ok=0
             fi
           done
+          [ "$ok" = "1" ]
 
       - name: Apply version-aware Preloader runtime patch
-        shell: bash
         run: |
-          set -euo pipefail
           runtime_dir="app/src/main/cpp/preloader/src/pl/runtime"
-          test -d "$runtime_dir" || {
-            echo "::error::Preloader runtime source directory not found: $runtime_dir"
+          if [ ! -d "$runtime_dir" ]; then
+            echo "::error::Preloader runtime source directory is missing: $runtime_dir"
             exit 1
-          }
+          fi
           for file in GameHookRules.h GameHookRules.cpp GameHooks.h GameHooks.cpp InputBridge.h InputBridge.cpp InputJni.cpp; do
             source_file="preloader_patch_pl_runtime/$file"
-            test -f "$source_file" || {
-              echo "::error::Required patch file missing: $source_file"
+            if [ ! -f "$source_file" ]; then
+              echo "::error::Required runtime patch file is missing: $source_file"
               exit 1
-            }
-            install -m 0644 "$source_file" "$runtime_dir/$file"
+            fi
+            cp "$source_file" "$runtime_dir/$file"
           done
+          echo "Applied version-aware runtime hook sources to Preloader"
 
-      - name: Configure Firebase (optional)
+      - name: Provide google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        shell: bash
         run: |
-          set -euo pipefail
-          if [[ -n "${GOOGLE_SERVICES_JSON:-}" ]]; then
+          mkdir -p app
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Firebase configuration loaded from repository secret."
+            echo "Using google-services.json from the GOOGLE_SERVICES_JSON secret"
           else
+            echo "GOOGLE_SERVICES_JSON secret not set - using placeholder (Crashlytics upload is disabled automatically)"
             cat > app/google-services.json <<'JSON'
           {
             "project_info": {
@@ -88,107 +86,86 @@ jobs:
                   }
                 },
                 "oauth_client": [],
-                "api_key": [{ "current_key": "CI_PLACEHOLDER_ONLY" }],
-                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyCIOnlyPlaceholderKey"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
               }
             ],
             "configuration_version": "1"
           }
           JSON
-            echo "Firebase secret not configured; using CI placeholder."
           fi
 
-      - name: Set up JDK 21
+      - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
           java-version: "21"
+          distribution: temurin
 
-      - name: Set up Android SDK
+      # The action's default is "tools platform-tools". Google no longer serves the legacy "tools"
+      # package, so sdkmanager fails with "Failed to find package 'tools'" (exit code 1).
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools"
 
-      - name: Install Android build components
-        shell: bash
+      # Licenses are already accepted by setup-android (accept-android-sdk-licenses defaults to true).
+      # Versions match app/build.gradle: compileSdk 36, ndkVersion 28.2.13676358 (= NDK r28c), CMake 3.22.1.
+      - name: Install SDK, build-tools, NDK and CMake
         run: |
-          set -euo pipefail
           sdkmanager --install \
             "platforms;android-36" \
             "build-tools;36.0.0" \
             "ndk;28.2.13676358" \
             "cmake;3.22.1"
 
-      - name: Set up Gradle and dependency cache
-        uses: gradle/actions/setup-gradle@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare release signing
-        id: signing
+      - name: Grant Execute Permission to gradlew
+        run: chmod +x ./gradlew
+
+      # Optional: real release signing. Without these secrets the release APK is signed with the debug key.
+      - name: Prepare release keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        shell: bash
         run: |
-          set -euo pipefail
-          if [[ -n "${RELEASE_KEYSTORE_BASE64:-}" &&
-                -n "${RELEASE_KEYSTORE_PASSWORD:-}" &&
-                -n "${RELEASE_KEY_ALIAS:-}" &&
-                -n "${RELEASE_KEY_PASSWORD:-}" ]]; then
-            printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-            test -s "$RUNNER_TEMP/release.keystore"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-            echo "Release signing keystore prepared."
+            echo "Release keystore prepared"
           else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Complete release signing secrets are not configured. APK artifact will use the debug key and will not be published as a version release."
+            echo "RELEASE_KEYSTORE_BASE64 secret not set - release APK will be signed with the debug key"
           fi
 
-      - name: Run unit tests and build release APK
+      - name: Run unit tests and build Release APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon testDebugUnitTest assembleRelease --stacktrace
 
-      - name: Upload APK artifact
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: NobiamHub-${{ github.sha }}
+          name: Nobiam-release-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
 
-      - name: Upload diagnostics on failure
+      - name: Upload build reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: android-build-diagnostics
+          name: build-reports
           path: |
             **/build/reports/**
+            **/build/test-results/**
             app/.cxx/**/*.log
-            app/build/outputs/logs/**
           if-no-files-found: ignore
-          retention-days: 7
-
-  publish:
-    name: Publish signed GitHub Release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.release_signed == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: NobiamHub-${{ github.sha }}
-          path: release-files
-
-      - name: Publish APK to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release-files/*.apk
-          generate_release_notes: true

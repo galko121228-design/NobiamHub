@@ -18,30 +18,7 @@ For an existing Git checkout, run `git submodule update --init --recursive`. For
 Android Gradle still needs `app/google-services.json`. Use your own Firebase configuration for distribution. For a build without production service credentials, use the CI placeholder as shown under **Provide google-services.json** in `.github/workflows/android.yml`.
 
 ```bash
-./gradlew assembleDebug
+./gradlew --no-daemon testDebugUnitTest assembleRelease --stacktrace
 ```
 
-On Windows, use `gradlew.bat assembleDebug`. Before sharing a release, use the Nobiam Hub release signing key and test import, launch, and upgrade on a device. Build the documentation separately with `npm ci` and `npm run docs:build` from `docs/`.
-
-## Build on GitHub Actions
-
-The `Android CI` workflow runs on pushes, pull requests, and `v*` tags. It checks out the
-pinned native submodules, applies the bundled Preloader runtime patch, runs unit tests,
-and uploads the release APK as a workflow artifact. A tagged GitHub Release is published
-only when a real release keystore is configured in repository Actions secrets.
-
-For a source ZIP, the archive does not preserve Git submodule gitlinks. Before the first
-push to a new GitHub repository, initialize the parent repository and run
-`sh scripts/prepare-github-submodules.sh`; then commit the resulting `.gitmodules` and
-submodule entries. Do not commit the submodule source folders as ordinary files.
-
-Required Actions secrets for a signed version release:
-
-- `RELEASE_KEYSTORE_BASE64`: base64-encoded release keystore.
-- `RELEASE_KEYSTORE_PASSWORD`: keystore password.
-- `RELEASE_KEY_ALIAS`: signing key alias.
-- `RELEASE_KEY_PASSWORD`: signing key password.
-- `GOOGLE_SERVICES_JSON` is optional; without it CI uses a placeholder and disables real Firebase uploads.
-
-Never publish a debug-key-signed APK as an update to an existing installation. Android
-updates must use the same signing key as the installed app.
+On Windows, use `gradlew.bat testDebugUnitTest assembleRelease`. Before sharing a release, use the Nobiam Hub release signing key and test import, launch, and upgrade on a device. Build the documentation separately with `npm ci` and `npm run docs:build` from `docs/`.

@@ -57,22 +57,18 @@ dependencies {
     implementation(libs.androidx.annotation)
     implementation(libs.okhttp)
     implementation(libs.httpclient)
-    implementation(libs.androidx.annotation)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.iid)
 
     implementation(libs.pkix)
 
     implementation(libs.gson)
-    implementation(libs.httpclient)
     implementation(libs.simple.xml)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.browser)
 
-    implementation(libs.pkix)
     implementation(libs.core)
     implementation(libs.prov)
-    implementation(libs.pkix)
 
     // Architectural Components
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
@@ -87,6 +83,4 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.material)
 
-    implementation(libs.firebase.messaging)
-    implementation(libs.firebase.iid)
 }
